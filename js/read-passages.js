@@ -599,6 +599,271 @@ const READ_PASSAGES = [
       }
     ]
   },
+  {
+    "id": "rp-2026w49-1",
+    "level": 1,
+    "title": "Nina and the Fish",
+    "visual": "🐟",
+    "text": "Nina has a white fish. The fish is small and soft. Nina can play with the fish. Nina is proud.",
+    "qs": [
+      {
+        "q": "What does Nina have?",
+        "o": [
+          "a white fish",
+          "a big bus",
+          "a toy box"
+        ],
+        "a": "a white fish"
+      },
+      {
+        "q": "What color is the fish?",
+        "o": [
+          "white",
+          "green",
+          "purple"
+        ],
+        "a": "white"
+      },
+      {
+        "q": "Where do they go?",
+        "o": [
+          "the garden",
+          "the zoo",
+          "the market"
+        ],
+        "a": "the garden"
+      },
+      {
+        "q": "Is Nina proud?",
+        "o": [
+          "Yes",
+          "No"
+        ],
+        "a": "Yes"
+      },
+      {
+        "q": "Nina has a ___ fish.",
+        "short": true,
+        "a": "white",
+        "accept": [
+          "white"
+        ],
+        "hint": "w _ _ _"
+      }
+    ]
+  },
+  {
+    "id": "rp-2026w49-2",
+    "level": 1,
+    "title": "Mia and the Dog",
+    "visual": "🐶",
+    "text": "Mia has a white dog. The dog is small and soft. Mia can play with the dog. Mia is proud.",
+    "qs": [
+      {
+        "q": "What does Mia have?",
+        "o": [
+          "a white dog",
+          "a big bus",
+          "a toy box"
+        ],
+        "a": "a white dog"
+      },
+      {
+        "q": "What color is the dog?",
+        "o": [
+          "white",
+          "pink",
+          "purple"
+        ],
+        "a": "white"
+      },
+      {
+        "q": "Where do they go?",
+        "o": [
+          "the school",
+          "the zoo",
+          "the market"
+        ],
+        "a": "the school"
+      },
+      {
+        "q": "Is Mia proud?",
+        "o": [
+          "Yes",
+          "No"
+        ],
+        "a": "Yes"
+      },
+      {
+        "q": "Mia has a ___ dog.",
+        "short": true,
+        "a": "white",
+        "accept": [
+          "white"
+        ],
+        "hint": "w _ _ _"
+      }
+    ]
+  },
+  {
+    "id": "rp-2026w49-3",
+    "level": 2,
+    "title": "Ben and the Rabbit",
+    "visual": "🐰",
+    "text": "In the afternoon, Ben and the white rabbit go to the garden. The rabbit runs fast on the path. They see a small ball near the gate. Ben looks at it and smiles. \"What a nice day!\" says Ben.",
+    "qs": [
+      {
+        "q": "What does Ben have?",
+        "o": [
+          "a white rabbit",
+          "a big bus",
+          "a toy box"
+        ],
+        "a": "a white rabbit"
+      },
+      {
+        "q": "What color is the rabbit?",
+        "o": [
+          "white",
+          "green",
+          "purple"
+        ],
+        "a": "white"
+      },
+      {
+        "q": "Where do they go?",
+        "o": [
+          "the garden",
+          "the zoo",
+          "the market"
+        ],
+        "a": "the garden"
+      },
+      {
+        "q": "Is Ben excited?",
+        "o": [
+          "Yes",
+          "No"
+        ],
+        "a": "Yes"
+      },
+      {
+        "q": "Ben has a ___ rabbit.",
+        "short": true,
+        "a": "white",
+        "accept": [
+          "white"
+        ],
+        "hint": "w _ _ _"
+      }
+    ]
+  },
+  {
+    "id": "rp-2026w49-4",
+    "level": 2,
+    "title": "Mia and the Fish",
+    "visual": "🐟",
+    "text": "After school, Mia and the pink fish go to the farm. The fish runs fast on the path. They see a yellow flower near the gate. Mia looks at it and smiles. \"What a nice day!\" says Mia.",
+    "qs": [
+      {
+        "q": "What does Mia have?",
+        "o": [
+          "a pink fish",
+          "a big bus",
+          "a toy box"
+        ],
+        "a": "a pink fish"
+      },
+      {
+        "q": "What color is the fish?",
+        "o": [
+          "pink",
+          "white",
+          "purple"
+        ],
+        "a": "pink"
+      },
+      {
+        "q": "Where do they go?",
+        "o": [
+          "the farm",
+          "the zoo",
+          "the market"
+        ],
+        "a": "the farm"
+      },
+      {
+        "q": "Is Mia proud?",
+        "o": [
+          "Yes",
+          "No"
+        ],
+        "a": "Yes"
+      },
+      {
+        "q": "Mia has a ___ fish.",
+        "short": true,
+        "a": "pink",
+        "accept": [
+          "pink"
+        ],
+        "hint": "p _ _ _"
+      }
+    ]
+  },
+  {
+    "id": "rp-2026w49-5",
+    "level": 3,
+    "title": "Lily and the Frog",
+    "visual": "🐸",
+    "text": "At the weekend, Lily takes the white frog to the shop. The sky is blue and the air is warm. Soon they find a red bus beside the big tree. The frog wants to play, but Lily wants to look at the map first. They walk a long way and stop near a little shop. Lily buys a cold drink and shares it with a friend. When the sun goes down, they walk home together. \"We will come back next week,\" says Lily.",
+    "qs": [
+      {
+        "q": "What does Lily have?",
+        "o": [
+          "a white frog",
+          "a big bus",
+          "a toy box"
+        ],
+        "a": "a white frog"
+      },
+      {
+        "q": "What color is the frog?",
+        "o": [
+          "white",
+          "green",
+          "purple"
+        ],
+        "a": "white"
+      },
+      {
+        "q": "Where do they go?",
+        "o": [
+          "the shop",
+          "the zoo",
+          "the market"
+        ],
+        "a": "the shop"
+      },
+      {
+        "q": "Is Lily excited?",
+        "o": [
+          "Yes",
+          "No"
+        ],
+        "a": "Yes"
+      },
+      {
+        "q": "Lily has a ___ frog.",
+        "short": true,
+        "a": "white",
+        "accept": [
+          "white"
+        ],
+        "hint": "w _ _ _"
+      }
+    ]
+  },
 ];
 
 /* ---------------- 题目 ID + 分级信息 ---------------- */

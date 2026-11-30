@@ -1,5 +1,5 @@
 /* PokeLearn service worker — offline-capable PWA
- * 缓存策略（v83）：
+ * 缓存策略（v84）：
  * v83（2026-11-30）：
  *   新增：10 以内「分与合 · Flip」（m-bonds，点🔄交换左右看 3+4=4+3）
  *         与「接着数 · Big Number First」（m-counton，先记住大数再 count on），
@@ -127,7 +127,7 @@
  * v40（2026-11-16 语音统一）：所有音频 URL 带 ?a=2 版本参数，旧缓存（Flo 时代发闷的
  *   录音 + 63 只宝可梦的多音色鼓励语）不会再被复用；鼓励语改为统一女声 TTS。
  */
-const CACHE = 'pokelearn-v83';
+const CACHE = 'pokelearn-v84';
 const SHELL = [
   './',
   './index.html',
