@@ -77,11 +77,57 @@ ok('take 支持 allowSeen 参数', /take=\(raw,allowSeen\)/.test(qeSrc));
 ok('allowSeen 仅跳过跨套 isSeenQ，本套去重仍在', /!allowSeen && isSeenQ\(q\)/.test(qeSrc) && /local\.has\(k\) \|\| localNorm\.has\(nr\)/.test(qeSrc));
 ok('noPool 回退轮次在正常轮之后', qeSrc.indexOf('take(lesson.make(slots+6,opts), true)') > qeSrc.indexOf('for(let i=0;i<12 && picked.length<slots;i++) take(lesson.make(slots,opts))'));
 
-/* ---- 6. 版本对齐 ---- */
+/* ---- 6. v88 · 题库不足时自动造新题 ---- */
+/* 模拟孩子做完默认题：把 make(slots,{}) 出的题记进 qSeen，再经引擎开课，
+   应靠 spread 造出全新的题（指纹不在 qSeen），而不是重做旧题。 */
+function defaultBankSeen(lessonId){
+  vm.runInContext('Store.data.qSeen={};Store.data.qMastered={};Store.data.qGrown={};',ctx);
+  for(let r=0;r<5;r++){
+    const batch=vm.runInContext(`MATH.find(l=>l.id==='${lessonId}').make(10,{})`,ctx);
+    batch.forEach(q=>{ const k=QE.qKey(q); if(k) vm.runInContext(`Store.data.qSeen[${JSON.stringify(k)}]=Date.now()`,ctx); });
+  }
+  return vm.runInContext('Object.keys(Store.data.qSeen).length',ctx);
+}
+const isSeen=q=>vm.runInContext(`!!Store.data.qSeen[${JSON.stringify(QE.qKey(q))}]`,ctx);
+for(const id of ['m-cpa-add','m-doubles','m-pattern']){
+  defaultBankSeen(id);
+  const r=vm.runInContext(`QEngine.freshQuestions(MATH.find(l=>l.id==='${id}'),'${id}',10,{})`,ctx);
+  const brandNew=r.items.filter(it=>!isSeen(it.q)).length;
+  ok(id+' 默认题做完后自动造出 10 道全新题', r.items.length===10 && brandNew===10,
+     'items='+r.items.length+' new='+brandNew);
+}
+/* 扩展档容量确实大于默认档 */
+function capacity(lessonId,spread){
+  const u=new Set();
+  for(let r=0;r<40;r++){
+    const b=vm.runInContext(`MATH.find(l=>l.id==='${lessonId}').make(30,{spread:${spread}})`,ctx);
+    b.forEach(q=>u.add(QE.qKey(q)));
+  }
+  return u.size;
+}
+ok('凑十扩展档容量(36) > 默认档(22)', capacity('m-cpa-add',1)>capacity('m-cpa-add',0));
+ok('倍数扩展档容量 > 默认档', capacity('m-doubles',1)>capacity('m-doubles',0));
+ok('找规律扩展档容量 > 默认档（程序化造题）', capacity('m-pattern',1)>capacity('m-pattern',0)*5);
+/* 扩展题结构合法：答案在选项内、本套不重复、凑十仍是 choice+fill */
+const cpaFresh=vm.runInContext(`MATH.find(l=>l.id==='m-cpa-add').make(30,{spread:2})`,ctx);
+ok('凑十扩展题全部有 fill 填空卡', cpaFresh.every(q=>q.fill&&q.fill.html&&/fillCard/.test(q.fill.html)));
+ok('凑十扩展题 answer 在 options', cpaFresh.every(q=>q.options&&q.options.includes(String(q.answer))));
+const patFresh=vm.runInContext(`MATH.find(l=>l.id==='m-pattern').make(40,{spread:2})`,ctx);
+ok('找规律扩展题 answer 在 options', patFresh.every(q=>q.options&&q.options.includes(String(q.answer))));
+ok('找规律扩展题 options 恰好 4 个且唯一', patFresh.every(q=>q.options.length===4&&new Set(q.options).size===4));
+ok('找规律扩展题题干全英文', patFresh.every(q=>!/[一-龥]/.test(q.sub+q.prompt+q.explain)));
+/* 引擎源码含 spread 逐级重试 */
+ok('引擎 noPool 分支含 spread 逐级造题循环', /for\(let spread=1; spread<=3 && picked\.length<slots/.test(qeSrc));
+ok('课程 make 转发 opts（凑十/倍数/找规律）',
+   /make\(slots,opts\)\{ return genCpaAdd/.test(F('js/math-v2.js'))
+   && /make\(slots,opts\)\{ return genDoubles/.test(F('js/math-v2.js'))
+   && /make\(slots,opts\)\{ return genPattern/.test(F('js/math-v2.js')));
+
+/* ---- 7. 版本对齐 ---- */
 const sw=F('sw.js'), cc=F('js/cloud-config.js'), pkg=F('package.json');
-ok('sw 版本 v87', /pokelearn-v87/.test(sw));
-ok('cloud 版本 v87', /v87 · 2026-11-30/.test(cc));
-ok('package 版本 87', /"version": "87\.0\.0"/.test(pkg));
+ok('sw 版本 v88', /pokelearn-v88/.test(sw));
+ok('cloud 版本 v88', /v88 · 2026-11-30/.test(cc));
+ok('package 版本 88', /"version": "88\.0\.0"/.test(pkg));
 
 console.log(`\n========== 结果: ${pass} PASS / ${fail} FAIL ==========`);
 process.exit(fail?1:0);

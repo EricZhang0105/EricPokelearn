@@ -199,10 +199,16 @@ function break10Fill(a,take){
 
 /* ---------------- 题目生成：CPA 加法（Make-10 专项） ----------------
    Concrete(十格框圆点) → Pictorial(条形图) → Abstract(算式) 同屏呈现。 */
-function genCpaAdd(n){
+function genCpaAdd(n,opts){
+  /* v88 · spread 扩展：默认只出「大数 6–9」的 22 道经典凑十题；
+     题库去重后不够时引擎传 spread≥1，放宽到全部 20 以内进位加法
+     （a∈2..9，b 仍在凑十后有余数），共 36 道合法新题，教学逻辑不变。 */
+  const spread=Math.max(0,Number(opts&&opts.spread)||0);
   const out=[];
   for(let i=0;i<n;i++){
-    const a=ri(6,9), need=10-a, extra=ri(1,Math.max(1,8-need)), b=need+extra;
+    const a=spread>=1?ri(2,9):ri(6,9);
+    const need=10-a, hiB=spread>=1?9:8;
+    const extra=ri(1,Math.max(1,hiB-need)), b=need+extra;
     const ans=a+b, pet=mathPet();
     const visual='<div class="cpa-wrap">'
       +'<div class="cpa-label">① See it · ten-frame</div>'
@@ -272,10 +278,13 @@ function genCpaSub(n){
 }
 
 /* ---------------- 题目生成：Doubles & Near-Doubles ---------------- */
-function genDoubles(n){
+function genDoubles(n,opts){
+  /* v88 · spread≥1 时把 x 上探到 15（仍是我加我 / 相邻数，教学不变），
+     题库容量从 16 提到 28；默认维持原来的 2–9。 */
+  const spread=Math.max(0,Number(opts&&opts.spread)||0);
   const out=[];
   for(let i=0;i<n;i++){
-    const near=Math.random()<0.5, x=ri(2,9);
+    const near=Math.random()<0.5, x=ri(2,spread>=1?15:9);
     const a=near?x:x, b=near?x+1:x, ans=a+b, pet=mathPet();
     const tip=near
       ? 'Near double: '+x+' + '+x+' = '+(2*x)+', plus 1 more = '+ans+'. Quick trick!'
@@ -283,7 +292,8 @@ function genDoubles(n){
     out.push({type:'choice',prompt:near?'Near doubles':'Doubles',sub:a+' + '+b+' = ?',
       visual:petVisual(a,b,'+',pet), petKey:petKey(pet),
       speak:{text:a+' plus '+b+' equals what?',lang:'en-US'},
-      options:numOptions(ans,4,20), answer:String(ans),
+      options:numOptions(ans,spread>=1?Math.max(1,ans-8):4,spread>=1?ans+8:20),
+      answer:String(ans),
       explain:tip, answerSpeak:mathTipSpeak(tip), tag:'mental'});
   }
   return out;
@@ -717,7 +727,7 @@ function genMatch(n){
 
 /* ---------------- v74 新题型 ①：找规律（Pattern Detective） ----------------
    颜色/形状/数字序列问下一个，干扰项从别序列借，保证只有一个正确。 */
-function genPattern(n){
+function genPattern(n,opts){
   const out=[];
   const PATS=[
     {seq:['🔴','🔵','🔴','🔵','🔴'],next:'🔵',why:'Red, blue, red, blue. The colours take turns.'},
@@ -739,8 +749,38 @@ function genPattern(n){
   ];
   const ALL=['🔴','🔵','🟡','⭐','🌙','🔺','🟨','🟩','🍎','🍌','🍇','🍓','🍋','🐱','🐶',
     '1','2','3','4','5','6','7','8','9','10','11','12','13','14'];
+  /* v88 · spread≥1：固定 16 模式出完后自动程序化造新序列，题库近乎无限。
+     只造 4 类教学上安全的规律：AB/ABC 循环、AAB 循环、数字递增、数字递减。 */
+  const GL=['🔴','🔵','🟡','🟢','🟣','⭐','🌙','🔺','🟩','🍎','🍌','🍇'];
+  function genPatternFresh(){
+    const kind=ri(0,3);
+    if(kind===0){ // AB / ABC 颜色循环
+      const per=ri(2,3), cyc=shuffle(GL).slice(0,per);
+      const len=ri(4,6), seq=[];
+      for(let k=0;k<len;k++) seq.push(cyc[k%per]);
+      const next=cyc[len%per];
+      return {seq,next,why:cyc.join(', ')+' repeat in order.'};
+    }
+    if(kind===1){ // AAB / ABB 循环
+      const a=pick(GL), b=pick(GL.filter(x=>x!==a));
+      const seq=[a,a,b,a,a];
+      return {seq,next:b,why:'Two '+a+' then one '+b+'. It repeats.'};
+    }
+    if(kind===2){ // 数字递增 +1/+2
+      const step=pick([1,2]), start=ri(1,8);
+      const seq=[start,start+step,start+2*step,start+3*step];
+      return {seq:seq.map(String),next:String(start+4*step),
+        why:'The numbers go up by '+step+' each time.'};
+    }
+    // 数字递减 −1/−2
+    const step=pick([1,2]), start=ri(step*4+2,14);
+    const seq=[start,start-step,start-2*step,start-3*step];
+    return {seq:seq.map(String),next:String(start-4*step),
+      why:'The numbers go down by '+step+' each time.'};
+  }
+  const spread=Math.max(0,Number(opts&&opts.spread)||0);
   for(let i=0;i<n;i++){
-    const p=pick(PATS);
+    const p=spread>=1&&Math.random()<0.8?genPatternFresh():pick(PATS);
     const distract=shuffle(ALL.filter(x=>x!==p.next&&p.seq.indexOf(x)<0)).slice(0,3);
     out.push({type:'choice',prompt:'What comes next?',sub:p.seq.join('  ')+'  ❓',
       speak:{text:'What comes next? '+p.seq.join(', '),lang:'en-US'},
@@ -895,13 +935,13 @@ function genCombo(n, opts){
 const MATH_V2 = [
   { id:'m-cpa-add', level:1, title:'CPA · Add with Make-10', emoji:'🧮',
     desc:'See it · model it · solve it (Singapore CPA)', noPool:true,
-    make(slots){ return genCpaAdd(Math.max(12,slots||10)); } },
+    make(slots,opts){ return genCpaAdd(Math.max(12,slots||10),opts); } },
   { id:'m-cpa-sub', level:2, title:'CPA · Subtract', emoji:'🧮',
     desc:'Two ten-frames · back through 10', noPool:true,
     make(slots){ return genCpaSub(Math.max(12,slots||10)); } },
   { id:'m-doubles', level:2, title:'Doubles & Near Doubles', emoji:'⚡',
     desc:'Fast mental tricks: 6+6, 6+7', noPool:true,
-    make(slots){ return genDoubles(Math.max(12,slots||10)); } },
+    make(slots,opts){ return genDoubles(Math.max(12,slots||10),opts); } },
   { id:'m-word-plus', level:3, title:'Story Problems · Think', emoji:'📖',
     desc:'Compare · two steps · how many more (all English)', noPool:true,
     make(slots){ return genWordPlus(Math.max(12,slots||10)); } },
@@ -921,7 +961,7 @@ const MATH_V2 = [
   /* v74 新增题型：找规律 / 比大小 / 序数——参考学而思一年级常考类型 */
   { id:'m-pattern', level:2, title:'Pattern Detective', emoji:'🔁',
     desc:'What comes next? colours, shapes and number patterns', noPool:true,
-    make(slots){ return genPattern(Math.max(14,slots||10)); } },
+    make(slots,opts){ return genPattern(Math.max(14,slots||10),opts); } },
   { id:'m-compare', level:1, title:'Compare Numbers', emoji:'⚖️',
     desc:'Greater than, less than, equal — circle the bigger one', noPool:true,
     make(slots){ return genCompare(Math.max(14,slots||10)); } },

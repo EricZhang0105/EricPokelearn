@@ -796,8 +796,14 @@ function freshQuestions(lesson,lessonId,slots,opts){
      会把专项课搅成四不像。直接从本课 make() 摇够题就返回，宁可题少也不混入。 */
   if(lesson.noPool){
     for(let i=0;i<12 && picked.length<slots;i++) take(lesson.make(slots,opts));
-    /* v87 · 题库耗尽回退：专项课题库有限，全部进过 qSeen 后允许重做旧题，
-       否则打开就是空白页。宁可让孩子重做也不给空白。本套内依旧不重复。 */
+    /* v88 · 题库不足时「自动造新题」：逐级提高 spread，让支持扩展的生成器
+       （凑十 / 倍数 / 找规律）在更大的合法参数空间里产出从未出现过的新题。
+       摇够就停；所有档位都试过仍不够，才在 v87 的兜底里重做旧题（绝不空白）。 */
+    for(let spread=1; spread<=3 && picked.length<slots; spread++){
+      const wide=Object.assign({},opts,{spread});
+      for(let i=0;i<10 && picked.length<slots;i++) take(lesson.make(slots+6,wide));
+    }
+    /* 兜底：题库全部见过（含无法扩展的课）时允许重做旧题，保证不空白。 */
     for(let i=0;i<12 && picked.length<slots;i++) take(lesson.make(slots+6,opts), true);
     return {items:picked.slice(0,slots).map(q=>({q,isReview:false})), level, grown:0,
             bankSize:picked.length};

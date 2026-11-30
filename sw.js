@@ -1,5 +1,9 @@
 /* PokeLearn service worker — offline-capable PWA
- * 缓存策略（v87）：
+ * 缓存策略（v88）：
+ * v88（2026-11-30）：
+ *   题库不足时自动造新题：noPool 专项课题库去重后不够时，逐级 spread
+ *   扩大参数空间生成从未出现过的新题（凑十 22→36、倍数 16→28、
+ *   找规律 16→程序化近 500），全部合法题出过才回退重做。
  * v87（2026-11-30）：
  *   修复「CPA · Add with Make-10」空白页：noPool 专项课题库耗尽（qSeen
  *   记满 22 道）后允许重做旧题，不再出 0 题；同时 beginSession 的错题
@@ -146,7 +150,7 @@
  * v40（2026-11-16 语音统一）：所有音频 URL 带 ?a=2 版本参数，旧缓存（Flo 时代发闷的
  *   录音 + 63 只宝可梦的多音色鼓励语）不会再被复用；鼓励语改为统一女声 TTS。
  */
-const CACHE = 'pokelearn-v87';
+const CACHE = 'pokelearn-v88';
 const SHELL = [
   './',
   './index.html',
