@@ -763,7 +763,7 @@ function freshQuestions(lesson,lessonId,slots,opts){
      一次「音」去重：每个 soundKey 一套里最多先出一题，库存不够才回退。 */
   const isPhonics = lessonId==='e-phonics';
   const usedSound=new Set();
-  const take=(raw)=>{
+  const take=(raw,allowSeen)=>{
     let n=0;
     (raw||[]).forEach(q=>{
       if(!q || picked.length>=slots) return;
@@ -775,7 +775,10 @@ function freshQuestions(lesson,lessonId,slots,opts){
       }
       normalizeQid(q,lessonId);
       const k=qKey(q), nr=contentKey(q);
-      if(!k || isSeenQ(q) || local.has(k) || localNorm.has(nr)) return;
+      /* v87 · allowSeen：noPool 专项课题库小（CPA 凑十只有 22 道），
+         一旦全进 qSeen 就会出 0 题变成空白页。题库耗尽时允许重做旧题，
+         但本套内仍靠 local/localNorm 去重，且只在正常轮次不够才启用。 */
+      if(!k || (!allowSeen && isSeenQ(q)) || local.has(k) || localNorm.has(nr)) return;
       if(isPhonics && q.soundKey){
         if(usedSound.has(q.soundKey)) return;   // 这个音本套已出过
         usedSound.add(q.soundKey);
@@ -793,6 +796,9 @@ function freshQuestions(lesson,lessonId,slots,opts){
      会把专项课搅成四不像。直接从本课 make() 摇够题就返回，宁可题少也不混入。 */
   if(lesson.noPool){
     for(let i=0;i<12 && picked.length<slots;i++) take(lesson.make(slots,opts));
+    /* v87 · 题库耗尽回退：专项课题库有限，全部进过 qSeen 后允许重做旧题，
+       否则打开就是空白页。宁可让孩子重做也不给空白。本套内依旧不重复。 */
+    for(let i=0;i<12 && picked.length<slots;i++) take(lesson.make(slots+6,opts), true);
     return {items:picked.slice(0,slots).map(q=>({q,isReview:false})), level, grown:0,
             bankSize:picked.length};
   }

@@ -1,0 +1,87 @@
+/* v87 回归测试：noPool 专项课题库耗尽不再空白 + 错题复习不跨课串题
+ *   node tools/nopool_check.js
+ *
+ * 背景（Eric 反馈）：
+ *   1) 数学「CPA · Add with Make-10」打开是空白页 —— 该课 noPool，
+ *      手写题库只有 22 道，全进 qSeen 后 freshQuestions 返回 0 题。
+ *   2) 从别的题库退回凑十法，会看到别的题型 —— beginSession 把上一局
+ *      「所有课」的错题垫底到本套，没按 lessonId 过滤。
+ * 校验：
+ *   - 所有 noPool 课在 qSeen 耗尽后仍能出满 slots 题、本套内不重复
+ *   - m-cpa-add 的填空结构（fill）在回退题里依旧完整（恢复原来的凑十法）
+ *   - beginSession 的错题过滤只保留同一 subject/lessonId
+ *   - 版本号对齐 v87
+ */
+const fs=require('fs'),vm=require('vm'),path=require('path');
+const R=path.resolve(__dirname,'..');
+let pass=0,fail=0;
+const ok=(n,c,extra)=>{ if(c){pass++;console.log('  PASS',n);}else{fail++;console.log('  FAIL',n,extra===undefined?'':extra);} };
+const F=rel=>fs.readFileSync(path.join(R,rel),'utf8');
+
+const m={};
+const localStorage={getItem:k=>(k in m?m[k]:null),setItem:(k,v)=>{m[k]=String(v);},removeItem:k=>{delete m[k];},clear:()=>{Object.keys(m).forEach(k=>delete m[k]);}};
+const ctx={console,Math,JSON,Date,Set,Map,Array,Object,String,Number,setTimeout,clearTimeout,localStorage,
+  document:{querySelectorAll:()=>[],querySelector:()=>null,getElementById:()=>null},navigator:{userAgent:'node'}};
+ctx.globalThis=ctx;ctx.window=ctx;vm.createContext(ctx);
+const FILES=['js/pokemon.js','js/zh-phonics.js','js/phonics-sounds.js','js/math-v2.js',
+  'js/data.js','js/question-bank.js','js/read-passages.js','js/storage.js','js/question-engine.js'];
+FILES.forEach(f=>{ try{vm.runInContext(F(f),ctx,{filename:f});}catch(e){console.log('LOAD ERR',f,e.message);process.exit(1);} });
+vm.runInContext('Store.load();',ctx);
+const QE=ctx.QEngine||vm.runInContext('QEngine',ctx);
+const MATH=vm.runInContext('MATH',ctx);
+
+/* ---- 1. noPool 课清单 ---- */
+const noPool=MATH.filter(l=>l.noPool && typeof l.make==='function');
+ok('noPool 专项课 ≥ 10 门', noPool.length>=10, 'got '+noPool.length);
+
+/* ---- 2. 每门 noPool 课：qSeen 全耗尽后仍出满题、本套内不重复 ---- */
+function exhaust(lessonId){
+  vm.runInContext('Store.data.qSeen={};Store.data.qMastered={};Store.data.qGrown={};',ctx);
+  const lesson=MATH.find(l=>l.id===lessonId);
+  const fresh=n=>vm.runInContext(`QEngine.freshQuestions(MATH.find(l=>l.id==='${lessonId}'),'${lessonId}',${n},{})`,ctx);
+  // 反复出 15 轮并把出现的题全部记进 qSeen，榨干题库
+  for(let i=0;i<15;i++){
+    const r=fresh(10);
+    r.items.forEach(it=>{ const k=QE.qKey(it.q); if(k) vm.runInContext(`Store.data.qSeen[${JSON.stringify(k)}]=Date.now()`,ctx); });
+  }
+  return fresh(10);
+}
+let exhaustedAll=true, dupAll=true;
+for(const lesson of noPool){
+  const r=exhaust(lesson.id);
+  if(r.items.length<10){ exhaustedAll=false; console.log('    EMPTY',lesson.id,'=',r.items.length); }
+  const keys=r.items.map(it=>QE.qKey(it.q));
+  if(new Set(keys).size!==keys.length){ dupAll=false; console.log('    DUP',lesson.id); }
+}
+ok('全部 noPool 课题库耗尽后仍出满 10 题（不再空白）', exhaustedAll);
+ok('回退题本套内不重复', dupAll);
+
+/* ---- 3. m-cpa-add 的凑十法填空结构在回退题里仍完整 ---- */
+const cpa=exhaust('m-cpa-add');
+const withFill=cpa.items.filter(it=>it.q.fill && it.q.fill.html && /id="fillCard"/.test(it.q.fill.html));
+ok('CPA 凑十法回退题仍带完整填空卡（恢复原来的凑十法）', withFill.length===cpa.items.length,
+   'withFill='+withFill.length+' / '+cpa.items.length);
+ok('凑十法题是 choice 类型（沿用判分链路）', cpa.items.every(it=>it.q.type==='choice'));
+ok('凑十法题全英文题干', cpa.items.every(it=>!/[\u3400-\u9fff]/.test(String(it.q.prompt||''))));
+
+/* ---- 4. beginSession 错题过滤：只保留同一 subject/lessonId ---- */
+const appSrc=F('js/app.js');
+ok('beginSession 错题过滤带 lessonId', /beginSession\(subject,lessonId\)\s*\{[\s\S]{0,400}?lastSessionMistakes\(\)\.filter\([^)]*lessonId/.test(appSrc));
+ok('beginSession 错题过滤带 subject', /lastSessionMistakes\(\)\.filter\([^)]*subject/.test(appSrc));
+/* 错题本「Practice again」刻意跨课，不能被误改 */
+ok('错题本 Practice again 仍跨课复习（未被误改）', /startPractice[\s\S]{0,300}?Store\.allMistakes\(\)/.test(appSrc));
+
+/* ---- 5. noPool 回退逻辑的正确性约束 ---- */
+const qeSrc=F('js/question-engine.js');
+ok('take 支持 allowSeen 参数', /take=\(raw,allowSeen\)/.test(qeSrc));
+ok('allowSeen 仅跳过跨套 isSeenQ，本套去重仍在', /!allowSeen && isSeenQ\(q\)/.test(qeSrc) && /local\.has\(k\) \|\| localNorm\.has\(nr\)/.test(qeSrc));
+ok('noPool 回退轮次在正常轮之后', qeSrc.indexOf('take(lesson.make(slots+6,opts), true)') > qeSrc.indexOf('for(let i=0;i<12 && picked.length<slots;i++) take(lesson.make(slots,opts))'));
+
+/* ---- 6. 版本对齐 ---- */
+const sw=F('sw.js'), cc=F('js/cloud-config.js'), pkg=F('package.json');
+ok('sw 版本 v87', /pokelearn-v87/.test(sw));
+ok('cloud 版本 v87', /v87 · 2026-11-30/.test(cc));
+ok('package 版本 87', /"version": "87\.0\.0"/.test(pkg));
+
+console.log(`\n========== 结果: ${pass} PASS / ${fail} FAIL ==========`);
+process.exit(fail?1:0);

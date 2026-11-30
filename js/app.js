@@ -1027,7 +1027,10 @@ function makeFresh(lesson, lessonId, slots, opts){
   return best || [];
 }
 function beginSession(subject,lessonId){
-  const mistakes=Store.lastSessionMistakes();
+  /* v87 · 只复习「同一节课」上一局的错题。
+     旧实现取 lastSession 的全部错题，不带课 ID：孩子从别的题库退出来再进
+     凑十法，上一课的错题就被垫到本套题里，看起来像「题库串了别的题型」。 */
+  const mistakes=Store.lastSessionMistakes().filter(m=>m.lessonId===lessonId && m.subject===subject);
   Store.rotateSession();
 
   const lesson=CURRICULUM[subject].lessons.find(l=>l.id===lessonId);

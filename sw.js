@@ -1,5 +1,9 @@
 /* PokeLearn service worker — offline-capable PWA
- * 缓存策略（v86）：
+ * 缓存策略（v87）：
+ * v87（2026-11-30）：
+ *   修复「CPA · Add with Make-10」空白页：noPool 专项课题库耗尽（qSeen
+ *   记满 22 道）后允许重做旧题，不再出 0 题；同时 beginSession 的错题
+ *   复习只复习同一节课的错题，不再把上一课的题串进凑十法。
  * v86（2026-11-30）：
  *   Subtraction within 10 照 Eric 手写样例重做：以被减数为蓝框锚点（最右），
  *   往回数几步画几个可填方框（count 1 紧邻锚点、整行反向排列），答后揭示
@@ -142,7 +146,7 @@
  * v40（2026-11-16 语音统一）：所有音频 URL 带 ?a=2 版本参数，旧缓存（Flo 时代发闷的
  *   录音 + 63 只宝可梦的多音色鼓励语）不会再被复用；鼓励语改为统一女声 TTS。
  */
-const CACHE = 'pokelearn-v86';
+const CACHE = 'pokelearn-v87';
 const SHELL = [
   './',
   './index.html',
