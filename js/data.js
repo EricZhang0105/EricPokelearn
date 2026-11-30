@@ -114,6 +114,114 @@ function mathTip(op,x,y,ans){
 }
 function mathTipSpeak(t){ return {text:t, lang:'en-US'}; }
 
+/* ---------------------------------------------------------
+   v85 · Number Bonds to 10 教学图（照 Eric 手写样例定稿）
+   题目区不放任何宝可梦图形：大数放蓝色 START 方框 → 往后数 small 步，
+   每步画一个可点的计数方框（初始 ?），用虚线大方框围住，上方大括号标
+   "count on small"。孩子点方框 → 数字条选数字填进去（纯过程，不判分），
+   最终答案仍由下方选项选择；题目任何位置都不印出得数。
+   答对后 solutionHtml 揭示：③ 所以 a+b=w（含接着数序列）
+   ④ 交换 b+a=w（蓝色=大数、橙色=小数的对照图）  ⑤ w 的全部拆法（本题那对高亮）。
+   --------------------------------------------------------- */
+function bondChainVisual(a,b){
+  const big=Math.max(a,b), small=Math.min(a,b);
+  let h='<div class="bc-demo">';
+  h+='<div class="bc-step"><span class="bc-idx">1</span> Which number is bigger? <b>'+big+'</b> is bigger than '+small+' → start from <b>'+big+'</b>.</div>';
+  h+='<div class="bc-step"><span class="bc-idx">2</span> Count on '+small+' more — do NOT count from 1:</div>';
+  h+='<div class="bc-diagram">';
+  h+='<div class="bc-start-box"><div class="bc-start-num">'+big+'</div><div class="bc-start-cap">START</div></div>';
+  h+='<span class="bc-arrow">→</span>';
+  h+='<div class="bc-count-group">';
+  h+='<svg class="bc-brace" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true">'
+    +'<path d="M2 28 C2 12, 20 6, 47 6 L50 2 L53 6 C80 6, 98 12, 98 28"'
+    +' fill="none" stroke="#C4661B" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  h+='<div class="bc-brace-label">count on '+small+'</div>';
+  h+='<div class="bc-dash-wrap">';
+  for(let i=1;i<=small;i++){
+    h+='<button class="bc-count-box" data-slot="'+i+'" type="button" aria-label="count '+i+'">'
+      +'<span class="bc-q">?</span><span class="bc-cap">count '+i+'</span></button>';
+  }
+  h+='</div></div></div>';
+  h+='<div class="bc-hint">👆 Tap a box, then pick the number</div>';
+  h+='<div class="bc-picker" hidden><div class="bc-picker-title">Pick a number</div><div class="bc-picker-grid">';
+  for(let n=0;n<=10;n++) h+='<button type="button" data-v="'+n+'">'+n+'</button>';
+  h+='</div></div>';
+  h+='<div class="bc-foot">Count the steps: 1, 2 … '+small+'. What number do you land on?</div>';
+  h+='</div>';
+  return h;
+}
+function bondSolution(a,b,w){
+  const big=Math.max(a,b), small=Math.min(a,b);
+  const seq=[]; for(let i=1;i<=small;i++) seq.push(big+i);
+  let h='<div class="sol-card bc-sol">'
+    +'<div class="sol-title">🧠 How we got '+w+'</div>'
+    +'<div class="sol-step-line"><span class="bc-idx">3</span> So <b>'+a+' + '+b+' = '+w+'</b>. Start from the bigger number '+big+', count '+small+' more: '+seq.join(', ')+'. You land on <b>'+w+'</b>.</div>'
+    +'<div class="sol-step-line"><span class="bc-idx">4</span> Flip them → <b>'+b+' + '+a+' = '+w+'</b> too. Same parts: one '+big+' and one '+small+'. Order does not change the whole.</div>'
+    +'<div class="bc-flip-demo">'
+      +'<div class="bc-flip-row"><span class="bc-part bc-part-blue">'+big+'</span><span class="bc-op">+</span><span class="bc-part bc-part-orange">'+small+'</span><span class="bc-op">=</span><span class="bc-whole">'+w+'</span></div>'
+      +'<div class="bc-flip-row"><span class="bc-part bc-part-orange">'+small+'</span><span class="bc-op">+</span><span class="bc-part bc-part-blue">'+big+'</span><span class="bc-op">=</span><span class="bc-whole">'+w+'</span></div>'
+    +'</div>'
+    +'<div class="sol-step-line"><span class="bc-idx">5</span> All the number bonds of <b>'+w+'</b> — every pair of parts that makes '+w+':</div>'
+    +'<div class="bc-bonds">';
+  for(let x=1;x<=Math.floor(w/2);x++){
+    const y=w-x, here=(x===small&&y===big);
+    h+='<div class="bc-bond'+(here?' bc-bond-here':'')+'">'+x+' + '+y+' = '+w+'</div>';
+    if(x!==y) h+='<div class="bc-bond'+(here?' bc-bond-here':'')+'">'+y+' + '+x+' = '+w+'</div>';
+  }
+  h+='</div><div class="bc-note">Blue boxes = the parts in this question ✨</div></div>';
+  return h;
+}
+
+/* ---------------------------------------------------------
+   v86 · Subtraction within 10 教学图（照 Eric 手写样例）
+   减法 = 从整体 a 往回数 b 步（加法往大数前方数，减法往大数后方数）。
+   蓝框锚点 a 放最右、箭头朝左；b 个可点填数框靠锚点最近的标 count 1，
+   逐格往左 count 2…count b。所有框初始留 ?（包括最后一格 = 答案），
+   题目区绝不泄露得数。点框 → 数字条填入，纯过程辅助不判分。
+   答对后 solutionHtml 揭示：③ 所以 a−b=w（含往回数序列）
+   ④ 所有「差为 w」的减法式子（本题那条高亮）。
+   --------------------------------------------------------- */
+function subChainVisual(a,b){
+  let h='<div class="bc-demo">';
+  h+='<div class="bc-step"><span class="bc-idx">1</span> We start from <b>'+a+'</b> — the whole. Addition counts up; subtraction counts <b>back</b>.</div>';
+  h+='<div class="bc-step"><span class="bc-idx">2</span> Count back '+b+' steps — do NOT count from 1:</div>';
+  h+='<div class="bc-diagram sc-diagram">';
+  h+='<div class="bc-start-box"><div class="bc-start-num">'+a+'</div><div class="bc-start-cap">START</div></div>';
+  h+='<span class="bc-arrow sc-arrow">←</span>';
+  h+='<div class="bc-count-group">';
+  h+='<svg class="bc-brace" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true">'
+    +'<path d="M2 28 C2 12, 20 6, 47 6 L50 2 L53 6 C80 6, 98 12, 98 28"'
+    +' fill="none" stroke="#C4661B" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  h+='<div class="bc-brace-label">count back '+b+'</div>';
+  h+='<div class="bc-dash-wrap sc-dash">';
+  for(let i=1;i<=b;i++){
+    h+='<button class="bc-count-box" data-slot="'+i+'" type="button" aria-label="count '+i+'">'
+      +'<span class="bc-q">?</span><span class="bc-cap">count '+i+'</span></button>';
+  }
+  h+='</div></div></div>';
+  h+='<div class="bc-hint">👆 Tap a box, then pick the number</div>';
+  h+='<div class="bc-picker" hidden><div class="bc-picker-title">Pick a number</div><div class="bc-picker-grid">';
+  for(let n=0;n<=10;n++) h+='<button type="button" data-v="'+n+'">'+n+'</button>';
+  h+='</div></div>';
+  h+='<div class="bc-foot">Count back: 1, 2 … '+b+'. What number do you land on?</div>';
+  h+='</div>';
+  return h;
+}
+function subSolution(a,b,w){
+  const seq=[]; for(let i=1;i<=b;i++) seq.push(a-i);
+  let h='<div class="sol-card bc-sol">'
+    +'<div class="sol-title">🧠 How we got '+w+'</div>'
+    +'<div class="sol-step-line"><span class="bc-idx">3</span> So <b>'+a+' − '+b+' = '+w+'</b>. Start from the whole '+a+', count back '+b+' steps: '+seq.join(', ')+'. You land on <b>'+w+'</b>.</div>'
+    +'<div class="sol-step-line"><span class="bc-idx">4</span> All subtractions that leave <b>'+w+'</b> — every pair whose difference is '+w+':</div>'
+    +'<div class="bc-rel">';
+  for(let x=w+1;x<=Math.min(w+4,10);x++){
+    const y=x-w, here=(x===a&&y===b);
+    h+='<div class="bc-rel-item'+(here?' bc-rel-here':'')+'">'+x+' − '+y+' = '+w+'</div>';
+  }
+  h+='</div><div class="bc-note">Blue box = the one from this question ✨</div></div>';
+  return h;
+}
+
 /* =========================================================
    数学 · 新加坡 MOE 大纲（全英文，20以内）
    Level 1 = N2/K1 起步 · Level 2 = K1 · Level 3 = K1/K2
@@ -139,96 +247,42 @@ const MATH = [
     }},
 
   { id:'m-bonds10', level:1, title:'Number Bonds to 10', emoji:'🧩',
-    desc:'Two parts make the whole: 8 + 1 = ? (MOE N2/K1)',
+    desc:'Big number first, count on the small part (MOE N2/K1)',
     make(){
       const out=[];
       for(let i=0;i<10;i++){
-        const p1=ri(2,mCap(8,4)), p2=ri(2,mCap(10,6)-p1), w=p1+p2;   // 两个部分都在 2–8，整句写成 8 + 1 = ?
-        const pet=mathPet();
-        out.push({type:'choice', prompt:`Add the two parts`, sub:`${p1} + ${p2} = ?`,
-          visual:petVisual(p1,p2,'+',pet), petKey:petKey(pet),
-          speak:{text:`${p1} plus ${p2} equals what?`,lang:'en-US'},
+        /* v84 · 照手写步骤：整体 w（5–10），拆成「大数 big + 小数 small」，
+           small 控制 1–4（接着数步数短）；题干随机把大小顺序打乱，
+           让孩子先判断哪个数大，而不是死记从左往右。 */
+        const w=ri(5,10);
+        // small 上限取 floor((w-1)/2)：保证 big=w-small 严格大于 small（判断大数才有意义），
+        // 再与 4 取小控制接着数步数短。
+        const small=ri(1,Math.min(4,Math.floor((w-1)/2))), big=w-small;
+        const a=(i%2===0)?big:small, b=(i%2===0)?small:big;
+        const ex=`${big} is bigger than ${small}, so start from ${big} and count on ${small} more: ${a} + ${b} = ${w}.`;
+        out.push({type:'choice', prompt:`Number bonds · count on`, sub:`${a} + ${b} = ?`,
+          visual:bondChainVisual(a,b),
+          speak:{text:`${a} plus ${b} equals what?`,lang:'en-US'},
           options:numOptions(w,2,mCap(10,6)), answer:String(w),
-          explain:mathTip('bonds',p1,p2,w), answerSpeak:mathTipSpeak(mathTip('bonds',p1,p2,w))});
-      }
-      return out;
-    }},
-
-  { id:'m-add10', level:1, title:'Addition within 10', emoji:'➕',
-    desc:'Add by combining (MOE K1)',
-    make(){
-      const out=[];
-      for(let i=0;i<10;i++){
-        let a=ri(1,mCap(9,5)), b=ri(1,mCap(9,5)-a); const ans=a+b;
-        const pet=mathPet();
-        out.push({type:'choice', prompt:`How many in all?`, sub:`${a} + ${b} = ?`,
-          visual:petVisual(a,b,'+',pet), petKey:petKey(pet),
-          speak:{text:`${a} plus ${b} equals what?`,lang:'en-US'},
-          options:numOptions(ans,2,mCap(10,6)), answer:String(ans),
-          explain:mathTip('+',a,b,ans), answerSpeak:mathTipSpeak(mathTip('+',a,b,ans))});
-      }
-      return out;
-    }},
-
-  { id:'m-bonds20', level:2, title:'Number Bonds to 20', emoji:'🧩',
-    desc:'Two parts make the whole: 12 + 5 = ? (MOE K1)',
-    make(){
-      const out=[];
-      for(let i=0;i<10;i++){
-        let p1,p2,guard=0;                            // 两部分都在 2–10，合起来 11–20
-        do{ p1=ri(2,mCap(10,5)); p2=ri(2,mCap(10,5)); }while(p1+p2<11 && guard++<50);
-        const w=p1+p2; const pet=mathPet();
-        out.push({type:'choice', prompt:`Add the two parts`, sub:`${p1} + ${p2} = ?`,
-          visual:petVisual(p1,p2,'+',pet), petKey:petKey(pet),
-          speak:{text:`${p1} plus ${p2} equals what?`,lang:'en-US'},
-          options:numOptions(w,9,mCap(20,8)), answer:String(w),
-          explain:mathTip('+',p1,p2,w), answerSpeak:mathTipSpeak(mathTip('+',p1,p2,w))});
-      }
-      return out;
-    }},
-
-  { id:'m-add20', level:2, title:'Addition within 20 (Make 10)', emoji:'🚀',
-    desc:'Make-10 strategy (MOE K1)',
-    make(){
-      const out=[];
-      for(let i=0;i<10;i++){
-        const a=ri(8,9), b=ri(11-a,9);          // 保证 a+b>10 且 ≤18，Make-10 才成立
-        const ans=a+b, need=10-a, left=b-need, pet=mathPet();
-        out.push({type:'choice', prompt:`Add with Make-10 thinking`, sub:`${a} + ${b} = ?`,
-          visual:petVisual(a,b,'+',pet), petKey:petKey(pet),
-          speak:{text:`${a} plus ${b} equals what?`,lang:'en-US'},
-          options:numOptions(ans,11,18), answer:String(ans),
-          explain:mathTip('+',a,b,ans), answerSpeak:mathTipSpeak(mathTip('+',a,b,ans))});
+          explain:ex, answerSpeak:mathTipSpeak(ex), solutionHtml:bondSolution(a,b,w), tag:'bonds10'});
       }
       return out;
     }},
 
   { id:'m-sub10', level:2, title:'Subtraction within 10', emoji:'➖',
-    desc:'Take away and find the rest (MOE K1)',
+    desc:'Count back from the whole number (MOE K1)',
     make(){
       const out=[];
       for(let i=0;i<10;i++){
-        const a=ri(2,mCap(10,6)), b=ri(1,a-1); const ans=a-b, pet=mathPet();
-        out.push({type:'choice', prompt:`How many are left?`, sub:`${a} − ${b} = ?`,
-          visual:petVisual(a,b,'-',pet), petKey:petKey(pet),
+        /* v86 · 照手写：从整体 a 往回数 b 步。a 取 5–10（蓝框锚点够大），
+           b 取 1–4（往回数步数短，且保证 a−b≥1）。 */
+        const a=ri(5,10), b=ri(1,Math.min(4,a-2)); const ans=a-b;
+        const ex=`Start from ${a} and count back ${b}: ${Array.from({length:b},(_,k)=>a-k-1).join(', ')}. So ${a} − ${b} = ${ans}.`;
+        out.push({type:'choice', prompt:`Subtraction · count back`, sub:`${a} − ${b} = ?`,
+          visual:subChainVisual(a,b),
           speak:{text:`${a} minus ${b} equals what?`,lang:'en-US'},
           options:numOptions(ans,0,mCap(9,6)), answer:String(ans),
-          explain:mathTip('-',a,b,ans), answerSpeak:mathTipSpeak(mathTip('-',a,b,ans))});
-      }
-      return out;
-    }},
-
-  { id:'m-sub20', level:3, title:'Subtraction within 20', emoji:'➖',
-    desc:'Subtract within 20 (MOE K1/K2)',
-    make(){
-      const out=[];
-      for(let i=0;i<10;i++){
-        const a=ri(11,mCap(20,8)), b=ri(1,Math.min(9,a-2)); const ans=a-b, pet=mathPet();
-        out.push({type:'choice', prompt:`How many are left?`, sub:`${a} − ${b} = ?`,
-          visual:petVisual(a,b,'-',pet), petKey:petKey(pet),
-          speak:{text:`${a} minus ${b} equals what?`,lang:'en-US'},
-          options:numOptions(ans,1,mCap(19,8)), answer:String(ans),
-          explain:mathTip('-',a,b,ans), answerSpeak:mathTipSpeak(mathTip('-',a,b,ans))});
+          explain:ex, answerSpeak:mathTipSpeak(ex), solutionHtml:subSolution(a,b,ans), tag:'sub10'});
       }
       return out;
     }},

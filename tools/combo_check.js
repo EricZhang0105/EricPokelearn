@@ -68,16 +68,19 @@ ok('标题全英文', !!les.title && !hasCJK(les.title), les.title);
 ok('简介全英文', !!les.desc && !hasCJK(les.desc));
 ok('有 make()', typeof les.make === 'function');
 ok('排在数学课程列表最后', MATH[MATH.length - 1].id === 'm-combo');
-ok('课程总数 = 原 18 课 + 15 门 v70/v74/v79/v83 专项课 + 综合训练', MATH.length === 26, 'got ' + MATH.length);
+ok('课程总数 = 23 − v86 删 bonds20/add20/sub20 三门', MATH.length === 20, 'got ' + MATH.length);
 
 console.log('\n=== 2. 覆盖数学模块全部题型 ===');
 const famIds = families.map(f => f.id);
-ok('题型数 = 24', families.length === 24, 'got ' + families.length + ': ' + famIds.join(','));
+ok('题型数 = 18（v86 删 bonds20/add20/sub20）', families.length === 18, 'got ' + families.length + ': ' + famIds.join(','));
 ok('题型 id 唯一', new Set(famIds).size === famIds.length);
 ok('每个题型都有出题函数', families.every(f => typeof f.make === 'function'));
-const LEGACY = ['count','bonds10','add10','bonds20','add20','sub10','sub20','word','mixed'];
+const LEGACY = ['count','bonds10','sub10','word','mixed'];
 const V2 = ['cpa-add','cpa-sub','doubles','word-plus','logic','space','focus','match'];
-ok('经典 9 类齐全', LEGACY.every(id => famIds.includes(id)), LEGACY.filter(id => !famIds.includes(id)).join(','));
+ok('经典 5 类齐全', LEGACY.every(id => famIds.includes(id)), LEGACY.filter(id => !famIds.includes(id)).join(','));
+ok('v85 已移除 add10 题型', !famIds.includes('add10') && !makerIds.includes('m-add10'));
+ok('v86 已移除 bonds20/add20/sub20', !['bonds20','add20','sub20'].some(id=>famIds.includes(id))
+  && !['m-bonds20','m-add20','m-sub20'].some(id=>makerIds.includes(id)));
 ok('CPA/新题 8 类齐全', V2.every(id => famIds.includes(id)), V2.filter(id => !famIds.includes(id)).join(','));
 ok('每个出课题都 Register 了（无遗漏）', makerIds.every(id => {
   const short = id.replace(/^m-/, '');
@@ -121,7 +124,7 @@ for (let round = 0; round < 60; round++) {
     }
   });
 }
-ok('24 类题型全部真实出现', seenSrc.size === 24, 'seen=' + seenSrc.size + ' missing=' + famIds.filter(x => !seenSrc.has(x)).join(','));
+ok('18 类题型全部真实出现', seenSrc.size === 18, 'seen=' + seenSrc.size + ' missing=' + famIds.filter(x => !seenSrc.has(x)).join(','));
 ok('每套至少覆盖 9 种题型', minTypesPerSet >= 9, 'min=' + minTypesPerSet);
 ok('题目结构全部合法', badStruct.length === 0, badStruct.slice(0, 5).join(' | '));
 ok('题干无中文', cjk === 0, 'cjk=' + cjk);

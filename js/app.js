@@ -1273,37 +1273,15 @@ function renderQuestion(){
       const sm=$('#speakModeBtn');
       if(sm) sm.onclick=()=>showSpeakMode(q,item);
     }
+    /* v85/v86 · Number Bonds 与减数的计数方框：点框 → 数字条 → 填入。纯过程辅助，
+       不参与判分（答案仍由 bindChoice 的选项决定），答完即锁定不许再改。 */
+    if(q.tag==='bonds10' || q.tag==='sub10') bindBondCount();
   }
   else if(q.type==='type') bindType(q,item);
   else if(q.type==='build') bindBuild(q,item);
   else if(q.type==='circle') bindCircle(q,item);
   else if(q.type==='match') bindMatch(q,item);
   else if(q.type==='speak') bindSpeak(q,item);
-
-  /* v83 · 分与合演示：点 🔄 交换左右两部分，让孩子看到 3+4 与 4+3 是同一个整体 */
-  if(q.tag==='bonds' && q.flip) bindBondFlip(q);
-}
-/* v83 · 交换分与合的左右两框（数字 + 宝可梦 + 算式一起换） */
-function bindBondFlip(q){
-  const demo=$('#bondDemo'), flip=$('#bdFlip');
-  if(!demo || !flip) return;
-  let flipped=false;
-  const a=Number(demo.dataset.a), b=Number(demo.dataset.b), w=Number(demo.dataset.w);
-  const petsA=$('#bdPetsA'), petsB=$('#bdPetsB'), numA=$('#bdA'), numB=$('#bdB'), eq=$('#bdEq');
-  const htmlA=petsA?petsA.innerHTML:'', htmlB=petsB?petsB.innerHTML:'';
-  flip.onclick=()=>{
-    flipped=!flipped;
-    const left=flipped?b:a, right=flipped?a:b;
-    if(numA) numA.textContent=left;
-    if(numB) numB.textContent=right;
-    if(petsA) petsA.innerHTML=flipped?htmlB:htmlA;
-    if(petsB) petsB.innerHTML=flipped?htmlA:htmlB;
-    if(petsA) petsA.parentElement.querySelector('.bd-cap').innerHTML='<span class="bd-num">'+left+'</span> on the left';
-    if(petsB) petsB.parentElement.querySelector('.bd-cap').innerHTML='<span class="bd-num">'+right+'</span> on the right';
-    if(eq) eq.textContent=left+' + '+right+' = '+w;
-    flip.textContent=flipped?'🔄 Flip back':'🔄 Flip left / right';
-    sfx('tap');
-  };
 }
 
 /* ---------- 选择题 ---------- */
@@ -1422,6 +1400,42 @@ function bindFill(q,item){
     }
   };
   select(nextBlank());
+}
+
+/* ---------- v85/v86 · 计数方框填数（过程辅助，不判分） ----------
+ * 加法 Number Bonds「往后数」与减法「往回数」的每个方框都可点：
+ * 点框选中 → 数字条 0–10 选一个填进去。这是帮助孩子把每一步落笔的过程，
+ * 最终答案仍由 bindChoice 的选项判定；已作答（state.settled）后锁住方框，
+ * 避免答完还改数字造成讲解与画面不一致。
+ */
+function bindBondCount(){
+  const demo=$('#questionArea .bc-demo');
+  if(!demo) return;
+  const boxes=Array.from(demo.querySelectorAll('.bc-count-box'));
+  const picker=demo.querySelector('.bc-picker');
+  const title=demo.querySelector('.bc-picker-title');
+  if(!boxes.length || !picker) return;
+  const locked=()=>!!state.settled[state.idx];
+  let active=null;
+  const close=()=>{ picker.hidden=true; if(active) active.classList.remove('active'); active=null; };
+  boxes.forEach(box=>{
+    box.onclick=()=>{
+      if(locked()) return;
+      if(active) active.classList.remove('active');
+      active=box; active.classList.add('active');
+      if(title) title.textContent='Number for '+box.querySelector('.bc-cap').textContent;
+      picker.hidden=false;
+    };
+  });
+  Array.from(picker.querySelectorAll('button[data-v]')).forEach(btn=>{
+    btn.onclick=()=>{
+      if(locked() || !active) return;
+      const q=active.querySelector('.bc-q');
+      q.textContent=btn.dataset.v;
+      active.classList.add('filled');
+      close();
+    };
+  });
 }
 
 /* ---------- 认读课的两种模式：默认听音选一选，「我来读」是备用入口 ----------

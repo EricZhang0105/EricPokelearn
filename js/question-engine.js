@@ -173,11 +173,11 @@ function mathExpand(lessonId, level, need, spread){
         explain:`There are ${n} ${pet.name}.`});
       continue;
     }
-    if(lessonId==='m-bonds10'||lessonId==='m-bonds20'){
+    if(lessonId==='m-bonds10'){
       a=ri(2,Math.max(3,Math.floor(cap/2))); b=ri(1,Math.max(2,cap-a)); ans=a+b;
       sub=`${a} + ${b} = ?`; prompt='Add the two parts'; explain=`${a} + ${b} = ${ans}.`;
       pet=mathPet(); visual=petVisual(a,b,'+',pet); pkey=petKey(pet);
-    }else if(lessonId==='m-sub10'||lessonId==='m-sub20'){
+    }else if(lessonId==='m-sub10'){
       a=ri(Math.max(3,Math.floor(cap/3)),cap); b=ri(1,Math.max(1,a-1)); ans=a-b;
       sub=`${a} − ${b} = ?`; prompt='How many are left?'; explain=`${a} − ${b} = ${ans}.`;
       pet=mathPet(); visual=petVisual(a,b,'-',pet); pkey=petKey(pet);
@@ -196,7 +196,7 @@ function mathExpand(lessonId, level, need, spread){
       const plus=Math.random()<0.5;
       if(plus){ a=ri(1,cap-1); b=ri(1,Math.max(1,cap-a)); ans=a+b; sub=`${a} + ${b} = ?`; }
       else{ a=ri(Math.max(4,Math.floor(cap/2)),cap); b=ri(1,Math.max(1,a-1)); ans=a-b; sub=`${a} − ${b} = ?`; }
-      prompt= lessonId==='m-add20'?'Add with Make-10 thinking':'Solve it';
+      prompt='Solve it';
       explain=`${a} ${plus?'+':'−'} ${b} = ${ans}.`;
       pet=mathPet(); visual=petVisual(a,b,plus?'+':'-',pet); pkey=petKey(pet);
     }

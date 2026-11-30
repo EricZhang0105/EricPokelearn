@@ -32,14 +32,12 @@ const gen={
   genOrdinal:vm.runInContext('genOrdinal',ctx),
   genMoney:vm.runInContext('genMoney',ctx),
   genTime:vm.runInContext('genTime',ctx),
-  genBonds:vm.runInContext('genBonds',ctx),
-  genCountOn:vm.runInContext('genCountOn',ctx),
 };
 const CJK=/[\u3400-\u9fff]/;
 const hasCJK=s=>CJK.test(String(s||''));
 
 console.log('\n=== 1. 课程注册 ===');
-ok('MATH_V2 有 16 门课（8旧+5新+money/time+bonds/counton+综合训练）', MATH_V2.length===16, 'got '+MATH_V2.length);
+ok('MATH_V2 有 14 门课（8旧+5新+money/time+综合训练）', MATH_V2.length===14, 'got '+MATH_V2.length);
 ok('MATH 已合并（>19 课）', MATH.length>=19, 'got '+MATH.length);
 const ids=MATH_V2.map(l=>l.id);
 ok('课程 id 全部唯一', new Set(ids).size===ids.length);
@@ -260,8 +258,8 @@ console.log('\n=== 4. 接线静态断言 ===');
 const app=F('js/app.js'), idx=F('index.html'), sw=F('sw.js'), qe=F('js/question-engine.js'), cc=F('js/cloud-config.js');
 ok('index 加载 math-v2.js 且在 data.js 前', idx.indexOf('js/math-v2.js')>0 && idx.indexOf('js/math-v2.js')<idx.indexOf('js/data.js'));
 ok('sw 预缓存 math-v2.js', /'\.\/js\/math-v2\.js'/.test(sw));
-ok('sw 版本 v83', /pokelearn-v83/.test(sw));
-ok('cloud 版本 v83', /v83 · 2026-11-30/.test(cc));
+ok('sw 版本 v86', /pokelearn-v86/.test(sw));
+ok('cloud 版本 v86', /v86 · 2026-11-30/.test(cc));
 ok('引擎有 noPool 短路', /lesson\.noPool/.test(qe));
 ok('app 有 circle 渲染分支', /q\.type==='circle'/.test(app));
 ok('app 有 match 渲染分支', /q\.type==='match'/.test(app));
@@ -326,73 +324,117 @@ ok('CSS 有钱/时间 chip 样式', /\.money-chip[^{}]*\{/.test(cssv) && /\.time
 const noComments=(F('js/app.js')+F('index.html')).replace(/\/\*[\s\S]*?\*\//g,'').replace(/\/\/[^\n]*/g,'');
 ok('无 controllerchange reload（剥离注释后）', !/controllerchange[\s\S]{0,120}location\.reload/.test(noComments));
 
-console.log('\n=== 7. v83 分与合 / 接着数 ===');
-ok('课程注册 m-bonds', /id:'m-bonds'/.test(v2src));
-ok('课程注册 m-counton', /id:'m-counton'/.test(v2src));
-ok('综合题组含 bonds/counton', /id:'bonds',\s*make:genBonds/.test(v2src) && /id:'counton',\s*make:genCountOn/.test(v2src));
-ok('导出 genBonds/genCountOn', /genBonds, genCountOn, bondVisual, countOnVisual/.test(v2src));
-ok('app 绑定 flip 交互', /function bindBondFlip/.test(F('js/app.js')) && /q\.tag==='bonds' && q\.flip/.test(F('js/app.js')));
-ok('CSS 有 bond/counton 样式', /\.bond-demo[^{}]*\{/.test(cssv) && /\.co-demo[^{}]*\{/.test(cssv));
-ok('分与合 生成够量(>=12)', gen.genBonds(12).length>=12);
-ok('接着数 生成够量(>=12)', gen.genCountOn(12).length>=12);
-ok('分与合 全英文 + 可序列化', (()=>{
-  for(const q of gen.genBonds(14)){
-    if(hasCJK(q.prompt)||hasCJK(q.explain)||hasCJK(q.visual)) return false;
-    try{ JSON.stringify(q); }catch(e){ return false; }
-    if(!q.options.includes(q.answer)) return false;
-    if(/\b(whole|parts|flip|left|right)/i.test(q.explain)===false) return false;
+console.log('\n=== 7. v85 Number Bonds 重做（去宝可梦 / 点框填数 / 不泄露答案） ===');
+const bondLesson=MATH.find(l=>l.id==='m-bonds10');
+ok('m-bonds10 存在且有 make()', !!bondLesson && typeof bondLesson.make==='function');
+ok('m-bonds10 用新教学 desc（big number first）', /big number first/i.test(bondLesson?bondLesson.desc:''));
+ok('v83 两门临时课已删除', !MATH.some(l=>l.id==='m-bonds'||l.id==='m-counton'));
+ok('v85 已删除 m-add10（与 bonds10 重复）', !MATH.some(l=>l.id==='m-add10'));
+ok('data.js 有 bondChainVisual / bondSolution', /function bondChainVisual/.test(F('js/data.js')) && /function bondSolution/.test(F('js/data.js')));
+ok('CSS 有 v85 bc-* 样式', /\.bc-start-box[^{}]*\{/.test(cssv) && /\.bc-dash-wrap[^{}]*\{/.test(cssv)
+  && /\.bc-count-box[^{}]*\{/.test(cssv) && /\.bc-picker-grid[^{}]*\{/.test(cssv));
+ok('教学图不再出现宝可梦图形', (()=>{
+  for(const q of bondLesson.make(10)) if(/<img|\.webp|bc-img|bc-pets/.test(q.visual||'')) return false;
+  return true;
+})());
+ok('app 有 bindBondCount 接线且覆盖 bonds10 与 sub10', /function bindBondCount/.test(app)
+  && /q\.tag==='bonds10'\s*\|\|\s*q\.tag==='sub10'\) bindBondCount\(\)/.test(app));
+ok('m-bonds10 题目区绝不泄露答案（摇400题）', (()=>{
+  for(let i=0;i<40;i++) for(const q of bondLesson.make(10)){
+    const ans=Number(q.answer);
+    const area=(q.prompt||'')+' '+(q.sub||'')+' '+(q.visual||'');
+    if(new RegExp('=\\s*'+ans+'(?!\\d)').test(area)) return false;
   }
   return true;
 })());
-ok('接着数 全英文 + 可序列化', (()=>{
-  for(const q of gen.genCountOn(14)){
-    if(hasCJK(q.prompt)||hasCJK(q.explain)||hasCJK(q.visual)) return false;
-    try{ JSON.stringify(q); }catch(e){ return false; }
-    if(!q.options.includes(q.answer)) return false;
-    if(!/^Start from \d+, then count \d+ more:/i.test(q.explain)) return false;
-    if(!/counting from 1/i.test(q.explain)) return false;
-  }
-  return true;
-})());
-ok('分与合 Flip 演示含整/分/按钮', (()=>{
-  const q=gen.genBonds(20)[0], v=q.visual;
-  return /bond-demo/.test(v) && /bd-whole/.test(v) && /bd-part/.test(v)
-    && /bdFlip/.test(v) && /bdEq/.test(v) && /pc-img/.test(v);
-})());
-ok('接着数演示含大数/计数步/链', (()=>{
-  const q=gen.genCountOn(20)[0], v=q.visual;
-  return /co-demo/.test(v) && /co-remember/.test(v) && /co-step/.test(v)
-    && /co-chain/.test(v) && /co-sum/.test(v) && /pc-img/.test(v);
-})());
-ok('接着数答案正确（big+small=ans，含小在前的题）', (()=>{
-  for(const q of gen.genCountOn(40)){
-    const sub=q.sub.match(/(\d+)\s*\+\s*(\d+)/);
-    if(!sub) return false;
-    if(Number(sub[1])+Number(sub[2])!==Number(q.answer)) return false;
-  }
-  // 确认存在「小数在前」的题（3+7 之类），逼孩子先找大数
-  const subs=gen.genCountOn(20).map(q=>q.sub.match(/(\d+)\s*\+\s*(\d+)/)).filter(Boolean);
-  return subs.some(m=>Number(m[1])<Number(m[2]));
-})());
-ok('接着数「从大数数起」正确：Start 的数=两数较大者，count 步数=较小者', (()=>{
-  for(const q of gen.genCountOn(60)){
-    const sub=q.sub.match(/(\d+)\s*\+\s*(\d+)/);
-    if(!sub) return false;
-    const a=Number(sub[1]), b=Number(sub[2]);
-    const big=Math.max(a,b), small=Math.min(a,b);
-    const m=q.explain.match(/Start from (\d+), then count (\d+) more:/);
+ok('m-bonds10 蓝框大数 + N个待填方框(全?) + 大括号 + 数字条（摇400题）', (()=>{
+  for(let i=0;i<40;i++) for(const q of bondLesson.make(10)){
+    const ans=Number(q.answer), m=q.sub.match(/(\d+)\s*\+\s*(\d+)/);
     if(!m) return false;
-    if(Number(m[1])!==big || Number(m[2])!==small) return false;
-    if(big<=small) return false;   // 大数必须严格更大，否则教学方向错
+    const a=Number(m[1]),b=Number(m[2]),big=Math.max(a,b),small=Math.min(a,b);
+    if(a+b!==ans || big>=ans) return false;
+    if(!new RegExp('bc-start-num">'+big+'<').test(q.visual)) return false;   // 蓝框大数
+    const boxes=(q.visual.match(/class="bc-count-box"/g)||[]).length;
+    if(boxes!==small) return false;                                          // 加几个就画几个框
+    if(/class="bc-count-box"[^>]*>\s*<span class="bc-q">\d/.test(q.visual)) return false; // 待填框全留 ?
+    if(!q.visual.includes('count on '+small)) return false;                  // 大括号步数标注
+    if(!q.visual.includes('bc-picker-grid')) return false;                   // 数字条
+    if(!(q.solutionHtml||'').includes(b+' + '+a+' = '+ans)) return false;    // 答后交换式
+    if(!new RegExp('All the number bonds of <b>'+ans+'</b>').test(q.solutionHtml||'')) return false;
+    if(!(q.explain||'').includes('start from '+big)) return false;
   }
   return true;
 })());
-ok('分与合答案 = a+b 且 flip 文案含交换两式', (()=>{
-  for(const q of gen.genBonds(30)){
-    const sub=q.sub.match(/(\d+)\s*\+\s*(\d+)/);
-    if(!sub || Number(sub[1])+Number(sub[2])!==Number(q.answer)) return false;
-    const [a,b]=[sub[1],sub[2]];
-    if(!q.explain.includes(a+' and '+b) || !q.explain.includes(b+' and '+a)) return false;
+ok('m-bonds10 有小数在前的题（练判断哪个大）', (()=>{
+  let cnt=0;
+  for(let i=0;i<20;i++) for(const q of bondLesson.make(10)){
+    const m=q.sub.match(/(\d+)\s*\+\s*(\d+)/);
+    if(m && Number(m[1])<Number(m[2])) cnt++;
+  }
+  return cnt>10;
+})());
+ok('m-bonds10 全英文、可序列化、答案在选项内', (()=>{
+  for(const q of bondLesson.make(20)){
+    if(hasCJK(q.prompt)||hasCJK(q.sub)||hasCJK(q.explain)||hasCJK(q.visual)||hasCJK(q.solutionHtml)) return false;
+    try{ JSON.stringify(q); }catch(e){ return false; }
+    if(!q.options.includes(q.answer)) return false;
+  }
+  return true;
+})());
+
+console.log('\n=== 8. v86 减法往回数 + 删除三门 20 以内课 ===');
+ok('v86 已删 m-bonds20 / m-add20 / m-sub20', !['m-bonds20','m-add20','m-sub20'].some(id=>MATH.some(l=>l.id===id)));
+const subLesson=MATH.find(l=>l.id==='m-sub10');
+ok('m-sub10 存在且有 make()', !!subLesson && typeof subLesson.make==='function');
+ok('m-sub10 desc 改为 count back', /count back/i.test(subLesson?subLesson.desc:''));
+ok('data.js 有 subChainVisual / subSolution', /function subChainVisual/.test(F('js/data.js')) && /function subSolution/.test(F('js/data.js')));
+ok('CSS 有减法反向排列与 bc-rel 样式', /\.sc-diagram[^{}]*\{/.test(cssv) && /\.sc-dash[^{}]*\{/.test(cssv)
+  && /\.bc-rel-item[^{}]*\{/.test(cssv));
+ok('app 的 bindBondCount 同时接 bonds10 与 sub10', /q\.tag==='bonds10'\s*\|\|\s*q\.tag==='sub10'/.test(app));
+ok('m-sub10 题目区绝不泄露答案（摇400题）', (()=>{
+  for(let i=0;i<40;i++) for(const q of subLesson.make(10)){
+    const ans=Number(q.answer);
+    const area=(q.prompt||'')+' '+(q.sub||'')+' '+(q.visual||'');
+    if(new RegExp('=\\s*'+ans+'(?!\\d)').test(area)) return false;
+  }
+  return true;
+})());
+ok('m-sub10 蓝框锚点+ b个待填框(全?)+大括号+反向排列（摇400题）', (()=>{
+  for(let i=0;i<40;i++) for(const q of subLesson.make(10)){
+    const ans=Number(q.answer), m=q.sub.match(/(\d+)\s*−\s*(\d+)/);
+    if(!m) return false;
+    const a=Number(m[1]),b=Number(m[2]);
+    if(a-b!==ans || a<5 || a>10 || b<1 || b>4) return false;
+    if(!new RegExp('bc-start-num">'+a+'<').test(q.visual)) return false;   // 蓝框锚点=被减数
+    const boxes=(q.visual.match(/class="bc-count-box"/g)||[]).length;
+    if(boxes!==b) return false;                                            // 减几画几个框
+    if(/class="bc-count-box"[^>]*>\s*<span class="bc-q">\d/.test(q.visual)) return false; // 全留 ?
+    if(!q.visual.includes('count back '+b)) return false;                  // 大括号步数
+    if(!q.visual.includes('sc-diagram')||!q.visual.includes('sc-dash')) return false; // 反向排列
+    if(!q.visual.includes('bc-picker-grid')) return false;                 // 数字条
+    if(!(q.solutionHtml||'').includes(a+' − '+b+' = '+ans)) return false;  // 答后所以=
+    if(!new RegExp('All subtractions that leave <b>'+ans+'</b>').test(q.solutionHtml||'')) return false;
+    if(!(q.explain||'').includes('count back '+b)) return false;
+  }
+  return true;
+})());
+ok('m-sub10 差相同式子含本题且高亮、范围≤10（摇400题）', (()=>{
+  for(let i=0;i<40;i++) for(const q of subLesson.make(10)){
+    const m=q.sub.match(/(\d+)\s*−\s*(\d+)/);
+    if(!m) return false;
+    const a=Number(m[1]),b=Number(m[2]),w=a-b;
+    const sol=q.solutionHtml||'';
+    if(!sol.includes(a+' − '+b+' = '+w)) return false;
+    if(!new RegExp('bc-rel-item bc-rel-here">'+a+' − '+b+' = '+w).test(sol)) return false;
+    if(/1[1-9] − /.test(sol)) return false;   // 被减数不得超过 10
+  }
+  return true;
+})());
+ok('m-sub10 全英文、可序列化、答案在选项内', (()=>{
+  for(const q of subLesson.make(20)){
+    if(hasCJK(q.prompt)||hasCJK(q.sub)||hasCJK(q.explain)||hasCJK(q.visual)||hasCJK(q.solutionHtml)) return false;
+    try{ JSON.stringify(q); }catch(e){ return false; }
+    if(!q.options.includes(q.answer)) return false;
   }
   return true;
 })());

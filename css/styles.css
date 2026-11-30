@@ -1109,53 +1109,69 @@ img.img-dead,img.result-dead{filter:grayscale(1) opacity(.6);}
 .lesson-card.ref-card .ref-open{font-size:22px;opacity:.75;}
 
 
-/* ============ v83 · 分与合 + 接着数（10 以内加减法基础概念） ============ */
-.pc-cell{display:inline-flex;width:40px;height:40px;align-items:center;justify-content:center;}
-.pc-img{width:100%;height:100%;object-fit:contain;user-select:none;-webkit-user-drag:none;
-  filter:drop-shadow(0 1px 2px rgba(0,0,0,.12));}
-.bond-demo,.co-demo{background:#FFFDF8;border:3px solid #F0D9AE;border-radius:18px;padding:12px 14px;
-  box-shadow:var(--shadow);}
-.bd-cap{font-size:13px;font-weight:800;color:#8A6A3A;margin-bottom:4px;text-align:center;}
-.bd-whole{background:#FFF4DF;border-radius:14px;padding:6px 8px 8px;}
-.bd-pets{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:2px;min-height:30px;}
-.bd-bonds{position:relative;height:26px;margin:0 8%;}
-.bd-arm{position:absolute;top:0;width:50%;height:100%;border-top:3px solid #E0B97A;}
-.bd-arm.left{left:25%;border-right:3px solid #E0B97A;border-radius:0 14px 0 0;transform:skewX(-26deg);}
-.bd-arm.right{right:25%;border-left:3px solid #E0B97A;border-radius:14px 0 0 0;transform:skewX(26deg);}
-.bd-parts{display:flex;gap:10px;}
-.bd-part{flex:1;min-width:0;border-radius:14px;padding:6px 8px 8px;
-  box-shadow:inset 0 0 0 2px rgba(0,0,0,.05);}
-.bd-left{background:#EAF2FF;}
-.bd-right{background:#EDF9EE;}
-.bd-num{display:inline-block;min-width:22px;font-size:17px;font-weight:900;color:#2A6FA8;}
-.bd-right .bd-num{color:#2E7D4F;}
-.bd-tools{display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:10px;}
-.bd-flip{background:#FFE0A8;border:2px solid #F0A93A;border-radius:12px;padding:8px 16px;
-  font:inherit;font-size:15px;font-weight:800;color:#7A4A12;cursor:pointer;box-shadow:var(--shadow);}
-.bd-flip:active{transform:scale(.96);}
-.bd-eq{font-size:22px;font-weight:900;color:#C4661B;letter-spacing:1px;}
-.bd-tip{font-size:13px;color:#B5651D;text-align:center;margin-top:8px;line-height:1.5;}
-/* 接着数 */
-.co-hint{font-size:15px;color:#8A4B00;background:#FFF4DF;border-radius:12px;padding:8px 10px;
-  text-align:center;line-height:1.5;margin-bottom:10px;}
-.co-hint b{color:#C4661B;font-size:18px;}
-.co-remember{background:#EAF2FF;border:2px solid #BBD7F5;border-radius:14px;padding:6px 8px 10px;}
-.co-then{font-size:14px;font-weight:800;color:#6A8AA8;text-align:center;margin:8px 0 4px;}
-.co-steps{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;}
-.co-step{display:flex;flex-direction:column;align-items:center;background:#EDF9EE;
-  border:2px solid #CDEBD6;border-radius:12px;padding:4px 6px;min-width:52px;}
-.co-pet img{width:30px;height:30px;object-fit:contain;}
-.co-val{font-size:20px;font-weight:900;color:#2E7D4F;line-height:1.1;}
-.co-val.co-end{color:#C4661B;}
-.co-cnt{font-size:10px;color:#6A8A6E;}
-.co-chain{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px;margin:10px 0 6px;}
-.co-node{display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:34px;
-  border-radius:10px;background:#EAF2FF;color:#2A6FA8;font-size:17px;font-weight:900;}
-.co-node.co-start{background:#D6EAFB;}
-.co-node.co-end{background:#FFE0A8;color:#B5651D;}
-.co-arrow{color:#C79A46;font-weight:900;}
-.co-sum{text-align:center;font-size:22px;font-weight:900;color:#C4661B;letter-spacing:1px;}
+/* ============ v85 · Number Bonds 接着数教学图（去宝可梦 / 点方框填数 / 题目区不泄露答案） ============ */
+.bc-demo{background:#FFFDF8;border:3px solid #F0D9AE;border-radius:18px;padding:14px 13px;box-shadow:var(--shadow);}
+.bc-step{font-size:15px;color:#6A4E2A;line-height:1.55;margin-bottom:8px;}
+.bc-step b{color:#C4661B;font-weight:900;}
+.bc-idx{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;
+  background:#FFE0A8;color:#7A4A12;font-size:13px;font-weight:900;margin-right:6px;vertical-align:middle;}
+.bc-diagram{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px;margin:14px 0 4px;}
+.bc-start-box{width:92px;height:92px;background:#DCEBFF;border:3px solid #7DB4E8;border-radius:16px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 3px 0 #BBD7F5;flex:none;}
+.bc-start-num{font-size:46px;font-weight:900;color:#2A6FA8;line-height:1;}
+.bc-start-cap{font-size:11px;font-weight:800;color:#5A8FBF;letter-spacing:.6px;margin-top:3px;}
+.bc-arrow{font-size:28px;font-weight:900;color:#C79A46;}
+.bc-count-group{position:relative;padding-top:46px;}
+.bc-brace{position:absolute;top:17px;left:0;width:100%;height:26px;overflow:visible;}
+.bc-brace-label{position:absolute;top:0;left:50%;transform:translateX(-50%);font-size:14px;font-weight:900;
+  color:#C4661B;white-space:nowrap;}
+.bc-dash-wrap{display:flex;flex-wrap:wrap;gap:9px;border:2px dashed #E08A2B;border-radius:15px;padding:10px 12px;
+  background:rgba(255,244,222,.55);}
+.bc-count-box{width:64px;height:80px;background:#FFF6E4;border:2px solid #F0D9AE;border-radius:13px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  cursor:pointer;transition:transform .1s,box-shadow .1s;font-family:inherit;padding:0;}
+.bc-count-box:active{transform:scale(.96);}
+.bc-count-box.active{box-shadow:inset 0 0 0 3px #4E9BE0,0 0 0 3px rgba(78,155,224,.25);}
+.bc-q{font-size:30px;font-weight:900;color:#C4661B;line-height:1;}
+.bc-count-box.filled .bc-q{color:#2A6FA8;}
+.bc-cap{font-size:11px;font-weight:800;color:#9A6A2A;margin-top:5px;}
+.bc-hint{font-size:12px;font-weight:700;color:#9A6A2A;text-align:center;margin:8px 0 0;}
+.bc-picker{background:#fff;border:2px solid #BBD7F5;border-radius:14px;padding:10px;margin:10px auto 2px;
+  max-width:340px;box-shadow:0 4px 12px rgba(60,110,170,.15);}
+.bc-picker[hidden]{display:none;}
+.bc-picker-title{font-size:12px;font-weight:800;color:#5A8FBF;text-align:center;margin-bottom:8px;}
+.bc-picker-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;}
+.bc-picker-grid button{height:44px;border:2px solid #DCEBFF;border-radius:10px;background:#F2F8FF;
+  color:#2A6FA8;font-size:20px;font-weight:900;cursor:pointer;}
+.bc-picker-grid button:active{background:#DCEBFF;}
+.bc-foot{font-size:13px;color:#B5651D;text-align:center;margin-top:8px;line-height:1.5;}
+.bc-sol .sol-step-line{font-size:15px;color:#3D5C46;line-height:1.6;margin:8px 0;}
+.bc-sol .sol-step-line b{color:#1F6B38;}
+.bc-sol .bc-idx{background:#CDEFD7;color:#2F7D45;}
+.bc-flip-demo{display:flex;flex-wrap:wrap;gap:9px;justify-content:center;margin:10px 0;}
+.bc-flip-row{display:flex;align-items:center;gap:5px;background:#fff;border:2px solid #D6EFDC;
+  border-radius:12px;padding:7px 10px;}
+.bc-part{display:inline-flex;width:34px;height:34px;align-items:center;justify-content:center;
+  border-radius:9px;font-size:17px;font-weight:900;}
+.bc-part-blue{background:#DCEBFF;color:#2A6FA8;border:2px solid #7DB4E8;}
+.bc-part-orange{background:#FFF0D8;color:#C4661B;border:2px solid #F0D9AE;}
+.bc-op{font-size:16px;font-weight:900;color:#7A8F80;}
+.bc-whole{font-size:19px;font-weight:900;color:#2F7D45;}
+.bc-bonds{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:9px;}
+.bc-bond{background:#fff;border:2px solid #D6EFDC;border-radius:10px;padding:9px 4px;text-align:center;
+  font-size:14px;font-weight:800;color:#2F7D45;}
+.bc-bond-here{border-color:#7DB4E8;background:#F2F8FF;}
+.bc-note{font-size:12px;color:#5A8FBF;text-align:center;margin-top:8px;font-weight:700;}
+/* v86 · 减法往回数：锚点在右、count 1 紧邻锚点，整行与方框都反向排列 */
+.sc-diagram{flex-direction:row-reverse;flex-wrap:wrap-reverse;}
+.sc-dash{flex-direction:row-reverse;}
+/* v86 · 减法答后「所有差相同的式子」卡片 */
+.bc-rel{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px;}
+.bc-rel-item{background:#fff;border:2px solid #D6EFDC;border-radius:10px;padding:9px 12px;
+  text-align:center;font-size:15px;font-weight:800;color:#2F7D45;}
+.bc-rel-item.bc-rel-here{border-color:#7DB4E8;background:#F2F8FF;color:#2A6FA8;}
 @media(max-width:480px){
-  .pc-cell{width:32px;height:32px;}
-  .bd-eq,.co-sum{font-size:19px;}
+  .bc-start-box{width:78px;height:78px;}
+  .bc-start-num{font-size:38px;}
+  .bc-count-box{width:56px;height:72px;}
 }
