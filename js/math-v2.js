@@ -219,6 +219,105 @@ function genCpaAdd(n){
   return out;
 }
 
+/* =========================================================
+   v83 · 10 以内「分与合」+「接着数」交互题型（Eric 需求）
+   痛点：3+4 会、4+3 又卡（没建立整体/交换概念）；从 1 数起太慢。
+   参考家长教学截图，用宝可梦图形重做：
+     ① m-bonds  「分与合」：整体 w 只 → 左右两部分，点 🔄 Flip 交换左右，
+                 孩子亲眼看到 3+4 和 4+3 是同一个整体。
+     ② m-counton 「接着数」：先圈住大数（不用从 1 数），小数逐个标 count 1/2…，
+                 一条数字链直达答案。
+   ========================================================= */
+function petCells(n,pet,cls){
+  let h='';
+  for(let i=0;i<n;i++) h+='<span class="pc-cell '+(cls||'')+'"><img class="pc-img" src="'+pokeImg(pet.id)+'" alt="'+pet.name+'" loading="lazy"></span>';
+  return h;
+}
+/* 分与合交互演示：整体 + 左右两部分 + 可点的翻转按钮。
+   data-w/data-a/data-b 供 app.js 的 bindDemo 做左右交换。 */
+function bondVisual(w,a,b,pet){
+  const img=pokeImg(pet.id);
+  const pImg=n=>{let s='';for(let i=0;i<n;i++)s+='<span class="pc-cell"><img class="pc-img" src="'+img+'" alt="'+pet.name+'" loading="lazy"></span>';return s;};
+  return '<div class="bond-demo" id="bondDemo" data-w="'+w+'" data-a="'+a+'" data-b="'+b+'">'
+    +'<div class="bd-whole"><div class="bd-cap">Whole · '+w+'</div>'
+      +'<div class="bd-pets">'+pImg(w)+'</div></div>'
+    +'<div class="bd-bonds"><span class="bd-arm left"></span><span class="bd-arm right"></span></div>'
+    +'<div class="bd-parts">'
+      +'<div class="bd-part bd-left"><div class="bd-cap"><span class="bd-num" id="bdA">'+a+'</span> on the left</div>'
+        +'<div class="bd-pets" id="bdPetsA">'+pImg(a)+'</div></div>'
+      +'<div class="bd-part bd-right"><div class="bd-cap"><span class="bd-num" id="bdB">'+b+'</span> on the right</div>'
+        +'<div class="bd-pets" id="bdPetsB">'+pImg(b)+'</div></div>'
+    +'</div>'
+    +'<div class="bd-tools">'
+      +'<button type="button" class="bd-flip" id="bdFlip">🔄 Flip left / right</button>'
+      +'<span class="bd-eq" id="bdEq">'+a+' + '+b+' = '+w+'</span>'
+    +'</div>'
+    +'<div class="bd-tip">Same whole! '+a+' + '+b+' and '+b+' + '+a+' both make '+w+'.</div>'
+  +'</div>';
+}
+/* 接着数交互演示：大数框住 + 小数逐个 count 1/2… + 数字链。
+   big 是大数，small 是小数，w 是和。 */
+function countOnVisual(big,small,w,pet){
+  const img=pokeImg(pet.id);
+  const pImg=n=>{let s='';for(let i=0;i<n;i++)s+='<span class="pc-cell"><img class="pc-img" src="'+img+'" alt="'+pet.name+'" loading="lazy"></span>';return s;};
+  let steps='';
+  for(let i=1;i<=small;i++){
+    const val=big+i;
+    steps+='<div class="co-step"><span class="co-pet"><img src="'+img+'" alt="'+pet.name+'"></span>'
+      +'<span class="co-val'+(i===small?' co-end':'')+'">'+val+'</span>'
+      +'<span class="co-cnt">count '+i+'</span></div>';
+  }
+  let chain='<span class="co-node co-start">'+big+'</span>';
+  for(let i=1;i<=small;i++) chain+='<span class="co-arrow">→</span><span class="co-node'+(i===small?' co-end':'')+'">'+(big+i)+'</span>';
+  return '<div class="co-demo">'
+    +'<div class="co-hint">💡 Start from the bigger number <b>'+big+'</b>. Do NOT count from 1!</div>'
+    +'<div class="co-remember"><div class="bd-cap">Remember '+big+' ✓</div>'
+      +'<div class="bd-pets">'+pImg(big)+'</div></div>'
+    +'<div class="co-then">then count '+small+' more:</div>'
+    +'<div class="co-steps">'+steps+'</div>'
+    +'<div class="co-chain">'+chain+'</div>'
+    +'<div class="co-sum">'+big+' + '+small+' = '+w+'</div>'
+  +'</div>';
+}
+/* 分与合题目：给整体 w 与一种拆法 a+b（a≠b 更好体现交换），问答案。 */
+function genBonds(n){
+  const out=[];
+  for(let i=0;i<n;i++){
+    const w=ri(5,10);
+    let a=ri(1,w-1), b=w-a;
+    if(a===b){ a=Math.max(1,a-1); b=w-a; }       // 尽量避免 5+5，交换才看得出来
+    const pet=mathPet();
+    const visual=bondVisual(w,a,b,pet);
+    const ex=`${a} and ${b} make ${w}. Flip them: ${b} and ${a} also make ${w}. Same whole!`;
+    out.push({type:'choice',prompt:'Number bonds · flip it',sub:`${a} + ${b} = ?`,visual,petKey:petKey(pet),
+      speak:{text:a+' plus '+b+' equals what?',lang:'en-US'},
+      options:numOptions(w,1,10),answer:String(w),
+      explain:ex,answerSpeak:mathTipSpeak(ex),tag:'bonds',flip:true});
+  }
+  return out;
+}
+/* 接着数题目：给 a+b（故意可小+大），教孩子从大数接着数，问答案。 */
+function genCountOn(n){
+  const out=[];
+  for(let i=0;i<n;i++){
+    const w=ri(5,10);
+    // 关键：s 必须严格小于 big，否则「从大数接着数」会变成从更小数数更多步，教学目标是错的。
+    // floor((w-1)/2) 保证 big=w-s >= s+1；再与 4 取小，控制跨度短。
+    let s=ri(1,Math.min(4,Math.floor((w-1)/2))), big=w-s;
+    // 题干随机把小数放前或放后，逼孩子先找大数
+    const smallFirst=(i%2===0);
+    const a=smallFirst?s:big, b=smallFirst?big:s;
+    const pet=mathPet();
+    const visual=countOnVisual(big,s,w,pet);
+    const ex=`Start from ${big}, then count ${s} more: ${a} + ${b} = ${w}. Much faster than counting from 1!`;
+    out.push({type:'choice',prompt:'Count on · start from the big number',sub:`${a} + ${b} = ?`,visual,petKey:petKey(pet),
+      speak:{text:a+' plus '+b+' equals what?',lang:'en-US'},
+      options:numOptions(w,1,10),answer:String(w),
+      explain:ex,answerSpeak:mathTipSpeak(ex),tag:'counton'});
+  }
+  return out;
+}
+
 /* ---------------- v77 · 减法破十法解题图（Subtract through 10） ----------------
    按 Eric 手绘思路：13−5 → 把被减数拆成 3 和 10，
    先 10−5=5，再 3+5=8。v81 起与交互填空共用 break10Parts。
@@ -860,6 +959,8 @@ function comboFamilies(){
     {id:'ordinal',   make:genOrdinal},
     {id:'money',     make:genMoney},
     {id:'time',      make:genTime},
+    {id:'bonds',     make:genBonds},
+    {id:'counton',   make:genCountOn},
   ].filter(f=>typeof f.make==='function');
 }
 function genCombo(n, opts){
@@ -939,9 +1040,17 @@ const MATH_V2 = [
     desc:'Hours awake, time passed, what time next', noPool:true,
     make(slots){ return genTime(Math.max(12,slots||10)); } },
 
+  /* v83 新增：10 以内加减法基础概念（分与合/交换 + 接着数），参考家长教学图 */
+  { id:'m-bonds', level:1, title:'Number Bonds · Flip', emoji:'🧩',
+    desc:'See the whole split into parts, flip left/right (3+4 and 4+3)', noPool:true,
+    make(slots){ return genBonds(Math.max(12,slots||10)); } },
+  { id:'m-counton', level:1, title:'Count On · Big Number First', emoji:'⚡',
+    desc:'Start from the bigger number, count on — no counting from 1', noPool:true,
+    make(slots){ return genCountOn(Math.max(12,slots||10)); } },
+
   /* 综合训练：数学模块全部题型混着练（每套打乱出题顺序，尽量覆盖不同类型） */
   { id:'m-combo', level:3, title:'Mixed Review · All Skills', emoji:'🏆',
-    desc:'One set, every math skill: count · bonds · add · subtract · stories · CPA · doubles · logic · space · focus · match · money · time',
+    desc:'One set, every math skill: count · bonds · add · subtract · stories · CPA · doubles · logic · space · focus · match · money · time · flip · count-on',
     noPool:true,
     make(slots){ return genCombo(Math.max(10,slots||10)); } },
 ];
@@ -951,5 +1060,6 @@ if(typeof module!=='undefined' && module.exports){
     make10Parts, break10Parts, make10Fill, break10Fill,
     genCpaAdd, genCpaSub, genDoubles, genWordPlus, genLogic, genSpace, genFocus, genMatch,
     genPattern, genCompare, genOrdinal, genMoney, genTime, moneyVisual, timeVisual,
+    genBonds, genCountOn, bondVisual, countOnVisual,
     comboFamilies, genCombo, MATH_V2 };
 }

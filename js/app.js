@@ -1279,6 +1279,31 @@ function renderQuestion(){
   else if(q.type==='circle') bindCircle(q,item);
   else if(q.type==='match') bindMatch(q,item);
   else if(q.type==='speak') bindSpeak(q,item);
+
+  /* v83 · 分与合演示：点 🔄 交换左右两部分，让孩子看到 3+4 与 4+3 是同一个整体 */
+  if(q.tag==='bonds' && q.flip) bindBondFlip(q);
+}
+/* v83 · 交换分与合的左右两框（数字 + 宝可梦 + 算式一起换） */
+function bindBondFlip(q){
+  const demo=$('#bondDemo'), flip=$('#bdFlip');
+  if(!demo || !flip) return;
+  let flipped=false;
+  const a=Number(demo.dataset.a), b=Number(demo.dataset.b), w=Number(demo.dataset.w);
+  const petsA=$('#bdPetsA'), petsB=$('#bdPetsB'), numA=$('#bdA'), numB=$('#bdB'), eq=$('#bdEq');
+  const htmlA=petsA?petsA.innerHTML:'', htmlB=petsB?petsB.innerHTML:'';
+  flip.onclick=()=>{
+    flipped=!flipped;
+    const left=flipped?b:a, right=flipped?a:b;
+    if(numA) numA.textContent=left;
+    if(numB) numB.textContent=right;
+    if(petsA) petsA.innerHTML=flipped?htmlB:htmlA;
+    if(petsB) petsB.innerHTML=flipped?htmlA:htmlB;
+    if(petsA) petsA.parentElement.querySelector('.bd-cap').innerHTML='<span class="bd-num">'+left+'</span> on the left';
+    if(petsB) petsB.parentElement.querySelector('.bd-cap').innerHTML='<span class="bd-num">'+right+'</span> on the right';
+    if(eq) eq.textContent=left+' + '+right+' = '+w;
+    flip.textContent=flipped?'🔄 Flip back':'🔄 Flip left / right';
+    sfx('tap');
+  };
 }
 
 /* ---------- 选择题 ---------- */
