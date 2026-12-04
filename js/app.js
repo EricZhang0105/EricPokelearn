@@ -48,6 +48,14 @@ const FAB_SCREENS=['screen-home','screen-subject','screen-library','screen-readi
 function show(id){
   $$('.screen').forEach(s=>s.classList.add('hidden'));
   $('#keyboard').classList.add('hidden');
+  /* v89 · 进入答题页前必须先清场。旧实现只切 screen 的 hidden，
+     #questionArea 里的上一道题还在；万一新课组题失败，孩子看到的就是
+     「打开拼读练习却显示声母认读最后一道题」。清场后即使出错也不会串题。 */
+  if(id==='screen-lesson'){
+    const area=$('#questionArea'); if(area) area.innerHTML='';
+    const fb=$('#feedback'); if(fb){ fb.innerHTML=''; fb.className='feedback hidden'; }
+    const tag=$('#reviewTag'); if(tag) tag.classList.add('hidden');
+  }
   $('#'+id).classList.remove('hidden');
   $('#topbar').classList.toggle('hidden', id==='screen-home');
   $('#backBtn').classList.toggle('hidden', id==='screen-home');
@@ -1050,7 +1058,7 @@ function beginSession(subject,lessonId){
   // 新题放不满（比如阅读要整篇放，剩余名额不够一篇）时用复习题补足到 10。
   const pool=mistakes.map(m=>({q:m.q,ref:m,isReview:true}));
   const review=pool.slice(0, Math.max(0, QUESTIONS_PER_SET-fresh.length));
-  state.questions=[...fresh,...review];
+  state.questions=[...fresh,...review].filter(it=>it && it.q);  // v89 防御：绝不把空项带进答题页
   state.idx=0; state.correct=0;
   state.total=state.questions.length;
   state.subject=subject; state.lessonId=lessonId; state.reviewDone=false;
@@ -1134,12 +1142,22 @@ function renderQuestion(){
   }
 
   const item=state.questions[state.idx];
+  /* v89 · 空题集保护：宁可给一句提示，也绝不让 undefined.q 抛错后
+     把上一节课的旧 DOM 留在屏幕上。 */
+  if(!item || !item.q){
+    const area=$('#questionArea');
+    if(area) area.innerHTML='<div class="q-prompt">😅 这一课暂时没有可用题目，请返回课程列表重进一次。</div>';
+    const fb=$('#feedback'); if(fb){ fb.innerHTML=''; fb.className='feedback hidden'; }
+    $('#progressFill').style.width='0%';
+    $('#progressText').textContent=`0 / ${state.total||0}`;
+    return;
+  }
   const q=item.q;
   // 出现过的题记入存档，之后组题时直接跳过（做错的题仍会走错题本复习）
   if(!item.isReview && typeof QEngine!=='undefined' && QEngine.markShown(q)){
     Store.save();
   }
-  $('#reviewTag').classList.toggle('hidden', !item.isReview);
+  $('#reviewTag').classList.toggle('hidden', !item.isReview && !item.repeat);
   const pct=Math.round((state.idx)/state.total*100);
   $('#progressFill').style.width=pct+'%';
   $('#progressText').textContent=`${state.idx+1} / ${state.total}`;

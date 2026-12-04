@@ -125,9 +125,9 @@ ok('课程 make 转发 opts（凑十/倍数/找规律）',
 
 /* ---- 7. 版本对齐 ---- */
 const sw=F('sw.js'), cc=F('js/cloud-config.js'), pkg=F('package.json');
-ok('sw 版本 v88', /pokelearn-v88/.test(sw));
-ok('cloud 版本 v88', /v88 · 2026-11-30/.test(cc));
-ok('package 版本 88', /"version": "88\.0\.0"/.test(pkg));
+ok('sw 版本 v89', /pokelearn-v89/.test(sw));
+ok('cloud 版本 v89', /v89 · 2026-12-04/.test(cc));
+ok('package 版本 89', /"version": "89\.0\.0"/.test(pkg));
 
 console.log(`\n========== 结果: ${pass} PASS / ${fail} FAIL ==========`);
 process.exit(fail?1:0);

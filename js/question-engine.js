@@ -408,6 +408,128 @@ function chineseExpand(lessonId, level, need){
 }
 
 /* =========================================================
+   自动扩容 C2（v89）：中文题库真的刷完以后，按「换问法」现场造新题。
+   ---------------------------------------------------------
+   旧版 chineseExpand 的题目本质与统一题库完全重合，孩子刷过两三套后
+   全局 contentKey 会把它们全拦掉 → freshQuestions 返回 0 题 →
+   renderQuestion 崩溃 → 屏幕上残留上一节课的最后一题。
+   这里用同一批已录制音频 + 从未用过的题干措辞造题，保证：
+   ① 题目确实没出现过（新 contentKey）；② 答案/选项合法；③ 不引入新音频。
+   ========================================================= */
+function zhFreshVariants(lessonId, need, round){
+  const out=[];
+  if(!/^c-(initial|final|whole|blend|char|tone)$/.test(lessonId)) return out;
+  const ble=(typeof ZH_BLENDS!=='undefined')?ZH_BLENDS:[];
+  const ini=(typeof ZH_INITIALS!=='undefined')?ZH_INITIALS.map(x=>x.p):[];
+  const fin=(typeof ZH_FINALS!=='undefined')?ZH_FINALS.map(x=>x.p):[];
+  const who=(typeof ZH_WHOLES!=='undefined')?ZH_WHOLES:[];
+  const chars=(typeof CHARS!=='undefined')?CHARS:[];
+  const tones=(typeof ZH_TONES!=='undefined')?ZH_TONES:[];
+  const zcl=(typeof zhClip==='function')?zhClip:null;
+  const tcl=(typeof zhToneClip==='function')?zhToneClip:null;
+  const mark=(typeof zhToneMark==='function')?zhToneMark:((s,t)=>s);
+  const name=(typeof zhToneName==='function')?zhToneName:(t=>'第'+t+'声');
+  const names=['第一声','第二声','第三声','第四声'];
+  const opts=(ans,list)=>shuffle([ans].concat(shuffle(list.filter(x=>x!==ans)).slice(0,2)));
+  const sylSpeak=(it)=>({text:it.hz,lang:'zh-CN',clip:zcl?zcl('syl',it.syl):null,autoplay:true});
+  const push=(prompt,sub,speak,options,answer,explain)=>{
+    if(!options || options.length<3 || new Set(options).size!==options.length || options.indexOf(answer)<0) return;
+    out.push({type:'choice',prompt,sub,speak,options,answer,explain});
+  };
+
+  if(lessonId==='c-initial'){
+    shuffle(ble).forEach((it,idx)=>{
+      if(out.length>=need) return;
+      const sylT=mark(it.syl,it.tone), sp=sylSpeak(it);
+      const forms=[
+        [ `🔊 听一听，「${it.word}」开头是哪个声母？`, '选出这个词的第一个音', it.ini,
+          `「${it.word}」开头是 ${it.ini}，${it.ini} + ${it.fin} = ${sylT}。` ],
+        [ `听音节 ${sylT}，选出开头的声母`, '不看答案，先想一想第一个音', it.ini,
+          `${sylT} 的声母是 ${it.ini}。` ],
+        [ `🔊 听一听，「${it.hz}」和哪个声母做朋友？`, '点 🔊 再听一次', it.ini,
+          `「${it.hz}」读 ${sylT}，声母是 ${it.ini}。` ]
+      ];
+      const f=forms[(ble.indexOf(it)+round)%forms.length];
+      push(f[0],f[1],sp,opts(f[2],ini),f[2],f[3]);
+    });
+  }else if(lessonId==='c-final'){
+    shuffle(ble).forEach((it,idx)=>{
+      if(out.length>=need) return;
+      const sylT=mark(it.syl,it.tone), finT=mark(it.fin,it.tone), sp=sylSpeak(it);
+      const forms=[
+        [ `🔊 听一听，「${it.word}」里用的是哪个韵母？`, '选出这个音节后面的音', it.fin,
+          `${sylT} 的韵母是 ${it.fin}。` ],
+        [ `听音节 ${sylT}，选出后面的带调韵母`, '注意听声调，再看调号', finT,
+          `${it.ini} + ${finT} = ${sylT}。` ],
+        [ `🔊 听一听，「${it.hz}」的韵母是哪个？`, '点 🔊 再听一次', it.fin,
+          `「${it.hz}」读 ${sylT}，韵母是 ${it.fin}。` ]
+      ];
+      const f=forms[(ble.indexOf(it)+round)%forms.length];
+      const list=f[2]===finT?fin.map(x=>mark(x,it.tone)):fin;
+      push(f[0],f[1],sp,opts(f[2],list),f[2],f[3]);
+    });
+  }else if(lessonId==='c-whole'){
+    shuffle(who).forEach((it,idx)=>{
+      if(out.length>=need) return;
+      const sp={text:it.hz,lang:'zh-CN',clip:zcl?zcl('whole',it.p):null,autoplay:true};
+      const forms=[
+        [ `🔊 听一听，「${it.word}」的「${it.hz}」读什么？`, '整体认读音节，直接读出来', it.p,
+          `「${it.hz}」读 ${it.p}，是整体认读音节。` ],
+        [ `听一听，选出「${it.word}」里读 ${it.p} 的字`, '整体认读不用拼', it.hz,
+          `${it.p} 写作「${it.hz}」，例如「${it.word}」。` ]
+      ];
+      const f=forms[(who.indexOf(it)+round)%forms.length];
+      push(f[0],f[1],sp,opts(f[2],f[2]===it.p?who.map(x=>x.p):who.map(x=>x.hz)),f[2],f[3]);
+    });
+  }else if(lessonId==='c-blend'){
+    shuffle(ble).forEach((it,idx)=>{
+      if(out.length>=need) return;
+      const sylT=mark(it.syl,it.tone), finT=mark(it.fin,it.tone), sp=sylSpeak(it);
+      const forms=[
+        [ `听音节 ${sylT}，选出正确的拼读结果`, '点 🔊 再听一次', sylT,
+          `${it.ini} + ${finT} = ${sylT}。` ],
+        [ `拼一拼：${it.ini} + ${finT} → 选出音节`, '先读韵母，再连起来拼', sylT,
+          `${it.ini} + ${finT} = ${sylT}，例如「${it.word}」。` ],
+        [ `🔊 听一听，「${it.word}」的「${it.hz}」由哪两个音拼成？`, '选出声母和带调韵母', `${it.ini} + ${finT}`,
+          `「${it.hz}」读 ${sylT}，由 ${it.ini} 和 ${finT} 拼成。` ]
+      ];
+      const f=forms[(ble.indexOf(it)+round)%forms.length];
+      const pool=f[2]===sylT?ble.map(x=>mark(x.syl,x.tone)):ble.map(x=>x.ini+' + '+mark(x.fin,x.tone));
+      push(f[0],f[1],sp,opts(f[2],pool),f[2],f[3]);
+    });
+  }else if(lessonId==='c-char'){
+    shuffle(chars.map((c,i)=>Object.assign({},c,{i}))).forEach((ch,idx)=>{
+      if(out.length>=need) return;
+      const sp={text:ch.c,lang:'zh-CN',clip:zcl?zcl('char',ch.i):null};
+      const forms=[
+        [ `看拼音 ${ch.p}，选出对应的汉字`, '不用听，看拼音选一选', ch.c,
+          `${ch.p} 写作「${ch.c}」。` ],
+        [ `🔊 听一听，哪个字读 ${ch.p}？`, '点 🔊 再听一次', ch.c,
+          `${ch.c} 读 ${ch.p}。` ]
+      ];
+      const f=forms[(ch.i+round)%forms.length];
+      push(f[0],f[1],sp,opts(f[2],chars.map(x=>x.c)),f[2],f[3]);
+    });
+  }else if(lessonId==='c-tone'){
+    shuffle(tones).forEach((g,gi)=>{
+      for(let t=1;t<=4 && out.length<need;t++){
+        const py=g.py[t-1], hz=g.hz[t-1];
+        const sp={text:hz,lang:'zh-CN',clip:tcl?tcl(g.base,t):null,autoplay:true};
+        const forms=[
+          [ `🔊 听一听，「${g.word[t-1]}」的「${hz}」是第几声？`, '一声平、二声扬、三声拐、四声降', names[t-1],
+            `「${hz}」读 ${py}，是${name(t)}。` ],
+          [ `看拼音 ${py}，选出「${hz}」的声调`, '点 🔊 可以再听一次', names[t-1],
+            `「${hz}」${py} 是${name(t)}。` ]
+        ];
+        const f=forms[(tones.indexOf(g)*4+t+round)%forms.length];
+        push(f[0],f[1],sp,names.slice(),f[2],f[3]);
+      }
+    });
+  }
+  return shuffle(out).slice(0,need);
+}
+
+/* =========================================================
    自动扩容 D：阅读理解 —— 程序化生成新短文（越往后越长）
    生成结果写进存档，题库是真的变大，并且跟着云同步一起走
 
@@ -758,6 +880,9 @@ function freshQuestions(lesson,lessonId,slots,opts){
   }
 
   const picked=[], local=new Set(), localNorm=new Set();
+  /* v89 · 记录「从哪一题开始是复习回退题」。题库真的见底时才复用本课旧题，
+     并在界面上标出来；绝不让上一节课的旧 DOM 冒充新课题目。 */
+  let repeatFrom=slots;
   /* Phonics：同一套里尽量覆盖不同的音。旧实现按难度排序后同一个音
      (如 a-short) 连出多题，孩子看着就像重复。这里在合并各题源时再做
      一次「音」去重：每个 soundKey 一套里最多先出一题，库存不够才回退。 */
@@ -803,10 +928,11 @@ function freshQuestions(lesson,lessonId,slots,opts){
       const wide=Object.assign({},opts,{spread});
       for(let i=0;i<10 && picked.length<slots;i++) take(lesson.make(slots+6,wide));
     }
-    /* 兜底：题库全部见过（含无法扩展的课）时允许重做旧题，保证不空白。 */
+    /* 兜底：题库全部见过（含无法扩展的课）时允许重做本课旧题，保证不空白。 */
+    repeatFrom=picked.length;
     for(let i=0;i<12 && picked.length<slots;i++) take(lesson.make(slots+6,opts), true);
-    return {items:picked.slice(0,slots).map(q=>({q,isReview:false})), level, grown:0,
-            bankSize:picked.length};
+    return {items:picked.slice(0,slots).map((q,i)=>({q,isReview:false,repeat:i>=repeatFrom})),
+            level, grown:0, bankSize:picked.length};
   }
 
   /* 家长真人录制题库模式：c-blend 只出家长已录制的题（data.js 已按录音池出题），
@@ -815,8 +941,15 @@ function freshQuestions(lesson,lessonId,slots,opts){
   const parentBlendMode = lessonId==='c-blend'
     && typeof ParentBlendBank!=='undefined' && ParentBlendBank.ready && ParentBlendBank.count()>0;
   if(parentBlendMode){
-    return {items:picked.slice(0,slots).map(q=>({q,isReview:false})), level, grown:0,
-            bankSize:picked.length};
+    /* 家长录音池有限（录几题就只有几题）。全部练完后只复用「本课」的录音题，
+       绝不能返回空题集让上一课的旧 DOM 留在屏幕上，也不能混入合成音变体。 */
+    repeatFrom=picked.length;
+    for(let i=0;i<12 && picked.length<slots;i++) take(lesson.make(slots+6,opts), true);
+    if(picked.length>repeatFrom && typeof toastMsg==='function'){
+      toastMsg('🎙️ 家长录音题库已练完，本轮复习巩固');
+    }
+    return {items:picked.slice(0,slots).map((q,i)=>({q,isReview:false,repeat:i>=repeatFrom})),
+            level, grown:0, bankSize:picked.length};
   }
 
   // 第二轮：统一题库（每课 ≥200 道确定性题）按难度抽取；
@@ -844,13 +977,6 @@ function freshQuestions(lesson,lessonId,slots,opts){
       if(n2) grown+=n2;
     }
   }
-  if(grown && typeof toastMsg==='function'){
-    const zhLesson=/^c-/.test(String(lessonId||''));
-    toastMsg(zhLesson
-      ? `📚 题库自动上新 ${grown} 道题 · 难度 ${DIFF_LABEL[level]}`
-      : `📚 ${grown} new questions added · Level ${DIFF_LABEL_EN[level]||level}`);
-  }
-
   // 第三轮：极端兜底 —— 只用「从未出现过」的题补齐，绝不把做过的题再端上来。
   if(picked.length<slots){
     const cand=[], once=new Set();
@@ -896,7 +1022,39 @@ function freshQuestions(lesson,lessonId,slots,opts){
       local.add(qKey(x.q)); localNorm.add(x.nr); picked.push(x.q);
     });
   }
-  return {items:picked.slice(0,slots).map(q=>({q,isReview:false})), level, grown,
+  /* v89 · 中文题库刷完后按「换问法」现场造新题。只复用已录制音频，
+     题干措辞全新 → contentKey 全新，孩子看到的确实是一道没做过的题。 */
+  if(picked.length<slots && !isRead && /^c-/.test(lessonId)){
+    for(let r=1;r<=10 && picked.length<slots;r++){
+      const n=take(zhFreshVariants(lessonId,slots-picked.length+8,r));
+      if(n) grown+=n;
+    }
+  }
+  if(grown && typeof toastMsg==='function'){
+    const zhLesson=/^c-/.test(String(lessonId||''));
+    toastMsg(zhLesson
+      ? `📚 题库自动上新 ${grown} 道题 · 难度 ${DIFF_LABEL[level]}`
+      : `📚 ${grown} new questions added · Level ${DIFF_LABEL_EN[level]||level}`);
+  }
+  /* v89 · 最后一道防线：连自动造题也不够时，只复课本课旧题并标为复习，
+     绝不再返回空题集（空题集会让 renderQuestion 崩溃、残留上一课的画面）。 */
+  if(picked.length<slots){
+    repeatFrom=picked.length;
+    for(let i=0;i<16 && picked.length<slots;i++) take(lesson.make(slots+6,opts), true);
+    if(!isRead){
+      for(let s=0;s<16 && picked.length<slots;s++){
+        const bank=(typeof Bank!=='undefined'&&Bank.build)?Bank.build(lessonId,level,s):null;
+        take(bank||expandFor(lessonId,level,120,slots,s),true);
+      }
+    }
+    if(picked.length>repeatFrom && typeof toastMsg==='function'){
+      toastMsg(/^c-/.test(lessonId)
+        ? '📚 本课题库已练完，本轮为复习巩固'
+        : '📚 Bank exhausted — reviewing this lesson');
+    }
+  }
+  return {items:picked.slice(0,slots).map((q,i)=>({q,isReview:false,repeat:i>=repeatFrom})),
+          level, grown,
           bankSize:(typeof Bank!=='undefined'&&Bank.capacity&&!isRead)
             ?Bank.capacity(lessonId,level,0).count:freshPassageCount(opts.doneIds)};
 }
@@ -921,5 +1079,5 @@ global.QEngine={ qKey,markShown,markMastered,isSeen,isSeenQ,normalizeQid,seenKey
                  growPassages,bootExtraPassages,makeStory,ensurePassagePool,
                  /* 供 Node 回归测试 */
                  _internal:{hash32,normRaw,legacyKey,mathExpand,englishExpand,
-                            chineseExpand,wordPool,byDifficulty} };
+                            chineseExpand,zhFreshVariants,wordPool,byDifficulty} };
 })(typeof window!=='undefined'?window:globalThis);

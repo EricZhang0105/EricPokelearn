@@ -9,7 +9,7 @@ const fs=require('fs'), path=require('path'), vm=require('vm');
 const ROOT=path.join(__dirname,'..');
 const src=fs.readFileSync(path.join(ROOT,'js','app.js'),'utf8');
 const a=src.indexOf('const EN_VOICE_PREF');
-const b=src.indexOf("function speak(text,lang){ ttsSpeak(text,lang); }");
+const b=src.indexOf("function speak(text,lang,onEnd){ ttsSpeak(text,lang,onEnd); }");
 if(a<0||b<0) throw new Error('app.js 里找不到语音规范代码块');
 const block=src.slice(a,b);
 
