@@ -1,5 +1,8 @@
 /* PokeLearn service worker — offline-capable PWA
- * 缓存策略（v89）：
+ * 缓存策略（v90）：
+ * v90（2026-12-04）：
+ *   题库不够时不再重做旧题：新增 question-forge.js，三科所有课程按新参数、
+ *   新问法持续生成新题；家长录音也只复用同一段真人音频造新问法。
  * v89（2026-12-04）：
  *   修复跨课串题：题库耗尽时引擎返回空题集导致 renderQuestion 崩溃，
  *   屏幕上残留上一课最后一题。现在进入答题页先清场、空题有兜底文案；
@@ -154,7 +157,7 @@
  * v40（2026-11-16 语音统一）：所有音频 URL 带 ?a=2 版本参数，旧缓存（Flo 时代发闷的
  *   录音 + 63 只宝可梦的多音色鼓励语）不会再被复用；鼓励语改为统一女声 TTS。
  */
-const CACHE = 'pokelearn-v89';
+const CACHE = 'pokelearn-v90';
 const SHELL = [
   './',
   './index.html',
@@ -170,6 +173,7 @@ const SHELL = [
   './js/parent-blend.js',
   './js/blend-cloud.js',
   './js/question-bank.js',
+  './js/question-forge.js',
   './js/question-engine.js',
   './js/read-passages.js',
   './js/books.js',

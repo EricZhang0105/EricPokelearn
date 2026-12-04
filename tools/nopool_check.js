@@ -24,7 +24,8 @@ const ctx={console,Math,JSON,Date,Set,Map,Array,Object,String,Number,setTimeout,
   document:{querySelectorAll:()=>[],querySelector:()=>null,getElementById:()=>null},navigator:{userAgent:'node'}};
 ctx.globalThis=ctx;ctx.window=ctx;vm.createContext(ctx);
 const FILES=['js/pokemon.js','js/zh-phonics.js','js/phonics-sounds.js','js/math-v2.js',
-  'js/data.js','js/question-bank.js','js/read-passages.js','js/storage.js','js/question-engine.js'];
+  'js/data.js','js/question-bank.js','js/read-passages.js','js/storage.js',
+  'js/question-forge.js','js/question-engine.js'];
 FILES.forEach(f=>{ try{vm.runInContext(F(f),ctx,{filename:f});}catch(e){console.log('LOAD ERR',f,e.message);process.exit(1);} });
 vm.runInContext('Store.load();',ctx);
 const QE=ctx.QEngine||vm.runInContext('QEngine',ctx);
@@ -71,11 +72,11 @@ ok('beginSession 错题过滤带 subject', /lastSessionMistakes\(\)\.filter\([^)
 /* 错题本「Practice again」刻意跨课，不能被误改 */
 ok('错题本 Practice again 仍跨课复习（未被误改）', /startPractice[\s\S]{0,300}?Store\.allMistakes\(\)/.test(appSrc));
 
-/* ---- 5. noPool 回退逻辑的正确性约束 ---- */
+/* ---- 5. noPool 回退逻辑：v90 起只造新题，绝不重做旧题 ---- */
 const qeSrc=F('js/question-engine.js');
-ok('take 支持 allowSeen 参数', /take=\(raw,allowSeen\)/.test(qeSrc));
-ok('allowSeen 仅跳过跨套 isSeenQ，本套去重仍在', /!allowSeen && isSeenQ\(q\)/.test(qeSrc) && /local\.has\(k\) \|\| localNorm\.has\(nr\)/.test(qeSrc));
-ok('noPool 回退轮次在正常轮之后', qeSrc.indexOf('take(lesson.make(slots+6,opts), true)') > qeSrc.indexOf('for(let i=0;i<12 && picked.length<slots;i++) take(lesson.make(slots,opts))'));
+ok('take 强制过滤已见过的题', /if\(!k \|\| isSeenQ\(q\) \|\| local\.has\(k\)/.test(qeSrc));
+ok('引擎没有 allowSeen 重做旧题通道', !/,true\)/.test(qeSrc));
+ok('题库不足时调用自动出题工厂', /QuestionForge\.make/.test(qeSrc) && /forgeFill\(\)/.test(qeSrc));
 
 /* ---- 6. v88 · 题库不足时自动造新题 ---- */
 /* 模拟孩子做完默认题：把 make(slots,{}) 出的题记进 qSeen，再经引擎开课，
@@ -125,9 +126,9 @@ ok('课程 make 转发 opts（凑十/倍数/找规律）',
 
 /* ---- 7. 版本对齐 ---- */
 const sw=F('sw.js'), cc=F('js/cloud-config.js'), pkg=F('package.json');
-ok('sw 版本 v89', /pokelearn-v89/.test(sw));
-ok('cloud 版本 v89', /v89 · 2026-12-04/.test(cc));
-ok('package 版本 89', /"version": "89\.0\.0"/.test(pkg));
+ok('sw 版本 v90', /pokelearn-v90/.test(sw));
+ok('cloud 版本 v90', /v90 · 2026-12-04/.test(cc));
+ok('package 版本 90', /"version": "90\.0\.0"/.test(pkg));
 
 console.log(`\n========== 结果: ${pass} PASS / ${fail} FAIL ==========`);
 process.exit(fail?1:0);

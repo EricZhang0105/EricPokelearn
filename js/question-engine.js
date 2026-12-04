@@ -880,15 +880,14 @@ function freshQuestions(lesson,lessonId,slots,opts){
   }
 
   const picked=[], local=new Set(), localNorm=new Set();
-  /* v89 · 记录「从哪一题开始是复习回退题」。题库真的见底时才复用本课旧题，
-     并在界面上标出来；绝不让上一节课的旧 DOM 冒充新课题目。 */
-  let repeatFrom=slots;
   /* Phonics：同一套里尽量覆盖不同的音。旧实现按难度排序后同一个音
      (如 a-short) 连出多题，孩子看着就像重复。这里在合并各题源时再做
      一次「音」去重：每个 soundKey 一套里最多先出一题，库存不够才回退。 */
   const isPhonics = lessonId==='e-phonics';
   const usedSound=new Set();
-  const take=(raw,allowSeen)=>{
+  /* v90 · 彻底删除 allowSeen：任何情况下都不把做过的题再端上来。
+     题库不足时调用 QuestionForge 现场造新题（见下方 forgeFill）。 */
+  const take=(raw)=>{
     let n=0;
     (raw||[]).forEach(q=>{
       if(!q || picked.length>=slots) return;
@@ -900,16 +899,24 @@ function freshQuestions(lesson,lessonId,slots,opts){
       }
       normalizeQid(q,lessonId);
       const k=qKey(q), nr=contentKey(q);
-      /* v87 · allowSeen：noPool 专项课题库小（CPA 凑十只有 22 道），
-         一旦全进 qSeen 就会出 0 题变成空白页。题库耗尽时允许重做旧题，
-         但本套内仍靠 local/localNorm 去重，且只在正常轮次不够才启用。 */
-      if(!k || (!allowSeen && isSeenQ(q)) || local.has(k) || localNorm.has(nr)) return;
+      if(!k || isSeenQ(q) || local.has(k) || localNorm.has(nr)) return;
       if(isPhonics && q.soundKey){
         if(usedSound.has(q.soundKey)) return;   // 这个音本套已出过
         usedSound.add(q.soundKey);
       }
       local.add(k); localNorm.add(nr); picked.push(q); n++;
     });
+    return n;
+  };
+  /* v90 · 题库见底时的唯一补题通道：自动出题工厂。
+     每轮 spread 不同、seed 不同，造出来的题 contentKey 必然没出现过。 */
+  const forgeFill=()=>{
+    if(typeof QuestionForge==='undefined' || !QuestionForge.make) return 0;
+    let n=0;
+    for(let spread=0; spread<40 && picked.length<slots; spread++){
+      const wide=Object.assign({},opts,{spread});
+      n+=take(QuestionForge.make(lessonId,slots-picked.length+4,wide));
+    }
     return n;
   };
 
@@ -928,11 +935,10 @@ function freshQuestions(lesson,lessonId,slots,opts){
       const wide=Object.assign({},opts,{spread});
       for(let i=0;i<10 && picked.length<slots;i++) take(lesson.make(slots+6,wide));
     }
-    /* 兜底：题库全部见过（含无法扩展的课）时允许重做本课旧题，保证不空白。 */
-    repeatFrom=picked.length;
-    for(let i=0;i<12 && picked.length<slots;i++) take(lesson.make(slots+6,opts), true);
-    return {items:picked.slice(0,slots).map((q,i)=>({q,isReview:false,repeat:i>=repeatFrom})),
-            level, grown:0, bankSize:picked.length};
+    /* v90 · 题库全部见过时不再重做旧题：自动出题工厂现场造新题。 */
+    const forged=forgeFill();
+    return {items:picked.slice(0,slots).map(q=>({q,isReview:false})),
+            level, grown:forged, bankSize:picked.length};
   }
 
   /* 家长真人录制题库模式：c-blend 只出家长已录制的题（data.js 已按录音池出题），
@@ -941,15 +947,12 @@ function freshQuestions(lesson,lessonId,slots,opts){
   const parentBlendMode = lessonId==='c-blend'
     && typeof ParentBlendBank!=='undefined' && ParentBlendBank.ready && ParentBlendBank.count()>0;
   if(parentBlendMode){
-    /* 家长录音池有限（录几题就只有几题）。全部练完后只复用「本课」的录音题，
-       绝不能返回空题集让上一课的旧 DOM 留在屏幕上，也不能混入合成音变体。 */
-    repeatFrom=picked.length;
-    for(let i=0;i<12 && picked.length<slots;i++) take(lesson.make(slots+6,opts), true);
-    if(picked.length>repeatFrom && typeof toastMsg==='function'){
-      toastMsg('🎙️ 家长录音题库已练完，本轮复习巩固');
-    }
-    return {items:picked.slice(0,slots).map((q,i)=>({q,isReview:false,repeat:i>=repeatFrom})),
-            level, grown:0, bankSize:picked.length};
+    /* 家长录音池有限，但同一段真人录音可以换问法造新题（声母/韵母/声调/汉字…），
+       仍只用 pb.url() 的真人音频，绝不混入合成音，也绝不重做旧题。 */
+    const forged=forgeFill();
+    if(forged && typeof toastMsg==='function') toastMsg('🎙️ 自动出题：用真人录音练新问法');
+    return {items:picked.slice(0,slots).map(q=>({q,isReview:false})),
+            level, grown:forged, bankSize:picked.length};
   }
 
   // 第二轮：统一题库（每课 ≥200 道确定性题）按难度抽取；
@@ -1022,13 +1025,10 @@ function freshQuestions(lesson,lessonId,slots,opts){
       local.add(qKey(x.q)); localNorm.add(x.nr); picked.push(x.q);
     });
   }
-  /* v89 · 中文题库刷完后按「换问法」现场造新题。只复用已录制音频，
-     题干措辞全新 → contentKey 全新，孩子看到的确实是一道没做过的题。 */
-  if(picked.length<slots && !isRead && /^c-/.test(lessonId)){
-    for(let r=1;r<=10 && picked.length<slots;r++){
-      const n=take(zhFreshVariants(lessonId,slots-picked.length+8,r));
-      if(n) grown+=n;
-    }
+  /* v90 · 题库不够就自动造新题，不再有任何「重做旧题」兜底。 */
+  if(picked.length<slots){
+    const n=forgeFill();
+    if(n) grown+=n;
   }
   if(grown && typeof toastMsg==='function'){
     const zhLesson=/^c-/.test(String(lessonId||''));
@@ -1036,24 +1036,7 @@ function freshQuestions(lesson,lessonId,slots,opts){
       ? `📚 题库自动上新 ${grown} 道题 · 难度 ${DIFF_LABEL[level]}`
       : `📚 ${grown} new questions added · Level ${DIFF_LABEL_EN[level]||level}`);
   }
-  /* v89 · 最后一道防线：连自动造题也不够时，只复课本课旧题并标为复习，
-     绝不再返回空题集（空题集会让 renderQuestion 崩溃、残留上一课的画面）。 */
-  if(picked.length<slots){
-    repeatFrom=picked.length;
-    for(let i=0;i<16 && picked.length<slots;i++) take(lesson.make(slots+6,opts), true);
-    if(!isRead){
-      for(let s=0;s<16 && picked.length<slots;s++){
-        const bank=(typeof Bank!=='undefined'&&Bank.build)?Bank.build(lessonId,level,s):null;
-        take(bank||expandFor(lessonId,level,120,slots,s),true);
-      }
-    }
-    if(picked.length>repeatFrom && typeof toastMsg==='function'){
-      toastMsg(/^c-/.test(lessonId)
-        ? '📚 本课题库已练完，本轮为复习巩固'
-        : '📚 Bank exhausted — reviewing this lesson');
-    }
-  }
-  return {items:picked.slice(0,slots).map((q,i)=>({q,isReview:false,repeat:i>=repeatFrom})),
+  return {items:picked.slice(0,slots).map(q=>({q,isReview:false})),
           level, grown,
           bankSize:(typeof Bank!=='undefined'&&Bank.capacity&&!isRead)
             ?Bank.capacity(lessonId,level,0).count:freshPassageCount(opts.doneIds)};

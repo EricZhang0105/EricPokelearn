@@ -27,8 +27,8 @@ const ctx={console,Math,JSON,Date,Set,Map,Array,Object,String,Number,Boolean,set
   navigator:{userAgent:'node'},URL:{createObjectURL:()=> 'blob:test'},window:{}};
 ctx.globalThis=ctx;ctx.window=ctx;vm.createContext(ctx);
 const FILES=['js/pokemon.js','js/zh-phonics.js','js/phonics-sounds.js','js/data.js','js/math-v2.js',
-  'js/english-v2.js','js/question-bank.js','js/read-passages.js','js/storage.js','js/question-engine.js',
-  'js/parent-blend.js'];
+  'js/english-v2.js','js/question-bank.js','js/read-passages.js','js/storage.js',
+  'js/question-forge.js','js/question-engine.js','js/parent-blend.js'];
 FILES.forEach(f=>{ try{ vm.runInContext(F(f),ctx,{filename:f}); }catch(e){ console.log('LOAD ERR',f,e.message); process.exit(1); } });
 vm.runInContext('Store.load();',ctx);
 const QE=vm.runInContext('QEngine',ctx);
@@ -52,7 +52,7 @@ ok('show(screen-lesson) 先清空 #questionArea',
 ok('renderQuestion 对空 item 有保护', /if\(!item \|\| !item\.q\)\{/.test(appSrc));
 ok('空题兜底文案不会抛 undefined', /这一课暂时没有可用题目/.test(appSrc));
 ok('beginSession 过滤空项', /\.\.\.review\]\.filter\(it=>it && it\.q\)/.test(appSrc));
-ok('引擎标记复习回退题', /repeat:i>=repeatFrom/.test(F('js/question-engine.js')));
+ok('引擎已彻底移除重做旧题兜底', !/allowSeen/.test(F('js/question-engine.js').replace(/彻底删除 allowSeen[^\n]*/,'')));
 
 console.log('【2】家长录音池耗尽：只重做本课录音，不空、不混合成音');
 clearSeen();
@@ -65,8 +65,8 @@ const pb1=session(cBlend), pb2=session(cBlend);
 ok('第一次拼读练习只出已录题', pb1.items.length>0 && pb1.items.every(it=>/^blob:(bu|hang)$/.test(it.q.speak.clip||'')));
 ok('第二次拼读练习仍有题（旧版这里返回 0）', pb2.items.length>0, 'items='+pb2.items.length);
 ok('回退题全部来自本课已录题', pb2.items.every(it=>/^blob:(bu|hang)$/.test(it.q.speak.clip||'')));
-ok('回退题标记为复习轮', pb2.items.every(it=>it.repeat===true));
-ok('录音模式绝不混入合成音变体', pb2.items.every(it=>!/听一听，\w+ 的声母是/.test(it.q.prompt||'')));
+ok('录音池耗尽后自动生成全新问法', pb2.items.every(it=>it.q.forgeSeed) && new Set(pb2.items.map(it=>QE.qKey(it.q))).size===pb2.items.length);
+ok('录音模式始终使用真人音频', pb2.items.every(it=>/^blob:(bu|hang)$/.test(it.q.speak.clip||'')));
 ok('拼读练习没有声母认读末题', !pb1.items.concat(pb2.items).some(it=>sig(it.q)===lastInitSig));
 
 console.log('【3】无录音：声母认读 → 拼读练习不串题');
@@ -97,26 +97,34 @@ ok('新题没有被 qSeen 拦掉（非复习轮）', after.items.filter(it=>!it.
 
 console.log('【5】中文 / 英文 / 数学所有课程反复刷不空白');
 for(const [label,list] of [['中文',CHINESE],['英文',ENGLISH],['数学',MATH]]){
-  let empty=[], wrong=[];
+  let empty=[], wrong=[], repeat=[];
   for(const les of list){
     if(!les.make || les.ref) continue;
     clearSeen();
     if(les.id==='c-blend'){ PB.map={}; PB.ready=false; }
+    const seenAny=new Set();
     for(let r=0;r<25;r++){
       const out=build(les,10);
       if(!out.items.length){ empty.push(les.id+'@'+r); break; }
       if(out.items.some(it=>!it.q)){ wrong.push(les.id+'@'+r); break; }
+      out.items.forEach(it=>{
+        if(it.q.type==='passage') return;
+        const k=QE.qKey(it.q);
+        if(k && seenAny.has(k)) repeat.push(les.id+'@'+r);
+        if(k) seenAny.add(k);
+      });
       markAll(out.items);
     }
   }
   ok(label+' 全部课程 25 轮无空题集', empty.length===0, empty.join(','));
   ok(label+' 全部课程无 undefined 题目', wrong.length===0, wrong.join(','));
+  ok(label+' 全部课程 25 轮没有重做旧题', repeat.length===0, repeat.slice(0,6).join(','));
 }
 
-console.log('【6】版本对齐 v89');
-ok('sw 缓存版本 v89', /pokelearn-v89/.test(F('sw.js')));
-ok('cloud-config v89', /v89 · 2026-12-04/.test(F('js/cloud-config.js')));
-ok('package 版本 89', /"version": "89\.0\.0"/.test(F('package.json')));
+console.log('【6】版本对齐 v90');
+ok('sw 缓存版本 v90', /pokelearn-v90/.test(F('sw.js')));
+ok('cloud-config v90', /v90 · 2026-12-04/.test(F('js/cloud-config.js')));
+ok('package 版本 90', /"version": "90\.0\.0"/.test(F('package.json')));
 
 console.log(fail?`\n✗ ${fail} 项失败`:`\n✓ 全部 ${pass} 项通过`);
 process.exit(fail?1:0);
