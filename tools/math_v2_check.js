@@ -37,7 +37,7 @@ const CJK=/[\u3400-\u9fff]/;
 const hasCJK=s=>CJK.test(String(s||''));
 
 console.log('\n=== 1. 课程注册 ===');
-ok('MATH_V2 有 14 门课（8旧+5新+money/time+综合训练）', MATH_V2.length===14, 'got '+MATH_V2.length);
+ok('MATH_V2 有 16 门课（8旧+5新+money/time+分组/行列+综合训练）', MATH_V2.length===16, 'got '+MATH_V2.length);
 ok('MATH 已合并（>19 课）', MATH.length>=19, 'got '+MATH.length);
 const ids=MATH_V2.map(l=>l.id);
 ok('课程 id 全部唯一', new Set(ids).size===ids.length);
@@ -129,11 +129,17 @@ scan('逻辑推理', sets.genLogic, (q,i,l)=>{
 });
 scan('空间排队', sets.genSpace, (q,i,l)=>{
   common(q,i,l);
-  ok(l+'#'+i+' type=circle', q.type==='circle');
-  const keys=q.items.map(x=>x.key);
-  const ans=q.answer.split(',');
-  ok(l+'#'+i+' answer 在 items', ans.every(a=>keys.includes(a)), 'ans='+q.answer);
-  ok(l+'#'+i+' 位置标记存在', q.items.every(x=>x.pos));
+  if(q.type==='choice'){
+    /* v91 · 空间课混入 rows & columns 题 */
+    ok(l+'#'+i+' 行列题有网格图', /rc-grid/.test(q.visual||''));
+    ok(l+'#'+i+' 行列题答案在选项', q.options.includes(q.answer), 'ans='+q.answer);
+  }else{
+    ok(l+'#'+i+' type=circle', q.type==='circle');
+    const keys=q.items.map(x=>x.key);
+    const ans=q.answer.split(',');
+    ok(l+'#'+i+' answer 在 items', ans.every(a=>keys.includes(a)), 'ans='+q.answer);
+    ok(l+'#'+i+' 位置标记存在', q.items.every(x=>x.pos));
+  }
 });
 scan('专注力', sets.genFocus, (q,i,l)=>{
   common(q,i,l);
@@ -192,6 +198,7 @@ console.log('\n=== 2b. v74 新子类覆盖 ===');
   ok('空间含两端 first and the last', spaceBig.some(q=>/first and the last/.test(q.prompt||'')));
   ok('空间含之间 between', spaceBig.some(q=>/between/.test(q.prompt||'')));
   ok('空间含镜像 mirror', spaceBig.some(q=>/mirror/i.test(q.prompt||'')));
+  ok('空间含 row / column 行列题', spaceBig.some(q=>/one row/.test(q.prompt||'')) && spaceBig.some(q=>/one column/.test(q.prompt||'')));
   ok('连线含图形计数 group', matchBig.some(q=>/group to its number/.test(q.prompt||'')));
   ok('连线含数字分解 total', matchBig.some(q=>/sum to its total/.test(q.prompt||'')));
 }
@@ -258,8 +265,8 @@ console.log('\n=== 4. 接线静态断言 ===');
 const app=F('js/app.js'), idx=F('index.html'), sw=F('sw.js'), qe=F('js/question-engine.js'), cc=F('js/cloud-config.js');
 ok('index 加载 math-v2.js 且在 data.js 前', idx.indexOf('js/math-v2.js')>0 && idx.indexOf('js/math-v2.js')<idx.indexOf('js/data.js'));
 ok('sw 预缓存 math-v2.js', /'\.\/js\/math-v2\.js'/.test(sw));
-ok('sw 版本 v90', /pokelearn-v90/.test(sw));
-ok('cloud 版本 v90', /v90 · 2026-12-04/.test(cc));
+ok('sw 版本 v91', /pokelearn-v91/.test(sw));
+ok('cloud 版本 v91', /v91 · 2026-12-06/.test(cc));
 ok('引擎有 noPool 短路', /lesson\.noPool/.test(qe));
 ok('app 有 circle 渲染分支', /q\.type==='circle'/.test(app));
 ok('app 有 match 渲染分支', /q\.type==='match'/.test(app));

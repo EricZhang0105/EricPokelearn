@@ -549,9 +549,12 @@ function genLogic(n){
 /* ---------------- 题目生成：空间位置（v74 · 6 类） ----------------
    参考学而思一年级「位置与顺序 / 方位」：从左数、从右数、相邻、两端、
    之间、镜像翻转。一排宝可梦互不重复，全英文。 */
-function genSpace(n){
-  const out=[];
-  for(let i=0;i<n;i++){
+function genSpace(n,opts){
+  n=Math.max(1,Number(n)||10);
+  /* v91 · 空间课加入「行与列」：一排几个、一列几个、阵列总数。
+     约占一套的四分之一，其余仍是原来的排队/前后/镜像题。 */
+  const out=genRowColumn(Math.max(1,Math.floor(n/4)),opts);
+  for(let i=out.length;i<n;i++){
     const count=ri(5,6);
     const line=shuffle(MATH_PETS).slice(0,count).map((p,idx)=>({
       id:p.id,key:petKey(p),name:p.name,pos:ord(idx+1)}));
@@ -609,7 +612,7 @@ function genSpace(n){
       speak:{text:sub+' '+question,lang:'en-US'},
       explain, answerSpeak:mathTipSpeak(explain), tag:'space'});
   }
-  return out;
+  return shuffle(out);
 }
 
 /* ---------------- 题目生成：专注力 · Look Carefully ----------------
@@ -858,9 +861,182 @@ function genOrdinal(n){
 }
 
 /* =========================================================
+   v91 · 分组数数（Count in groups of 2 / 5 / 10）
+   参考学而思一年级：每 2 / 5 / 10 个圈成一组，先按组跳数，
+   再把圈外零头加上。全部英文题干，视觉是纯 HTML 字符串。
+   ========================================================= */
+const CG_GLYPHS=['🍎','🍊','🍓','🫐','🥕','🍇','⭐','🐟'];
+const CG_NAMES={'🍎':'apples','🍊':'oranges','🍓':'strawberries','🫐':'blueberries',
+  '🥕':'carrots','🍇':'grapes','⭐':'stars','🐟':'fish'};
+function uniqStr(a){ return Array.from(new Set((a||[]).map(String))); }
+function cgItems(answer,spread){
+  const s=new Set([Number(answer)]);
+  shuffle([1,-1,2,-2,3,-3,4,-4,5,-5,10,-10]).forEach(d=>{
+    if(s.size<4 && Number(answer)+d>0) s.add(Number(answer)+d);
+  });
+  let i=1;
+  while(s.size<4) s.add(Number(answer)+(i++)*Math.max(1,spread+1));
+  return shuffle([...s]).map(String);
+}
+/* labels 为真时在每个圈下方写出累计数（跳数序列），_missing 处写 ? */
+function groupVisual(groups,size,leftover,glyph,labels,missing){
+  let h='<div class="cg-wrap" data-g="'+groups+'" data-s="'+size+'" data-x="'+leftover+'">';
+  for(let g=0;g<groups;g++){
+    h+='<div class="cg-group"><div class="cg-items">';
+    for(let i=0;i<size;i++) h+='<span class="cg-item">'+glyph+'</span>';
+    h+='</div>'+(labels?'<div class="cg-num'+(missing===g?' cg-num-q':'')+'">'
+      +(missing===g?'?':(g+1)*size)+'</div>':'')+'</div>';
+  }
+  if(leftover>0){
+    h+='<div class="cg-group cg-extra"><div class="cg-items">';
+    for(let i=0;i<leftover;i++) h+='<span class="cg-item">'+glyph+'</span>';
+    h+='</div>'+(labels?'<div class="cg-num cg-num-q">?</div>':'')+'</div>';
+  }
+  return h+'</div>';
+}
+function genCountGroups(n,opts){
+  n=Math.max(1,Number(n)||10);
+  const spread=Math.max(0,Number(opts&&opts.spread)||0);
+  const out=[],seen=new Set();
+  let guard=0;
+  while(out.length<n && guard++<n*60){
+    const step=pick([2,5,10]);
+    const groups=ri(2,Math.min(7,4+spread));
+    const glyph=pick(CG_GLYPHS), name=CG_NAMES[glyph];
+    const leftover=(guard%3===0)?ri(1,step-1):0;
+    const mode=ri(0,4);
+    const total=groups*step+leftover;
+    let prompt,sub,answer,explain,labels=false,missing=-1,visLeft=leftover;
+    if(mode===0){
+      prompt=`Count the ${name} by ${step}s. How many in all?`;
+      sub=`Every circle has ${step} ${name}. Count circle by circle.`;
+      answer=total;
+      explain=`${groups} groups of ${step} = ${groups*step}${leftover?' plus '+leftover+' extra':''} = ${total}. Count by ${step}s: ${Array.from({length:groups},(_,i)=>(i+1)*step).join(', ')}.`;
+    }else if(mode===1){
+      visLeft=0; labels=true;
+      const seq=Array.from({length:groups},(_,i)=>(i+1)*step);
+      prompt=`Count by ${step}s. What number comes next?`;
+      sub=`${seq.join(', ')}, ?`;
+      answer=(groups+1)*step;
+      explain=`Count by ${step}s: ${seq.join(', ')}, ${answer}.`;
+    }else if(mode===2){
+      visLeft=0;
+      prompt=`How many groups of ${step} ${name}?`;
+      sub=`Each circle holds ${step} ${name}. Count the circles.`;
+      answer=groups;
+      explain=`There are ${groups} groups. ${groups} groups of ${step} = ${groups*step}.`;
+    }else if(mode===3){
+      if(!leftover) continue;
+      prompt=`Count by ${step}s, then add the extra. How many ${name} in all?`;
+      sub=`Some ${name} sit outside the circles. Do not forget them!`;
+      answer=total;
+      explain=`${groups} groups of ${step} make ${groups*step}. Plus ${leftover} extra = ${total}.`;
+    }else{
+      visLeft=0; labels=true; missing=ri(0,groups-1);
+      prompt=`Count by ${step}s. Which number is missing?`;
+      sub=`Look at the number under each group.`;
+      answer=(missing+1)*step;
+      explain=`The ${ord(missing+1)} group ends at ${answer}. Count by ${step}s to check.`;
+    }
+    const fp=[mode,step,groups,visLeft,glyph,missing].join('|');
+    if(seen.has(fp)) continue;
+    seen.add(fp);
+    out.push({type:'choice',prompt,sub,
+      visual:groupVisual(groups,step,visLeft,glyph,labels,missing),
+      speak:{text:prompt+' '+sub,lang:'en-US'},
+      options:cgItems(answer,spread),answer:String(answer),
+      explain,answerSpeak:mathTipSpeak(explain),tag:'count-groups'});
+  }
+  return out;
+}
+
+/* =========================================================
+   v91 · 行与列（Rows & Columns / array）
+   参考学而思：一排几个 / 一列几个 / 几行几列 / 用连加求总数。
+   同一个网格既能横着数也能竖着数，是乘法阵列的启蒙。
+   ========================================================= */
+const RC_GLYPHS=['⭐','🔵','🍎','🟣','🍓','🌟'];
+const RC_NAMES={'⭐':'stars','🔵':'balls','🍎':'apples','🟣':'balls','🍓':'strawberries','🌟':'stars'};
+function repeated(term,times){ return Array.from({length:times},()=>term).join(' + '); }
+function gridVisual(rows,cols,glyph,hl){
+  let h='<div class="rc-grid" data-r="'+rows+'" data-c="'+cols+'">';
+  for(let r=0;r<rows;r++){
+    h+='<div class="rc-row'+(hl&&hl.t==='row'&&hl.i===r?' rc-hl':'')+'">';
+    for(let c=0;c<cols;c++){
+      h+='<span class="rc-cell'+(hl&&hl.t==='col'&&hl.i===c?' rc-hl':'')+'">'+glyph+'</span>';
+    }
+    h+='</div>';
+  }
+  return h+'</div>';
+}
+function genRowColumn(n,opts){
+  n=Math.max(1,Number(n)||10);
+  const spread=Math.max(0,Number(opts&&opts.spread)||0);
+  const out=[],seen=new Set();
+  let guard=0;
+  while(out.length<n && guard++<n*60){
+    let rows=ri(2,Math.min(5,3+spread)), cols=ri(2,Math.min(6,4+spread));
+    const glyph=pick(RC_GLYPHS), name=RC_NAMES[glyph];
+    const mode=ri(0,5);
+    if((mode===4||mode===5)&&rows===cols) cols=cols>=6?cols-1:cols+1;
+    const total=rows*cols;
+    let prompt,sub,answer,explain,options,hl=null;
+    if(mode===0){
+      hl={t:'row',i:0};
+      prompt=`How many ${name} are in one row?`;
+      sub=`Look at the highlighted row. Count across.`;
+      answer=cols;
+      explain=`One row has ${cols} ${name}. There are ${rows} rows, so ${repeated(cols,rows)} = ${total}.`;
+      options=[cols,rows,cols+rows,Math.max(1,cols-1)];
+    }else if(mode===1){
+      hl={t:'col',i:0};
+      prompt=`How many ${name} are in one column?`;
+      sub=`Look at the highlighted column. Count down.`;
+      answer=rows;
+      explain=`One column has ${rows} ${name}. There are ${cols} columns, so ${repeated(rows,cols)} = ${total}.`;
+      options=[rows,cols,rows+cols,Math.max(1,rows-1)];
+    }else if(mode===2){
+      prompt=`There are ${rows} rows of ${name}. Each row has ${cols}. How many in all?`;
+      sub=`Add all the rows together.`;
+      answer=total;
+      explain=`${repeated(cols,rows)} = ${total}.`;
+      options=[total,total+rows,Math.max(1,total-cols),rows+cols];
+    }else if(mode===3){
+      prompt=`There are ${cols} columns of ${name}. Each column has ${rows}. How many in all?`;
+      sub=`Add all the columns together.`;
+      answer=total;
+      explain=`${repeated(rows,cols)} = ${total}.`;
+      options=[total,total+cols,Math.max(1,total-rows),rows+cols];
+    }else if(mode===4){
+      prompt=`Which addition finds the total number of ${name}?`;
+      sub=`${rows} rows with ${cols} in each row.`;
+      answer=repeated(cols,rows);
+      explain=`${answer} = ${total}.`;
+      options=[answer,repeated(rows,cols),`${rows} + ${cols}`,`${total} - 1`];
+    }else{
+      prompt=`How many rows, and how many in each row?`;
+      sub=`Write the two numbers: rows first.`;
+      answer=`${rows}, ${cols}`;
+      explain=`${rows} rows with ${cols} in each row = ${total} ${name}.`;
+      options=[answer,`${cols}, ${rows}`,`${rows}, ${rows}`,`${cols}, ${cols}`];
+    }
+    options=uniqStr(options);
+    if(options.indexOf(String(answer))<0 || options.length<3) continue;
+    const fp=[mode,rows,cols,glyph,hl&&hl.i].join('|');
+    if(seen.has(fp)) continue;
+    seen.add(fp);
+    out.push({type:'choice',prompt,sub,visual:gridVisual(rows,cols,glyph,hl),
+      speak:{text:prompt+' '+sub,lang:'en-US'},
+      options:shuffle(options),answer:String(answer),
+      explain,answerSpeak:mathTipSpeak(explain),tag:'row-column'});
+  }
+  return out;
+}
+
+/* =========================================================
    综合训练（Mixed Review）：一套里把数学模块所有题型都过一遍
    ---------------------------------------------------------
-   数学模块共有 18 类出题器（m-facts 是只读挂图，不算题型）：
+   数学模块共有 20 类出题器（m-facts 是只读挂图，不算题型）：
      经典 5 类 —— count / bonds10 / sub10 / word / mixed
                  （v85 删 add10；v86 删 bonds20 / add20 / sub20：
                   与 10 以内题型重复或超出当前学习范围）
@@ -868,9 +1044,10 @@ function genOrdinal(n){
                      logic / space / focus / match
      v74 新增 3 类 —— pattern / compare / ordinal
      v79 新增 2 类 —— money / time
+     v91 新增 2 类 —— count-groups / row-column（空间课也混入行列题）
    每一类都直接复用原课程的 make()，不再重写一份出题逻辑 ——
    以后任何一门课调整题目，综合训练自动跟着更新。
-   一套只有 10 道题，装不下 18 类，所以「打乱题型顺序 → 每类先出 1 道」，
+   一套只有 10 道题，装不下 20 类，所以「打乱题型顺序 → 每类先出 1 道」，
    保证一套里尽量多不同题型，连做几套必然覆盖全部 18 类。
    ========================================================= */
 function comboFamilies(){
@@ -898,6 +1075,8 @@ function comboFamilies(){
     {id:'ordinal',   make:genOrdinal},
     {id:'money',     make:genMoney},
     {id:'time',      make:genTime},
+    {id:'count-groups',make:genCountGroups},
+    {id:'row-column',make:genRowColumn},
   ].filter(f=>typeof f.make==='function');
 }
 function genCombo(n, opts){
@@ -977,9 +1156,17 @@ const MATH_V2 = [
     desc:'Hours awake, time passed, what time next', noPool:true,
     make(slots){ return genTime(Math.max(12,slots||10)); } },
 
+  /* v91 新增：分组数数（2/5/10）与行列阵列 —— 参考学而思一年级 */
+  { id:'m-count-groups', level:1, title:'Count in Groups · 2s, 5s, 10s', emoji:'🔢',
+    desc:'Skip-count by twos, fives and tens — groups and leftovers', noPool:true,
+    make(slots,opts){ return genCountGroups(Math.max(14,slots||10),opts); } },
+  { id:'m-row-column', level:2, title:'Rows & Columns · Grid', emoji:'🔲',
+    desc:'Rows, columns, repeated addition and the total in an array', noPool:true,
+    make(slots,opts){ return genRowColumn(Math.max(14,slots||10),opts); } },
+
   /* 综合训练：数学模块全部题型混着练（每套打乱出题顺序，尽量覆盖不同类型） */
   { id:'m-combo', level:3, title:'Mixed Review · All Skills', emoji:'🏆',
-    desc:'One set, every math skill: count · bonds · add · subtract · stories · CPA · doubles · logic · space · focus · match · money · time',
+    desc:'One set, every math skill: count · groups of 2/5/10 · bonds · add · subtract · stories · CPA · doubles · logic · space · rows and columns · focus · match · money · time',
     noPool:true,
     make(slots){ return genCombo(Math.max(10,slots||10)); } },
 ];
@@ -989,5 +1176,6 @@ if(typeof module!=='undefined' && module.exports){
     make10Parts, break10Parts, make10Fill, break10Fill,
     genCpaAdd, genCpaSub, genDoubles, genWordPlus, genLogic, genSpace, genFocus, genMatch,
     genPattern, genCompare, genOrdinal, genMoney, genTime, moneyVisual, timeVisual,
+    groupVisual, gridVisual, genCountGroups, genRowColumn,
     comboFamilies, genCombo, MATH_V2 };
 }

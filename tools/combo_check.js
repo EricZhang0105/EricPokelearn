@@ -4,7 +4,7 @@
  * 背景：综合训练必须把数学模块所有题型混在一套里练，不能只出加减法。
  * 校验：
  *   1) 课程卡存在、noPool（保住 circle/match 交互）、全英文
- *   2) comboFamilies() 覆盖数学模块全部 17 类出题器（m-facts 是挂图不算）
+ *   2) comboFamilies() 覆盖数学模块全部 20 类出题器（m-facts 是挂图不算）
  *   3) 连摇多套，17 类全部真实出现过（不是只在注册表里挂着）
  *   4) 每道题结构合法：choice 答案在选项内 / circle 答案在 items 内 /
  *      match 配对完整；可 JSON 序列化；全英文
@@ -68,11 +68,11 @@ ok('标题全英文', !!les.title && !hasCJK(les.title), les.title);
 ok('简介全英文', !!les.desc && !hasCJK(les.desc));
 ok('有 make()', typeof les.make === 'function');
 ok('排在数学课程列表最后', MATH[MATH.length - 1].id === 'm-combo');
-ok('课程总数 = 23 − v86 删 bonds20/add20/sub20 三门', MATH.length === 20, 'got ' + MATH.length);
+ok('课程总数 = 20 + v91 新增分组数数/行列两门', MATH.length === 22, 'got ' + MATH.length);
 
 console.log('\n=== 2. 覆盖数学模块全部题型 ===');
 const famIds = families.map(f => f.id);
-ok('题型数 = 18（v86 删 bonds20/add20/sub20）', families.length === 18, 'got ' + families.length + ': ' + famIds.join(','));
+ok('题型数 = 20（v91 新增 count-groups / row-column）', families.length === 20, 'got ' + families.length + ': ' + famIds.join(','));
 ok('题型 id 唯一', new Set(famIds).size === famIds.length);
 ok('每个题型都有出题函数', families.every(f => typeof f.make === 'function'));
 const LEGACY = ['count','bonds10','sub10','word','mixed'];
@@ -124,7 +124,7 @@ for (let round = 0; round < 60; round++) {
     }
   });
 }
-ok('18 类题型全部真实出现', seenSrc.size === 18, 'seen=' + seenSrc.size + ' missing=' + famIds.filter(x => !seenSrc.has(x)).join(','));
+ok('20 类题型全部真实出现', seenSrc.size === 20, 'seen=' + seenSrc.size + ' missing=' + famIds.filter(x => !seenSrc.has(x)).join(','));
 ok('每套至少覆盖 9 种题型', minTypesPerSet >= 9, 'min=' + minTypesPerSet);
 ok('题目结构全部合法', badStruct.length === 0, badStruct.slice(0, 5).join(' | '));
 ok('题干无中文', cjk === 0, 'cjk=' + cjk);

@@ -53,7 +53,8 @@ function mathQuestion(id,seed,spread){
     'm-cpa-sub':'sub','m-sub10':'sub','m-doubles':'double',
     'm-compare':'compare','m-ordinal':'ordinal','m-money':'money',
     'm-time':'time','m-pattern':'pattern','m-logic':'logic',
-    'm-space':'space','m-focus':'focus','m-match':'match','m-combo':null
+    'm-space':'space','m-focus':'focus','m-match':'match','m-combo':null,
+    'm-count-groups':'countgroups','m-row-column':'rowcolumn'
   })[id];
   const f=family||pick(['add','sub','bond','double','compare','ordinal','word']);
   switch(f){
@@ -103,6 +104,17 @@ function mathQuestion(id,seed,spread){
       { const n=ri(3,20+k*10);
         return q(`How many ${itemName()} are there?`,`${pet} sees ${n} of them.`,
           [n,n+1,n-1,n+2],n,`There are ${n}.`); }
+    case 'countgroups':
+      { if(typeof genCountGroups==='function') return shuffle(genCountGroups(1,{spread:k}))[0];
+        const step=pick([2,5,10]), g=ri(2,6+k), total=step*g;
+        return q(`Count by ${step}s. How many in all?`,`${g} full groups.`,
+          [total,total+step,total-step,total+1],total,`${g} groups of ${step} = ${total}.`); }
+    case 'rowcolumn':
+      { if(typeof genRowColumn==='function') return shuffle(genRowColumn(1,{spread:k}))[0];
+        const r=ri(2,5), c=ri(2,6), total=r*c;
+        return q(`There are ${r} rows with ${c} in each row. How many in all?`,
+          'Add the rows.',[total,total+r,total-c,r+c],total,
+          `${Array.from({length:r},()=>c).join(' + ')} = ${total}.`); }
     case 'double':
       { const x=ri(2,12+k*8);
         return q(`Double ${x}. What is ${x} + ${x}?`,'Doubles mean two equal groups.',
