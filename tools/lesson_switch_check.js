@@ -121,10 +121,10 @@ for(const [label,list] of [['中文',CHINESE],['英文',ENGLISH],['数学',MATH]
   ok(label+' 全部课程 25 轮没有重做旧题', repeat.length===0, repeat.slice(0,6).join(','));
 }
 
-console.log('【6】版本对齐 v91');
-ok('sw 缓存版本 v91', /pokelearn-v91/.test(F('sw.js')));
-ok('cloud-config v91', /v91 · 2026-12-06/.test(F('js/cloud-config.js')));
-ok('package 版本 91', /"version": "91\.0\.0"/.test(F('package.json')));
+console.log('【6】版本对齐 v92');
+ok('sw 缓存版本 v92', /pokelearn-v92/.test(F('sw.js')));
+ok('cloud-config v92', /v92 · 2026-12-07/.test(F('js/cloud-config.js')));
+ok('package 版本 92', /"version": "92\.0\.0"/.test(F('package.json')));
 
 console.log(fail?`\n✗ ${fail} 项失败`:`\n✓ 全部 ${pass} 项通过`);
 process.exit(fail?1:0);

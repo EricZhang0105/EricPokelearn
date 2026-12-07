@@ -1205,3 +1205,7 @@ img.img-dead,img.result-dead{filter:grayscale(1) opacity(.6);}
 @media(max-width:480px){
   .rc-cell{width:34px;height:34px;font-size:20px;}
 }
+
+/* v92 · 行列进阶题：加一行 / 减一列 / 双阵列求和 */
+.rc-more{font-size:14px;font-weight:900;color:#C4661B;text-align:center;margin:4px 0;}
+.rc-plus{font-size:22px;font-weight:900;color:#2A6FA8;text-align:center;margin:6px 0;}

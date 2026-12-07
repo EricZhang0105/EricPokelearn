@@ -861,14 +861,22 @@ function genOrdinal(n){
 }
 
 /* =========================================================
-   v91 · 分组数数（Count in groups of 2 / 5 / 10）
-   参考学而思一年级：每 2 / 5 / 10 个圈成一组，先按组跳数，
-   再把圈外零头加上。全部英文题干，视觉是纯 HTML 字符串。
+   v92 · 分组数数（Count in groups of 2 … 10）
+   ---------------------------------------------------------
+   参考学而思一年级：每 2~10 个圈成一组，先按组跳数，再把圈外零头加上。
+   v92：步长不再只有 2/5/10，扩展到 2~10 全系列；
+        图案由「题目结构」决定，同一结构不会换个水果就算新题。
    ========================================================= */
 const CG_GLYPHS=['🍎','🍊','🍓','🫐','🥕','🍇','⭐','🐟'];
 const CG_NAMES={'🍎':'apples','🍊':'oranges','🍓':'strawberries','🫐':'blueberries',
   '🥕':'carrots','🍇':'grapes','⭐':'stars','🐟':'fish'};
 function uniqStr(a){ return Array.from(new Set((a||[]).map(String))); }
+/* 结构 → 图案的稳定映射：结构相同必然图案相同，避免「换个图案就算新题」 */
+function rcHash(s){
+  let h=2166136261;
+  for(let i=0;i<String(s).length;i++){ h^=String(s).charCodeAt(i); h=Math.imul(h,16777619); }
+  return h>>>0;
+}
 function cgItems(answer,spread){
   const s=new Set([Number(answer)]);
   shuffle([1,-1,2,-2,3,-3,4,-4,5,-5,10,-10]).forEach(d=>{
@@ -878,7 +886,7 @@ function cgItems(answer,spread){
   while(s.size<4) s.add(Number(answer)+(i++)*Math.max(1,spread+1));
   return shuffle([...s]).map(String);
 }
-/* labels 为真时在每个圈下方写出累计数（跳数序列），_missing 处写 ? */
+/* labels 为真时在每个圈下方写出累计数（跳数序列），missing 处写 ? */
 function groupVisual(groups,size,leftover,glyph,labels,missing){
   let h='<div class="cg-wrap" data-g="'+groups+'" data-s="'+size+'" data-x="'+leftover+'">';
   for(let g=0;g<groups;g++){
@@ -899,21 +907,27 @@ function genCountGroups(n,opts){
   const spread=Math.max(0,Number(opts&&opts.spread)||0);
   const out=[],seen=new Set();
   let guard=0;
-  while(out.length<n && guard++<n*60){
-    const step=pick([2,5,10]);
+  while(out.length<n && guard++<n*90){
+    const step=pick([2,3,4,5,6,7,8,9,10]);
     const groups=ri(2,Math.min(7,4+spread));
-    const glyph=pick(CG_GLYPHS), name=CG_NAMES[glyph];
-    const leftover=(guard%3===0)?ri(1,step-1):0;
     const mode=ri(0,4);
+    let leftover=(guard%3===0)?ri(1,step-1):0;
+    if(mode!==0 && mode!==3) leftover=0;
+    const missing=(mode===4)?ri(0,groups-1):-1;
+    /* 结构指纹故意不含图案：同一组数 + 同一问法只出一次 */
+    const structKey=[mode,step,groups,leftover,missing].join('|');
+    if(seen.has(structKey)) continue;
+    seen.add(structKey);
+    const glyph=CG_GLYPHS[rcHash(structKey)%CG_GLYPHS.length], name=CG_NAMES[glyph];
     const total=groups*step+leftover;
-    let prompt,sub,answer,explain,labels=false,missing=-1,visLeft=leftover;
+    let prompt,sub,answer,explain,labels=false,visLeft=leftover;
     if(mode===0){
       prompt=`Count the ${name} by ${step}s. How many in all?`;
       sub=`Every circle has ${step} ${name}. Count circle by circle.`;
       answer=total;
       explain=`${groups} groups of ${step} = ${groups*step}${leftover?' plus '+leftover+' extra':''} = ${total}. Count by ${step}s: ${Array.from({length:groups},(_,i)=>(i+1)*step).join(', ')}.`;
     }else if(mode===1){
-      visLeft=0; labels=true;
+      labels=true; visLeft=0;
       const seq=Array.from({length:groups},(_,i)=>(i+1)*step);
       prompt=`Count by ${step}s. What number comes next?`;
       sub=`${seq.join(', ')}, ?`;
@@ -932,28 +946,27 @@ function genCountGroups(n,opts){
       answer=total;
       explain=`${groups} groups of ${step} make ${groups*step}. Plus ${leftover} extra = ${total}.`;
     }else{
-      visLeft=0; labels=true; missing=ri(0,groups-1);
+      labels=true; visLeft=0;
       prompt=`Count by ${step}s. Which number is missing?`;
       sub=`Look at the number under each group.`;
       answer=(missing+1)*step;
       explain=`The ${ord(missing+1)} group ends at ${answer}. Count by ${step}s to check.`;
     }
-    const fp=[mode,step,groups,visLeft,glyph,missing].join('|');
-    if(seen.has(fp)) continue;
-    seen.add(fp);
     out.push({type:'choice',prompt,sub,
       visual:groupVisual(groups,step,visLeft,glyph,labels,missing),
       speak:{text:prompt+' '+sub,lang:'en-US'},
       options:cgItems(answer,spread),answer:String(answer),
-      explain,answerSpeak:mathTipSpeak(explain),tag:'count-groups'});
+      explain,answerSpeak:mathTipSpeak(explain),tag:'count-groups',structKey});
   }
   return out;
 }
 
 /* =========================================================
-   v91 · 行与列（Rows & Columns / array）
-   参考学而思：一排几个 / 一列几个 / 几行几列 / 用连加求总数。
-   同一个网格既能横着数也能竖着数，是乘法阵列的启蒙。
+   v92 · 行与列（Rows & Columns / array）
+   ---------------------------------------------------------
+   一道题的「图案」不再参与去重：结构指纹 = 问法 + 行数 + 列数。
+   14 种问法：一排/一列、按行/按列求总数、选连加式、行列配对、
+   数行数/列数、逆向求每行/每列、加一行/减一列、行列比较、双阵列求和。
    ========================================================= */
 const RC_GLYPHS=['⭐','🔵','🍎','🟣','🍓','🌟'];
 const RC_NAMES={'⭐':'stars','🔵':'balls','🍎':'apples','🟣':'balls','🍓':'strawberries','🌟':'stars'};
@@ -961,74 +974,147 @@ function repeated(term,times){ return Array.from({length:times},()=>term).join('
 function gridVisual(rows,cols,glyph,hl){
   let h='<div class="rc-grid" data-r="'+rows+'" data-c="'+cols+'">';
   for(let r=0;r<rows;r++){
-    h+='<div class="rc-row'+(hl&&hl.t==='row'&&hl.i===r?' rc-hl':'')+'">';
+    const hiRow=hl&&((hl.t==='row'&&hl.i===r)||(hl.t==='both'&&r===0));
+    h+='<div class="rc-row'+(hiRow?' rc-hl':'')+'">';
     for(let c=0;c<cols;c++){
-      h+='<span class="rc-cell'+(hl&&hl.t==='col'&&hl.i===c?' rc-hl':'')+'">'+glyph+'</span>';
+      const hiCol=hl&&((hl.t==='col'&&hl.i===c)||(hl.t==='both'&&c===0));
+      h+='<span class="rc-cell'+(hiCol?' rc-hl':'')+'">'+glyph+'</span>';
     }
     h+='</div>';
   }
   return h+'</div>';
 }
+function rcOpts(answer,list){
+  const out=uniqStr([answer].concat(list||[]));
+  let i=1;
+  while(out.length<4 && i<30){ out.push(String(Number(answer)+i*2)); i++; }
+  return shuffle(out.slice(0,4));
+}
 function genRowColumn(n,opts){
   n=Math.max(1,Number(n)||10);
   const spread=Math.max(0,Number(opts&&opts.spread)||0);
+  const maxR=5+Math.min(2,spread), maxC=7+Math.min(3,spread);
   const out=[],seen=new Set();
   let guard=0;
-  while(out.length<n && guard++<n*60){
-    let rows=ri(2,Math.min(5,3+spread)), cols=ri(2,Math.min(6,4+spread));
-    const glyph=pick(RC_GLYPHS), name=RC_NAMES[glyph];
-    const mode=ri(0,5);
-    if((mode===4||mode===5)&&rows===cols) cols=cols>=6?cols-1:cols+1;
+  while(out.length<n && guard++<n*120){
+    const rows=ri(2,maxR), cols=ri(2,maxC);
+    if(rows*cols>64) continue;
+    const mode=ri(0,13);
+    let rows2=0,cols2=0;
+    if(mode===13){ rows2=ri(2,4); cols2=ri(2,5); }
+    if((mode===4||mode===5)&&rows===cols) continue;
+    /* 结构指纹不含图案/水果名：同一行数 + 同一问法不会再换皮重出 */
+    const structKey=[mode,rows,cols,rows2,cols2].join('|');
+    if(seen.has(structKey)) continue;
+    seen.add(structKey);
+    const glyph=RC_GLYPHS[rcHash(structKey)%RC_GLYPHS.length], name=RC_NAMES[glyph];
     const total=rows*cols;
-    let prompt,sub,answer,explain,options,hl=null;
+    let prompt,sub,answer,explain,options,hl=null,visual;
     if(mode===0){
       hl={t:'row',i:0};
       prompt=`How many ${name} are in one row?`;
-      sub=`Look at the highlighted row. Count across.`;
+      sub='Look at the highlighted row. Count across.';
       answer=cols;
-      explain=`One row has ${cols} ${name}. There are ${rows} rows, so ${repeated(cols,rows)} = ${total}.`;
-      options=[cols,rows,cols+rows,Math.max(1,cols-1)];
+      explain=`One row has ${cols} ${name}. ${rows} rows: ${repeated(cols,rows)} = ${total}.`;
+      options=rcOpts(cols,[rows,cols+1,Math.max(1,cols-1),total]);
     }else if(mode===1){
       hl={t:'col',i:0};
       prompt=`How many ${name} are in one column?`;
-      sub=`Look at the highlighted column. Count down.`;
+      sub='Look at the highlighted column. Count down.';
       answer=rows;
-      explain=`One column has ${rows} ${name}. There are ${cols} columns, so ${repeated(rows,cols)} = ${total}.`;
-      options=[rows,cols,rows+cols,Math.max(1,rows-1)];
+      explain=`One column has ${rows} ${name}. ${cols} columns: ${repeated(rows,cols)} = ${total}.`;
+      options=rcOpts(rows,[cols,rows+1,Math.max(1,rows-1),total]);
     }else if(mode===2){
       prompt=`There are ${rows} rows of ${name}. Each row has ${cols}. How many in all?`;
-      sub=`Add all the rows together.`;
+      sub='Add all the rows together.';
       answer=total;
       explain=`${repeated(cols,rows)} = ${total}.`;
-      options=[total,total+rows,Math.max(1,total-cols),rows+cols];
+      options=rcOpts(total,[total+rows,Math.max(1,total-cols),rows+cols,total-cols+1]);
     }else if(mode===3){
       prompt=`There are ${cols} columns of ${name}. Each column has ${rows}. How many in all?`;
-      sub=`Add all the columns together.`;
+      sub='Add all the columns together.';
       answer=total;
       explain=`${repeated(rows,cols)} = ${total}.`;
-      options=[total,total+cols,Math.max(1,total-rows),rows+cols];
+      options=rcOpts(total,[total+cols,Math.max(1,total-rows),rows+cols,total-rows+1]);
     }else if(mode===4){
       prompt=`Which addition finds the total number of ${name}?`;
       sub=`${rows} rows with ${cols} in each row.`;
       answer=repeated(cols,rows);
       explain=`${answer} = ${total}.`;
-      options=[answer,repeated(rows,cols),`${rows} + ${cols}`,`${total} - 1`];
-    }else{
-      prompt=`How many rows, and how many in each row?`;
-      sub=`Write the two numbers: rows first.`;
+      options=uniqStr([answer,repeated(rows,cols),`${rows} + ${cols}`,`${total} - 1`]);
+    }else if(mode===5){
+      prompt='How many rows, and how many in each row?';
+      sub='Write the two numbers: rows first.';
       answer=`${rows}, ${cols}`;
       explain=`${rows} rows with ${cols} in each row = ${total} ${name}.`;
-      options=[answer,`${cols}, ${rows}`,`${rows}, ${rows}`,`${cols}, ${cols}`];
+      options=uniqStr([answer,`${cols}, ${rows}`,`${rows}, ${rows}`,`${cols}, ${cols}`]);
+    }else if(mode===6){
+      prompt=`How many rows of ${name} are there?`;
+      sub='Rows go across. Count the horizontal lines.';
+      answer=rows;
+      explain=`There are ${rows} rows of ${cols}. ${repeated(cols,rows)} = ${total}.`;
+      options=rcOpts(rows,[cols,rows+1,Math.max(1,rows-1),rows+2]);
+    }else if(mode===7){
+      prompt=`How many columns of ${name} are there?`;
+      sub='Columns go down. Count the vertical lines.';
+      answer=cols;
+      explain=`There are ${cols} columns of ${rows}. ${repeated(rows,cols)} = ${total}.`;
+      options=rcOpts(cols,[rows,cols+1,Math.max(1,cols-1),cols+2]);
+    }else if(mode===8){
+      prompt=`There are ${total} ${name} shared equally in ${rows} rows. How many are in each row?`;
+      sub='Share them out, then check with addition.';
+      answer=cols;
+      explain=`${repeated(cols,rows)} = ${total}, so each row has ${cols}.`;
+      options=rcOpts(cols,[rows,cols+1,Math.max(1,cols-1),total]);
+    }else if(mode===9){
+      prompt=`There are ${total} ${name} in equal rows of ${cols}. How many rows are there?`;
+      sub='Group them by row, then check with addition.';
+      answer=rows;
+      explain=`${repeated(cols,rows)} = ${total}, so there are ${rows} rows.`;
+      options=rcOpts(rows,[cols,rows+1,Math.max(1,rows-1),total]);
+    }else if(mode===10){
+      prompt=`One more row of ${cols} ${name} joins the grid. How many ${name} now?`;
+      sub=`There were ${rows} rows. Add one more row.`;
+      answer=total+cols;
+      explain=`${repeated(cols,rows)} = ${total}, plus one more row of ${cols} = ${answer}.`;
+      options=rcOpts(answer,[total,total+rows,Math.max(1,total-cols),answer+1]);
+      visual=gridVisual(rows,cols,glyph)+'<div class="rc-more">+ 1 more row of '+cols+'</div>'
+        +gridVisual(1,cols,glyph,{t:'row',i:0});
+    }else if(mode===11){
+      prompt=`One column of ${name} is taken away. How many ${name} are left?`;
+      sub=`There were ${cols} columns. Take one column away.`;
+      answer=total-rows;
+      explain=`${repeated(rows,cols)} = ${total}. Take away ${rows} = ${answer}.`;
+      options=rcOpts(answer,[total,total+rows,Math.max(1,total-rows),answer+1]);
+      hl={t:'col',i:cols-1};
+      visual=gridVisual(rows,cols,glyph,hl)+'<div class="rc-more">− 1 column of '+rows+'</div>';
+    }else if(mode===12){
+      hl={t:'both',i:0};
+      prompt=`Which has more: one row or one column of ${name}?`;
+      sub='Rows go across; columns go down. Count both.';
+      answer=cols>rows?'one row':(rows>cols?'one column':'they are the same');
+      explain=cols>rows
+        ? `One row has ${cols}, one column has ${rows}. One row has more.`
+        : (rows>cols
+          ? `One column has ${rows}, one row has ${cols}. One column has more.`
+          : `One row and one column both have ${rows}. They are the same.`);
+      options=uniqStr(['one row','one column','they are the same']);
+    }else{
+      const total2=rows2*cols2;
+      prompt=`There are ${rows} rows of ${cols} ${name} and ${rows2} rows of ${cols2} ${name}. How many in all?`;
+      sub='Add the two groups together.';
+      answer=total+total2;
+      explain=`${repeated(cols,rows)} = ${total} and ${repeated(cols2,rows2)} = ${total2}. ${total} + ${total2} = ${answer}.`;
+      options=rcOpts(answer,[total,total2,answer+rows,answer+cols]);
+      visual=gridVisual(rows,cols,glyph)+'<div class="rc-plus">+</div>'+gridVisual(rows2,cols2,glyph);
     }
     options=uniqStr(options);
     if(options.indexOf(String(answer))<0 || options.length<3) continue;
-    const fp=[mode,rows,cols,glyph,hl&&hl.i].join('|');
-    if(seen.has(fp)) continue;
-    seen.add(fp);
-    out.push({type:'choice',prompt,sub,visual:gridVisual(rows,cols,glyph,hl),
+    if(!visual) visual=gridVisual(rows,cols,glyph,hl);
+    out.push({type:'choice',prompt,sub,visual,
       speak:{text:prompt+' '+sub,lang:'en-US'},
       options:shuffle(options),answer:String(answer),
-      explain,answerSpeak:mathTipSpeak(explain),tag:'row-column'});
+      explain,answerSpeak:mathTipSpeak(explain),tag:'row-column',structKey});
   }
   return out;
 }
@@ -1158,7 +1244,7 @@ const MATH_V2 = [
 
   /* v91 新增：分组数数（2/5/10）与行列阵列 —— 参考学而思一年级 */
   { id:'m-count-groups', level:1, title:'Count in Groups · 2s, 5s, 10s', emoji:'🔢',
-    desc:'Skip-count by twos, fives and tens — groups and leftovers', noPool:true,
+    desc:'Skip-count by 2s to 10s — groups, jumps and leftovers', noPool:true,
     make(slots,opts){ return genCountGroups(Math.max(14,slots||10),opts); } },
   { id:'m-row-column', level:2, title:'Rows & Columns · Grid', emoji:'🔲',
     desc:'Rows, columns, repeated addition and the total in an array', noPool:true,
@@ -1166,7 +1252,7 @@ const MATH_V2 = [
 
   /* 综合训练：数学模块全部题型混着练（每套打乱出题顺序，尽量覆盖不同类型） */
   { id:'m-combo', level:3, title:'Mixed Review · All Skills', emoji:'🏆',
-    desc:'One set, every math skill: count · groups of 2/5/10 · bonds · add · subtract · stories · CPA · doubles · logic · space · rows and columns · focus · match · money · time',
+    desc:'One set, every math skill: count · groups of 2 to 10 · bonds · add · subtract · stories · CPA · doubles · logic · space · rows and columns · focus · match · money · time',
     noPool:true,
     make(slots){ return genCombo(Math.max(10,slots||10)); } },
 ];
