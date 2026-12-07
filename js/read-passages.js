@@ -864,6 +864,271 @@ const READ_PASSAGES = [
       }
     ]
   },
+  {
+    "id": "rp-2026w50-1",
+    "level": 1,
+    "title": "Nina and the Fish",
+    "visual": "🐟",
+    "text": "Nina has a red fish. The fish is small and soft. Nina can play with the fish. Nina is happy.",
+    "qs": [
+      {
+        "q": "What does Nina have?",
+        "o": [
+          "a red fish",
+          "a big bus",
+          "a toy box"
+        ],
+        "a": "a red fish"
+      },
+      {
+        "q": "What color is the fish?",
+        "o": [
+          "red",
+          "pink",
+          "purple"
+        ],
+        "a": "red"
+      },
+      {
+        "q": "Where do they go?",
+        "o": [
+          "the park",
+          "the zoo",
+          "the market"
+        ],
+        "a": "the park"
+      },
+      {
+        "q": "Is Nina happy?",
+        "o": [
+          "Yes",
+          "No"
+        ],
+        "a": "Yes"
+      },
+      {
+        "q": "Nina has a ___ fish.",
+        "short": true,
+        "a": "red",
+        "accept": [
+          "red"
+        ],
+        "hint": "r _ _ _"
+      }
+    ]
+  },
+  {
+    "id": "rp-2026w50-2",
+    "level": 1,
+    "title": "Jack and the Fish",
+    "visual": "🐟",
+    "text": "Jack has a white fish. The fish is small and soft. Jack can play with the fish. Jack is proud.",
+    "qs": [
+      {
+        "q": "What does Jack have?",
+        "o": [
+          "a white fish",
+          "a big bus",
+          "a toy box"
+        ],
+        "a": "a white fish"
+      },
+      {
+        "q": "What color is the fish?",
+        "o": [
+          "white",
+          "black",
+          "purple"
+        ],
+        "a": "white"
+      },
+      {
+        "q": "Where do they go?",
+        "o": [
+          "the school",
+          "the zoo",
+          "the market"
+        ],
+        "a": "the school"
+      },
+      {
+        "q": "Is Jack proud?",
+        "o": [
+          "Yes",
+          "No"
+        ],
+        "a": "Yes"
+      },
+      {
+        "q": "Jack has a ___ fish.",
+        "short": true,
+        "a": "white",
+        "accept": [
+          "white"
+        ],
+        "hint": "w _ _ _"
+      }
+    ]
+  },
+  {
+    "id": "rp-2026w50-3",
+    "level": 2,
+    "title": "Leo and the Frog",
+    "visual": "🐸",
+    "text": "At the weekend, Leo and the yellow frog go to the beach. The frog runs fast on the path. They see a blue kite near the gate. Leo looks at it and smiles. \"What a nice day!\" says Leo.",
+    "qs": [
+      {
+        "q": "What does Leo have?",
+        "o": [
+          "a yellow frog",
+          "a big bus",
+          "a toy box"
+        ],
+        "a": "a yellow frog"
+      },
+      {
+        "q": "What color is the frog?",
+        "o": [
+          "yellow",
+          "white",
+          "purple"
+        ],
+        "a": "yellow"
+      },
+      {
+        "q": "Where do they go?",
+        "o": [
+          "the beach",
+          "the zoo",
+          "the market"
+        ],
+        "a": "the beach"
+      },
+      {
+        "q": "Is Leo happy?",
+        "o": [
+          "Yes",
+          "No"
+        ],
+        "a": "Yes"
+      },
+      {
+        "q": "Leo has a ___ frog.",
+        "short": true,
+        "a": "yellow",
+        "accept": [
+          "yellow"
+        ],
+        "hint": "y _ _ _"
+      }
+    ]
+  },
+  {
+    "id": "rp-2026w50-4",
+    "level": 2,
+    "title": "Sam and the Dog",
+    "visual": "🐶",
+    "text": "After school, Sam and the white dog go to the shop. The dog runs fast on the path. They see a blue kite near the gate. Sam looks at it and smiles. \"What a nice day!\" says Sam.",
+    "qs": [
+      {
+        "q": "What does Sam have?",
+        "o": [
+          "a white dog",
+          "a big bus",
+          "a toy box"
+        ],
+        "a": "a white dog"
+      },
+      {
+        "q": "What color is the dog?",
+        "o": [
+          "white",
+          "green",
+          "purple"
+        ],
+        "a": "white"
+      },
+      {
+        "q": "Where do they go?",
+        "o": [
+          "the shop",
+          "the zoo",
+          "the market"
+        ],
+        "a": "the shop"
+      },
+      {
+        "q": "Is Sam excited?",
+        "o": [
+          "Yes",
+          "No"
+        ],
+        "a": "Yes"
+      },
+      {
+        "q": "Sam has a ___ dog.",
+        "short": true,
+        "a": "white",
+        "accept": [
+          "white"
+        ],
+        "hint": "w _ _ _"
+      }
+    ]
+  },
+  {
+    "id": "rp-2026w50-5",
+    "level": 3,
+    "title": "Ann and the Dog",
+    "visual": "🐶",
+    "text": "After school, Ann takes the pink dog to the beach. The sky is blue and the air is warm. Soon they find a small ball beside the big tree. The dog wants to play, but Ann wants to look at the map first. They walk a long way and stop near a little shop. Ann buys a cold drink and shares it with a friend. When the sun goes down, they walk home together. \"We will come back next week,\" says Ann.",
+    "qs": [
+      {
+        "q": "What does Ann have?",
+        "o": [
+          "a pink dog",
+          "a big bus",
+          "a toy box"
+        ],
+        "a": "a pink dog"
+      },
+      {
+        "q": "What color is the dog?",
+        "o": [
+          "pink",
+          "yellow",
+          "purple"
+        ],
+        "a": "pink"
+      },
+      {
+        "q": "Where do they go?",
+        "o": [
+          "the beach",
+          "the zoo",
+          "the market"
+        ],
+        "a": "the beach"
+      },
+      {
+        "q": "Is Ann proud?",
+        "o": [
+          "Yes",
+          "No"
+        ],
+        "a": "Yes"
+      },
+      {
+        "q": "Ann has a ___ dog.",
+        "short": true,
+        "a": "pink",
+        "accept": [
+          "pink"
+        ],
+        "hint": "p _ _ _"
+      }
+    ]
+  },
 ];
 
 /* ---------------- 题目 ID + 分级信息 ---------------- */
