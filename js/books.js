@@ -1686,6 +1686,170 @@ const RAW_BOOKS = [
       ]
     ]
   },
+
+  /* ---------- 云端周更 2026w50 ---------- */
+  {
+    "id": "zh-k1-2026w50-1",
+    "lang": "zh",
+    "level": "k1",
+    "title": "小猫的旅行",
+    "titleEn": "Week 2026w50 · 1",
+    "tag": "生活 · 重复句",
+    "pages": [
+      [
+        "小猫醒来了。今天要去外面玩。",
+        "night|flower,bird,child,cloud"
+      ],
+      [
+        "它看见了花朵，还有小鸟。",
+        "night|flower,bird,child,sun"
+      ],
+      [
+        "风轻轻吹过来，天气真好。",
+        "night|flower,bird,child,cloud"
+      ],
+      [
+        "它和小伙伴一起走呀走。",
+        "night|flower,bird,child,sun"
+      ],
+      [
+        "太阳快下山了，该回家啦。",
+        "night|flower,bird,child,cloud"
+      ]
+    ]
+  },
+  {
+    "id": "en-k1-2026w50-2",
+    "lang": "en",
+    "level": "k1",
+    "title": "Mia's Sunny Walk",
+    "titleEn": "第 2026w50 周 · 2",
+    "tag": "Sight words · CVC",
+    "pages": [
+      [
+        "Sue wakes up early. It is a bright day.",
+        "day|duck,box,child,tree"
+      ],
+      [
+        "Sue can see a duck and a box.",
+        "day|duck,box,child,sun"
+      ],
+      [
+        "The duck is big. The box is small.",
+        "day|duck,box,child,tree"
+      ],
+      [
+        "Sue and a friend walk to the library.",
+        "day|duck,box,child,sun"
+      ],
+      [
+        "They play together until the sun goes down.",
+        "day|duck,box,child,tree"
+      ]
+    ]
+  },
+  {
+    "id": "zh-k2-2026w50-3",
+    "lang": "zh",
+    "level": "k2",
+    "title": "小熊的礼物",
+    "titleEn": "Week 2026w50 · 3",
+    "tag": "自然 · 观察",
+    "pages": [
+      [
+        "小猫醒来了。今天要去外面玩。",
+        "night|bird,cloud,child"
+      ],
+      [
+        "它看见了小鸟，还有云朵。",
+        "night|bird,cloud,child,sun"
+      ],
+      [
+        "风轻轻吹过来，天气真好。",
+        "night|bird,cloud,child"
+      ],
+      [
+        "它和小伙伴一起走呀走。",
+        "night|bird,cloud,child,sun"
+      ],
+      [
+        "太阳快下山了，该回家啦。",
+        "night|bird,cloud,child"
+      ],
+      [
+        "“明天再来玩吧！”它开心地说。",
+        "night|bird,cloud,child,sun"
+      ]
+    ]
+  },
+  {
+    "id": "en-p1-2026w50-4",
+    "lang": "en",
+    "level": "p1",
+    "title": "May's Little Friend",
+    "titleEn": "第 2026w50 周 · 4",
+    "tag": "Short sentences",
+    "pages": [
+      [
+        "Lily wakes up early. It is a bright day.",
+        "room|star,cloud,child,tree"
+      ],
+      [
+        "Lily can see a star and a cloud.",
+        "room|star,cloud,child,sun"
+      ],
+      [
+        "The star is big. The cloud is small.",
+        "room|star,cloud,child,tree"
+      ],
+      [
+        "Lily and a friend walk to the park.",
+        "room|star,cloud,child,sun"
+      ],
+      [
+        "They play together until the sun goes down.",
+        "room|star,cloud,child,tree"
+      ],
+      [
+        "\"See you tomorrow!\" says Lily.",
+        "room|star,cloud,child,sun"
+      ]
+    ]
+  },
+  {
+    "id": "zh-p2-2026w50-5",
+    "lang": "zh",
+    "level": "p2",
+    "title": "小熊的一天",
+    "titleEn": "Week 2026w50 · 5",
+    "tag": "友谊 · 小故事",
+    "pages": [
+      [
+        "小猫醒来了。今天要去外面玩。",
+        "sea|fish,cloud,child"
+      ],
+      [
+        "它看见了小鱼，还有云朵。",
+        "sea|fish,cloud,child,sun"
+      ],
+      [
+        "风轻轻吹过来，天气真好。",
+        "sea|fish,cloud,child"
+      ],
+      [
+        "它和小伙伴一起走呀走。",
+        "sea|fish,cloud,child,sun"
+      ],
+      [
+        "太阳快下山了，该回家啦。",
+        "sea|fish,cloud,child"
+      ],
+      [
+        "“明天再来玩吧！”它开心地说。",
+        "sea|fish,cloud,child,sun"
+      ]
+    ]
+  },
 ];
 
 /* 规范化：pages 由 [text, art] 转成对象，并补上顺序号 */
