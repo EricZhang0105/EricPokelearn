@@ -927,13 +927,14 @@ function freshQuestions(lesson,lessonId,slots,opts){
      特制 visual），绝不能走下面的统一数字题库/扩容——那些只会产出 choice 加减法题，
      会把专项课搅成四不像。直接从本课 make() 摇够题就返回，宁可题少也不混入。 */
   if(lesson.noPool){
-    for(let i=0;i<12 && picked.length<slots;i++) take(lesson.make(slots,opts));
-    /* v88 · 题库不足时「自动造新题」：逐级提高 spread，让支持扩展的生成器
-       （凑十 / 倍数 / 找规律）在更大的合法参数空间里产出从未出现过的新题。
-       摇够就停；所有档位都试过仍不够，才在 v87 的兜底里重做旧题（绝不空白）。 */
-    for(let spread=1; spread<=3 && picked.length<slots; spread++){
+    /* v93 · 先摇基础题库，再逐级放开参数空间；扩到 24 档后才动用工厂。
+       每档多摇几轮并放大请求量，保证「先靠本课生成器扩容量」，
+       而不是孩子一刷完就看到工厂题。 */
+    const batch=Math.max(60,slots*6);
+    for(let i=0;i<12 && picked.length<slots;i++) take(lesson.make(batch,opts));
+    for(let spread=1; spread<=24 && picked.length<slots; spread++){
       const wide=Object.assign({},opts,{spread});
-      for(let i=0;i<10 && picked.length<slots;i++) take(lesson.make(slots+6,wide));
+      for(let i=0;i<8 && picked.length<slots;i++) take(lesson.make(batch,wide));
     }
     /* v90 · 题库全部见过时不再重做旧题：自动出题工厂现场造新题。 */
     const forged=forgeFill();
@@ -958,7 +959,7 @@ function freshQuestions(lesson,lessonId,slots,opts){
   // 第二轮：统一题库（每课 ≥200 道确定性题）按难度抽取；
   // spread 逐轮放大参数空间 → 库存见底时自动造出「以前从没出过」的新题。
   let grown=0;
-  for(let round=0; round<8 && picked.length<slots; round++){
+  for(let round=0; round<24 && picked.length<slots; round++){
     let bank=[];
     if(isRead){
       if(round>0) ensurePassagePool(opts.level,240+(round*20),opts.doneIds);
@@ -991,8 +992,9 @@ function freshQuestions(lesson,lessonId,slots,opts){
       once.add(k); cand.push({q,nr});
     });
     for(let i=0;i<12;i++) collect(lesson.make(slots,opts));
+    for(let s=1;s<=12;s++) collect(lesson.make(slots,Object.assign({},opts,{spread:s})));
     if(!isRead){
-      for(let s=8;s<14;s++) collect(
+      for(let s=8;s<32;s++) collect(
         (typeof Bank!=='undefined'&&Bank.build)?Bank.build(lessonId,level,s):expandFor(lessonId,level,120,slots,s));
     }else{
       ensurePassagePool(opts.level,300,opts.doneIds);

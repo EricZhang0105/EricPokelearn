@@ -53,9 +53,27 @@ const EG_OPPOSITES=[
   ['big','small'],['hot','cold'],['happy','sad'],['fast','slow'],
   ['tall','short'],['up','down'],['in','out'],['open','close'],
   ['day','night'],['new','old'],['long','short'],['loud','quiet'],
-  ['clean','dirty'],['full','empty'],['high','low'],['near','far']
+  ['clean','dirty'],['full','empty'],['high','low'],['near','far'],
+  ['bigger','smaller'],['hotter','colder'],['happier','sadder'],['faster','slower'],
+  ['taller','shorter'],['longer','shorter'],['older','younger'],['heavier','lighter'],
+  ['wider','narrower'],['brighter','darker'],['warmer','cooler'],['earlier','later'],
+  ['strong','weak'],['soft','hard'],['smooth','rough'],['sharp','blunt'],
+  ['thick','thin'],['wide','narrow'],['heavy','light'],['bright','dark'],
+  ['early','late'],['young','old'],['kind','mean'],['brave','shy'],
+  ['noisy','quiet'],['busy','free'],['rich','poor'],['sweet','sour'],
+  ['wet','dry'],['warm','cool'],['deep','shallow'],['front','back'],
+  ['left','right'],['first','last'],['start','finish'],['ask','answer'],
+  ['give','take'],['push','pull'],['sit','stand'],['walk','run']
 ];
-function genOpposite(n){
+/* v93 · 4 种问法 × 56 对反义词 × 正反方向 = 448 道本质不同的题 */
+const OPP_FORMS=[
+  (w)=>['What is the opposite?','"'+w+'"'],
+  (w)=>['Choose the word that means the opposite','"'+w+'" — tap the right word.'],
+  (w)=>['Find the opposite word','Which word is the opposite of "'+w+'"?'],
+  (w)=>['Opposite match','"'+w+'" is not the same as ...']
+];
+function genOpposite(n,opts){
+  const spread=Math.max(0,Number(opts&&opts.spread)||0);
   const out=[];
   for(let i=0;i<n;i++){
     const p=pick(EG_OPPOSITES);
@@ -63,7 +81,8 @@ function genOpposite(n){
     const word=askFirst?p[0]:p[1], answer=askFirst?p[1]:p[0];
     const pool=[];
     EG_OPPOSITES.forEach(x=>x.forEach(w=>{ if(w!==word&&w!==answer&&pool.indexOf(w)<0) pool.push(w); }));
-    out.push({type:'choice',prompt:'What is the opposite?',sub:'"'+word+'"',
+    const f=OPP_FORMS[(i+spread)%OPP_FORMS.length](word);
+    out.push({type:'choice',prompt:f[0],sub:f[1],
       speak:{text:word,lang:'en-US'},
       options:shuffle([answer].concat(shuffle(pool).slice(0,3))),answer,
       explain:'The opposite of "'+word+'" is "'+answer+'".',
@@ -87,16 +106,46 @@ const EG_PREP=[
   {word:'on',   clue:'The apple is ___ the plate.', emoji:'🍎🍽️', ask:'Where is the apple?'},
   {word:'in',   clue:'The toy is ___ the box.', emoji:'🧸📦', ask:'Where is the toy?'},
   {word:'under',clue:'The cat is ___ the chair.', emoji:'🐱🪑', ask:'Where is the cat?'},
-  {word:'next to',clue:'The dog is ___ the kid.', emoji:'🐶🧒', ask:'Where is the dog?'}
+  {word:'next to',clue:'The dog is ___ the kid.', emoji:'🐶🧒', ask:'Where is the dog?'},
+  {word:'behind',clue:'The cat is ___ the sofa.', emoji:'🐱🛋️', ask:'Where is the cat?'},
+  {word:'in front of',clue:'The boy is ___ the tree.', emoji:'🧒🌳', ask:'Where is the boy?'},
+  {word:'between',clue:'The ball is ___ the two boxes.', emoji:'⚽📦📦', ask:'Where is the ball?'},
+  {word:'above',clue:'The bird is ___ the house.', emoji:'🐦🏠', ask:'Where is the bird?'},
+  {word:'below',clue:'The fish is ___ the bridge.', emoji:'🐟🌉', ask:'Where is the fish?'},
+  {word:'on',clue:'The cup is ___ the shelf.', emoji:'🥤🪵', ask:'Where is the cup?'},
+  {word:'in',clue:'The pencil is ___ the bag.', emoji:'✏️🎒', ask:'Where is the pencil?'},
+  {word:'under',clue:'The shoes are ___ the bed.', emoji:'👟🛏️', ask:'Where are the shoes?'},
+  {word:'next to',clue:'The girl is ___ the bike.', emoji:'👧🚲', ask:'Where is the girl?'},
+  {word:'behind',clue:'The rabbit is ___ the fence.', emoji:'🐰🪵', ask:'Where is the rabbit?'},
+  {word:'in front of',clue:'The car is ___ the bus.', emoji:'🚗🚌', ask:'Where is the car?'},
+  {word:'between',clue:'The cat sits ___ the two dogs.', emoji:'🐱🐶🐶', ask:'Where does the cat sit?'},
+  {word:'above',clue:'The kite is ___ the tree.', emoji:'🪁🌳', ask:'Where is the kite?'},
+  {word:'below',clue:'The dog is ___ the window.', emoji:'🐶🪟', ask:'Where is the dog?'},
+  {word:'on',clue:'The star is ___ the card.', emoji:'⭐💌', ask:'Where is the star?'},
+  {word:'in',clue:'The bee is ___ the flower.', emoji:'🐝🌸', ask:'Where is the bee?'},
+  {word:'under',clue:'The key is ___ the mat.', emoji:'🔑🟫', ask:'Where is the key?'},
+  {word:'next to',clue:'The tree is ___ the river.', emoji:'🌳🌊', ask:'Where is the tree?'},
+  {word:'behind',clue:'The moon is ___ the cloud.', emoji:'🌙☁️', ask:'Where is the moon?'}
 ];
-function genPreposition(n){
+const PREP_FORMS=[
+  (p)=>[p.ask,p.emoji+'  '+p.clue],
+  (p)=>['Which word fits the blank?',p.emoji+'  '+p.clue],
+  (p)=>['Where is it now?',p.emoji+'  '+p.clue.replace('___','____')],
+  (p)=>['Pick the right place word',p.emoji+'  '+p.clue.replace('___','...')],
+  (p)=>['Complete the sentence',p.clue+'  '+p.emoji],
+  (p)=>['Which word goes here?',p.emoji+'  '+p.clue.replace('___','[  ]')]
+];
+function genPreposition(n,opts){
+  const spread=Math.max(0,Number(opts&&opts.spread)||0);
   const out=[];
-  const options=['in','on','under','next to'];
+  const allWords=Array.from(new Set(EG_PREP.map(x=>x.word)));
   for(let i=0;i<n;i++){
     const p=pick(EG_PREP);
-    out.push({type:'choice',prompt:p.ask,sub:p.emoji+'  '+p.clue,
+    const f=PREP_FORMS[(i+spread)%PREP_FORMS.length](p);
+    const distract=shuffle(allWords.filter(w=>w!==p.word)).slice(0,3);
+    out.push({type:'choice',prompt:f[0],sub:f[1],
       speak:{text:p.clue.replace('___','blank'),lang:'en-US'},
-      options:shuffle(options.slice()),answer:p.word,
+      options:shuffle([p.word].concat(distract)),answer:p.word,
       explain:'Use "'+p.word+'" here: '+p.clue.replace('___',p.word),
       answerSpeak:{text:'The answer is '+p.word+'.',lang:'en-US'},
       tag:'preposition'});
@@ -109,9 +158,24 @@ function genPreposition(n){
 const EG_RHYMES=[
   ['cat','hat'],['dog','frog'],['sun','fun'],['cake','lake'],
   ['bee','tree'],['book','look'],['star','car'],['fish','dish'],
-  ['ball','wall'],['mouse','house'],['boat','goat'],['rain','train']
+  ['ball','wall'],['mouse','house'],['boat','goat'],['rain','train'],
+  ['cat','bat'],['hat','mat'],['dog','log'],['frog','bog'],
+  ['sun','run'],['fun','gun'],['cake','make'],['lake','take'],
+  ['bee','see'],['tree','free'],['book','cook'],['look','took'],
+  ['star','far'],['car','jar'],['fish','wish'],['dish','fish'],
+  ['ball','call'],['wall','mall'],['mouse','blouse'],['house','louse'],
+  ['boat','coat'],['goat','coat'],['rain','main'],['train','chain'],
+  ['day','say'],['play','way'],['blue','shoe'],['new','few'],
+  ['big','pig'],['small','tall'],['light','night'],['right','bright'],
+  ['red','bed'],['bed','said'],['pen','ten'],['ten','hen']
 ];
-function genRhyme(n){
+const RHYME_FORMS=[
+  (w)=>['Which word rhymes with it?','"'+w+'"'],
+  (w)=>['Find the rhyming word','Which word sounds like "'+w+'"?'],
+  (w)=>['Word that sounds the same at the end','"'+w+'" → choose a rhyming word.']
+];
+function genRhyme(n,opts){
+  const spread=Math.max(0,Number(opts&&opts.spread)||0);
   const out=[];
   const pool=[];
   EG_RHYMES.forEach(x=>x.forEach(w=>{ if(pool.indexOf(w)<0) pool.push(w); }));
@@ -119,8 +183,10 @@ function genRhyme(n){
     const p=pick(EG_RHYMES);
     const askFirst=Math.random()<0.5;
     const word=askFirst?p[0]:p[1], answer=askFirst?p[1]:p[0];
+    if(word===answer) continue;
     const distract=shuffle(pool.filter(w=>w!==word&&w!==answer)).slice(0,3);
-    out.push({type:'choice',prompt:'Which word rhymes with it?',sub:'"'+word+'"',
+    const f=RHYME_FORMS[(i+spread)%RHYME_FORMS.length](word);
+    out.push({type:'choice',prompt:f[0],sub:f[1],
       speak:{text:word,lang:'en-US'},
       options:shuffle([answer].concat(distract)),answer,
       explain:'"'+word+'" rhymes with "'+answer+'". They sound the same at the end.',
@@ -132,20 +198,28 @@ function genRhyme(n){
 
 /* ---------------- 逻辑排序（Story Order · circle） ----------------
    先 / 然后 / 最后：一排不重复宝可梦，问谁先到 / 谁最后到。 */
-function genStoryOrder(n){
+const ORDER_FORMS=[
+  (first)=>[first?'Who arrived first?':'Who arrived last?'],
+  (first)=>[first?'Who came first in the race?':'Who came last in the race?'],
+  (first)=>[first?'Who is the first friend?':'Who is the last friend?'],
+  (first)=>[first?'Touch the friend at the front':'Touch the friend at the back']
+];
+function genStoryOrder(n,opts){
+  const spread=Math.max(0,Number(opts&&opts.spread)||0);
   const out=[];
   for(let i=0;i<n;i++){
-    const count=ri(4,5);
+    const count=ri(4,Math.min(9,5+Math.min(3,spread)));
     const line=shuffle(MATH_PETS).slice(0,count).map((p,k)=>({
       id:p.id,key:petKey(p)+'_'+k,name:p.name,pos:ord(k+1)}));
     const askFirst=Math.random()<0.5;
     const who=askFirst?line[0]:line[count-1];
-    out.push({type:'circle',prompt:askFirst?'Who arrived first?':'Who arrived last?',
+    const prompt=ORDER_FORMS[(i+spread)%ORDER_FORMS.length](askFirst)[0];
+    out.push({type:'circle',prompt,
       sub:'The friends ran a race. Look at the picture from left to right.',
       visual:petRow(line,{title:'The race finish'}),
       items:line.map(it=>({key:it.key,label:it.name,img:pokeImg(it.id),pos:it.pos})),
       answer:who.key,multi:false,
-      speak:{text:askFirst?'Who arrived first?':'Who arrived last?',lang:'en-US'},
+      speak:{text:prompt,lang:'en-US'},
       explain:who.name+(askFirst?' arrived first.':' arrived last.'),
       answerSpeak:{text:who.name+(askFirst?' was first.':' was last.'),lang:'en-US'},
       tag:'order'});
@@ -209,16 +283,16 @@ const ENGLISH_V2=[
     make(slots){ return genWordGroup(Math.max(14,slots||10)); } },
   { id:'e-opposite', level:2, title:'Opposites', emoji:'↔️',
     desc:'Big or small? Hot or cold? Find the opposite', noPool:true,
-    make(slots){ return genOpposite(Math.max(14,slots||10)); } },
+    make(slots,opts){ return genOpposite(Math.max(14,slots||10),opts); } },
   { id:'e-preposition', level:2, title:'Where Is It?', emoji:'📍',
     desc:'In, on, under, next to — choose the right word', noPool:true,
-    make(slots){ return genPreposition(Math.max(14,slots||10)); } },
+    make(slots,opts){ return genPreposition(Math.max(14,slots||10),opts); } },
   { id:'e-rhyme', level:2, title:'Rhyming Words', emoji:'🎵',
     desc:'Which word sounds the same at the end?', noPool:true,
-    make(slots){ return genRhyme(Math.max(14,slots||10)); } },
+    make(slots,opts){ return genRhyme(Math.max(14,slots||10),opts); } },
   { id:'e-order', level:2, title:'First & Last', emoji:'🥇',
     desc:'Who arrived first? Who arrived last?', noPool:true,
-    make(slots){ return genStoryOrder(Math.max(14,slots||10)); } },
+    make(slots,opts){ return genStoryOrder(Math.max(14,slots||10),opts); } },
   { id:'e-combo', level:3, title:'Mixed Review · All Skills', emoji:'🏆',
     desc:'One set, every English skill: sight words · spelling · grammar · sentences · phonics · reading · vocab · opposites · rhymes',
     noPool:true,

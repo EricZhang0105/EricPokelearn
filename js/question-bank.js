@@ -141,7 +141,9 @@ function mathBank(lessonId,level,spread){
   };
   /* 基础参数空间就要足够宽（≥200 道本质不同的题）；tier 会把大数字题
      排在后面，入门阶段依然只出小数字，难度靠排序一点点上来。 */
-  const cap=Math.min(150, 60+level*10+spread*20);
+  /* v93 · 基础容量从最多 150 提到 600；spread 每档 +80，
+     孩子连续刷几百道也不会碰到见底，扩容只是补位而非常态。 */
+  const cap=Math.min(600, 200+level*20+spread*80);
   const maxA=Math.max(6,Math.floor(cap*0.8));
   const pets=(typeof MATH_PETS!=='undefined')?MATH_PETS:[{id:25,name:'Pikachu'}];
   const tierOf=(n)=>Math.max(1,Math.min(5,1+Math.floor(n/Math.max(8,Math.floor(cap/5)))));
@@ -168,8 +170,8 @@ function mathBank(lessonId,level,spread){
 
   if(lessonId==='m-word'){
     let i=0;
-    for(let a=2;a<=maxA && i<600;a++){
-      for(let b=1;b<=Math.min(9,a-1) && i<600;b++){
+    for(let a=2;a<=maxA && i<1800;a++){
+      for(let b=1;b<=Math.min(9,a-1) && i<1800;b++){
         for(let k=0;k<2;k++){
           const op=k===0?'+':'-';
           const tpl=(op==='+'?WORD_ADD:WORD_SUB)[(a+b+k)%5];
@@ -187,15 +189,15 @@ function mathBank(lessonId,level,spread){
         i++;
       }
     }
-    return out.slice(0,600);
+    return out.slice(0,1800);
   }
 
   /* 加减 / number bonds / mixed：枚举 (a,b) 组合 */
   const isSub=/sub/.test(lessonId);
   const isBonds=/bonds/.test(lessonId);
   let count=0;
-  for(let a=2;a<=maxA && count<600;a++){
-    for(let b=1;b<=Math.min(maxA,a) && count<600;b++){
+  for(let a=2;a<=maxA && count<1800;a++){
+    for(let b=1;b<=Math.min(maxA,a) && count<1800;b++){
       if(isSub && b>=a) continue;
       if(!isSub && a+b>cap) continue;
       const op=lessonId==='m-mixed' ? ((a+b)%2===0?'+':'-') : (isSub?'-':'+');

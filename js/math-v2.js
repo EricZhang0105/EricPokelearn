@@ -205,18 +205,27 @@ function genCpaAdd(n,opts){
      （a∈2..9，b 仍在凑十后有余数），共 36 道合法新题，教学逻辑不变。 */
   const spread=Math.max(0,Number(opts&&opts.spread)||0);
   const out=[];
+  /* v93 · 同一道凑十事实配 4 种全新问法；spread≥2 再把 a 放宽到 1。
+     36 道核心事实 → 144/180 道「本质不同」的题，而不是刷完就见底。 */
+  const FORMS=[
+    ['Add with Make-10', (a,b)=>`Break ${b} to make 10 with ${a}.`],
+    ['Make ten first',   (a,b)=>`${a} + ${b} = 10 + ?. Fill the ten-frame first.`],
+    ['Ten-frame addition',(a,b)=>`Fill the ten-frame, then add ${b} more.`],
+    ['Add by making ten',(a,b)=>`Which sum is shown? ${a} plus ${b}.`]
+  ];
   for(let i=0;i<n;i++){
-    const a=spread>=1?ri(2,9):ri(6,9);
+    const a=spread>=2?ri(1,9):(spread>=1?ri(2,9):ri(6,9));
     const need=10-a, hiB=spread>=1?9:8;
     const extra=ri(1,Math.max(1,hiB-need)), b=need+extra;
     const ans=a+b, pet=mathPet();
+    const form=FORMS[(i+spread)%FORMS.length];
     const visual='<div class="cpa-wrap">'
       +'<div class="cpa-label">① See it · ten-frame</div>'
       +tenFrame(a,{b:b})
       +'<div class="cpa-label">② Model it · number bonds</div>'
       +barModel([a,b])
       +'<div class="cpa-eq">'+a+' + '+b+' = ?</div></div>';
-    out.push({type:'choice',prompt:'Add with Make-10',sub:'', visual, petKey:petKey(pet),
+    out.push({type:'choice',prompt:form[0],sub:form[1](a,b), visual, petKey:petKey(pet),
       speak:{text:a+' plus '+b+' equals what?',lang:'en-US'},
       options:numOptions(ans,10,20), answer:String(ans),
       explain:mathTip('+',a,b,ans), answerSpeak:mathTipSpeak(mathTip('+',a,b,ans)),
@@ -255,20 +264,28 @@ function subtractSolution(a,take){
 }
 
 /* ---------------- 题目生成：CPA 减法（Think-addition / 退位） ---------------- */
-function genCpaSub(n){
+function genCpaSub(n,opts){
+  const spread=Math.max(0,Number(opts&&opts.spread)||0);
   const out=[];
+  const FORMS=[
+    ['Subtract · back through 10',(a,b)=>`Break 10, take ${b}, then add ${a-10}.`],
+    ['Subtract through ten',     (a,b)=>`${a} − ${b} = ? Use the ten-frame first.`],
+    ['Take away from ten',       (a,b)=>`Take ${b} from 10, then add the ${a-10} ones.`],
+    ['Break ten to subtract',    (a,b)=>`Which difference is shown? ${a} minus ${b}.`]
+  ];
   for(let i=0;i<n;i++){
     const a=ri(11,18), back=a-10, b=ri(Math.min(9,back)+0,9);
     // 保证 b>back（需要退位过十），b<=9 且 <a
     const bb=Math.max(b,back+1);
     const take=Math.min(9,bb), ans=a-take, pet=mathPet();
+    const form=FORMS[(i+spread)%FORMS.length];
     const visual='<div class="cpa-wrap">'
       +'<div class="cpa-label">① See it · two ten-frames</div>'
       +tenFrame(10)+tenFrame(a-10,{remove:Math.max(0,take-(a-10))})
       +'<div class="cpa-label">② Model it · whole and parts</div>'
       +barModel([ans,take])
       +'<div class="cpa-eq">'+a+' − '+take+' = ?</div></div>';
-    out.push({type:'choice',prompt:'Subtract · back through 10',sub:'', visual, petKey:petKey(pet),
+    out.push({type:'choice',prompt:form[0],sub:form[1](a,take), visual, petKey:petKey(pet),
       speak:{text:a+' minus '+take+' equals what?',lang:'en-US'},
       options:numOptions(ans,1,18), answer:String(ans),
       explain:mathTip('-',a,take,ans), answerSpeak:mathTipSpeak(mathTip('-',a,take,ans)),
@@ -284,12 +301,13 @@ function genDoubles(n,opts){
   const spread=Math.max(0,Number(opts&&opts.spread)||0);
   const out=[];
   for(let i=0;i<n;i++){
-    const near=Math.random()<0.5, x=ri(2,spread>=1?15:9);
-    const a=near?x:x, b=near?x+1:x, ans=a+b, pet=mathPet();
-    const tip=near
-      ? 'Near double: '+x+' + '+x+' = '+(2*x)+', plus 1 more = '+ans+'. Quick trick!'
+    const hi=spread>=1?Math.min(50,15+spread*3):9;
+    const x=ri(2,hi), delta=spread>=1?ri(0,2):(Math.random()<0.5?0:1);
+    const a=x, b=x+delta, ans=a+b, pet=mathPet();
+    const tip=delta
+      ? 'Near double: '+x+' + '+x+' = '+(2*x)+', plus '+delta+' more = '+ans+'. Quick trick!'
       : 'Double: '+x+' + '+x+' = '+ans+'. Two of the same is easy to remember!';
-    out.push({type:'choice',prompt:near?'Near doubles':'Doubles',sub:a+' + '+b+' = ?',
+    out.push({type:'choice',prompt:delta===0?'Doubles':(delta===1?'Near doubles':'Near doubles +2'),sub:a+' + '+b+' = ?',
       visual:petVisual(a,b,'+',pet), petKey:petKey(pet),
       speak:{text:a+' plus '+b+' equals what?',lang:'en-US'},
       options:numOptions(ans,spread>=1?Math.max(1,ans-8):4,spread>=1?ans+8:20),
@@ -1203,7 +1221,7 @@ const MATH_V2 = [
     make(slots,opts){ return genCpaAdd(Math.max(12,slots||10),opts); } },
   { id:'m-cpa-sub', level:2, title:'CPA · Subtract', emoji:'🧮',
     desc:'Two ten-frames · back through 10', noPool:true,
-    make(slots){ return genCpaSub(Math.max(12,slots||10)); } },
+    make(slots,opts){ return genCpaSub(Math.max(12,slots||10),opts); } },
   { id:'m-doubles', level:2, title:'Doubles & Near Doubles', emoji:'⚡',
     desc:'Fast mental tricks: 6+6, 6+7', noPool:true,
     make(slots,opts){ return genDoubles(Math.max(12,slots||10),opts); } },

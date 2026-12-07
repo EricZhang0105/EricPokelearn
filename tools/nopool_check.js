@@ -118,7 +118,7 @@ ok('找规律扩展题 answer 在 options', patFresh.every(q=>q.options&&q.optio
 ok('找规律扩展题 options 恰好 4 个且唯一', patFresh.every(q=>q.options.length===4&&new Set(q.options).size===4));
 ok('找规律扩展题题干全英文', patFresh.every(q=>!/[一-龥]/.test(q.sub+q.prompt+q.explain)));
 /* 引擎源码含 spread 逐级重试 */
-ok('引擎 noPool 分支含 spread 逐级造题循环', /for\(let spread=1; spread<=3 && picked\.length<slots/.test(qeSrc));
+ok('引擎 noPool 分支含 spread 逐级造题循环', /for\(let spread=1; spread<=24 && picked\.length<slots/.test(qeSrc));
 ok('课程 make 转发 opts（凑十/倍数/找规律）',
    /make\(slots,opts\)\{ return genCpaAdd/.test(F('js/math-v2.js'))
    && /make\(slots,opts\)\{ return genDoubles/.test(F('js/math-v2.js'))
@@ -126,9 +126,9 @@ ok('课程 make 转发 opts（凑十/倍数/找规律）',
 
 /* ---- 7. 版本对齐 ---- */
 const sw=F('sw.js'), cc=F('js/cloud-config.js'), pkg=F('package.json');
-ok('sw 版本 v92', /pokelearn-v92/.test(sw));
-ok('cloud 版本 v92', /v92 · 2026-12-07/.test(cc));
-ok('package 版本 92', /"version": "92\.0\.0"/.test(pkg));
+ok('sw 版本 v93', /pokelearn-v93/.test(sw));
+ok('cloud 版本 v93', /v93 · 2026-12-07/.test(cc));
+ok('package 版本 93', /"version": "93\.0\.0"/.test(pkg));
 
 console.log(`\n========== 结果: ${pass} PASS / ${fail} FAIL ==========`);
 process.exit(fail?1:0);

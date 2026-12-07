@@ -29,7 +29,9 @@ function opts(answer,list){
   while(out.length<2){ const x=String(answer)+'_'+i++; if(x!==String(answer)) out.push(x); }
   return shuffle([String(answer)].concat(out));
 }
-function mark(seed,zh){ return zh?` · 新题 ${seed}`:` · Set ${seed}`; }
+/* v93 · seed 不再写进孩子看到的题干：以前 "· Set 123" 既丑又像 bug，
+   新题的区分靠真正的数字/词/问法变化，seed 只作为非枚举调试标记。 */
+function mark(){ return ''; }
 function q(prompt,sub,options,answer,explain,extra){
   return Object.assign({type:'choice',prompt,sub,options:opts(answer,options),
     answer:String(answer),explain},extra||{});
@@ -42,9 +44,39 @@ const ORD=['first','second','third','fourth','fifth','sixth'];
 const NAMES=['Emma','Liam','Noah','Ava','Mia','Leo','Zoe','Sam'];
 const ITEMS=['apple','ball','sticker','pencil','marble','cookie'];
 
+/* v93 · 凑十/破十只有 36 个事实，配 12 种问法 → 432 道可区分的新题 */
+const FORGE_ADD_FORMS=[
+  (x,y)=>['Add with Make-10',`Break ${y} to make 10 with ${x}.`],
+  (x,y)=>['Make ten first',`${x} + ${y} = 10 + ?. Fill the ten-frame.`],
+  (x,y)=>['Ten-frame addition',`Fill the ten-frame with ${x}, then add ${y}.`],
+  (x,y)=>['Add by making ten',`Which sum is shown? ${x} plus ${y}.`],
+  (x,y)=>['Find the total',`${x} dots and ${y} dots. How many dots in all?`],
+  (x,y)=>['Addition fact',`Complete the fact: ${x} + ${y} = ?`],
+  (x,y)=>['Count on to add',`Start at ${x} and count on ${y} more.`],
+  (x,y)=>['Make ten, then add',`First make 10 from ${x}, then add the rest of ${y}.`],
+  (x,y)=>['Add the two groups',`${x} in the first group and ${y} in the second. Total?`],
+  (x,y)=>['Ten and more',`${x} + ${y} makes one ten and some more. How many?`],
+  (x,y)=>['Solve the sum',`Look at the bar model: ${x} and ${y}.`],
+  (x,y)=>['Quick addition',`${x} plus ${y} — make ten in your head.`]
+];
+const FORGE_SUB_FORMS=[
+  (x,t)=>['Subtract · back through 10',`Break 10, take ${t}, then add ${x-10}.`],
+  (x,t)=>['Subtract through ten',`${x} − ${t} = ? Use the ten-frame first.`],
+  (x,t)=>['Take away from ten',`Take ${t} from 10, then add the ${x-10} ones.`],
+  (x,t)=>['Break ten to subtract',`Which difference is shown? ${x} minus ${t}.`],
+  (x,t)=>['Find the difference',`${x} take away ${t}. What is left?`],
+  (x,t)=>['Subtraction fact',`Complete the fact: ${x} − ${t} = ?`],
+  (x,t)=>['Count back to subtract',`Start at ${x} and count back ${t}.`],
+  (x,t)=>['Use the ten-frame',`Cross out ${t} from the ten-frames. How many remain?`],
+  (x,t)=>['Take from a ten',`Break ${x} into 10 and ${x-10}, then subtract ${t}.`],
+  (x,t)=>['How many left?',`There are ${x}. You take ${t} away.`],
+  (x,t)=>['Subtract the ones',`Look at the bar model: ${x} and ${t}.`],
+  (x,t)=>['Quick subtraction',`${x} minus ${t} — go back through ten.`]
+];
+
 function mathQuestion(id,seed,spread){
   const k=Math.max(0,Number(spread)||0);
-  const lim=12+k*6;
+  const lim=20+k*10;
   const a=ri(1,lim), b=ri(1,lim), sum=a+b, pet=pick(PETS()).name;
   const m=ri(2,9), n=ri(2,9), diff=Math.max(m,n)+ri(1,6+k*3), smaller=diff-ri(1,9);
   const family=({
@@ -61,15 +93,15 @@ function mathQuestion(id,seed,spread){
     case 'add':
       { if(id==='m-cpa-add'){
           const x=ri(2,9), need=10-x, y=need+ri(1,Math.max(1,9-need)), ans=x+y;
-          const extra={prompt:'Add with Make-10',sub:'',
-            visual:`<div class="cpa-wrap"><div class="cpa-label">① See it · ten-frame</div>`
+          const extra={visual:`<div class="cpa-wrap"><div class="cpa-label">① See it · ten-frame</div>`
               +(typeof tenFrame==='function'?tenFrame(x,{b:y}):'')
               +`<div class="cpa-label">② Model it · number bonds</div>`
               +(typeof barModel==='function'?barModel([x,y]):'')
               +`<div class="cpa-eq">${x} + ${y} = ?</div></div>`,
             solutionHtml:typeof make10Solution==='function'?make10Solution(x,y):'',
             fill:typeof make10Fill==='function'?make10Fill(x,y):null,tag:'cpa'};
-          return q(`Add with Make-10`,`Break ${y} to make 10 with ${x}.`,
+          const fm=FORGE_ADD_FORMS[_seq%FORGE_ADD_FORMS.length](x,y);
+          return q(fm[0],fm[1],
             [ans,ans+1,ans-1,ans+2],ans,`${x} + ${y} = ${ans}.`,extra);
         }
         return q(`What is ${a} + ${b}?`,`${pet} is counting. Add the two groups.`,
@@ -77,15 +109,15 @@ function mathQuestion(id,seed,spread){
     case 'sub':
       { if(id==='m-cpa-sub'){
           const x=ri(11,18), back=x-10, take=ri(Math.min(9,back)+1,9), ans=x-take;
-          const extra={prompt:'Subtract · back through 10',sub:'',
-            visual:`<div class="cpa-wrap"><div class="cpa-label">① See it · two ten-frames</div>`
+          const extra={visual:`<div class="cpa-wrap"><div class="cpa-label">① See it · two ten-frames</div>`
               +(typeof tenFrame==='function'?tenFrame(10)+tenFrame(x-10,{remove:Math.max(0,take-back)}):'')
               +`<div class="cpa-label">② Model it · whole and parts</div>`
               +(typeof barModel==='function'?barModel([ans,take]):'')
               +`<div class="cpa-eq">${x} − ${take} = ?</div></div>`,
             solutionHtml:typeof subtractSolution==='function'?subtractSolution(x,take):'',
             fill:typeof break10Fill==='function'?break10Fill(x,take):null,tag:'cpa'};
-          return q(`Subtract · back through 10`,`Break 10, take ${take}, then add ${back}.`,
+          const fm=FORGE_SUB_FORMS[_seq%FORGE_SUB_FORMS.length](x,take);
+          return q(fm[0],fm[1],
             [ans,ans+1,Math.max(0,ans-1),ans+2],ans,`${x} - ${take} = ${ans}.`,extra);
         }
         const x0=ri(1,lim), y0=ri(1,lim), total=x0+y0;
@@ -116,9 +148,16 @@ function mathQuestion(id,seed,spread){
           'Add the rows.',[total,total+r,total-c,r+c],total,
           `${Array.from({length:r},()=>c).join(' + ')} = ${total}.`); }
     case 'double':
-      { const x=ri(2,12+k*8);
-        return q(`Double ${x}. What is ${x} + ${x}?`,'Doubles mean two equal groups.',
-          [2*x,2*x+1,2*x-1,2*x+2],2*x,`${x} + ${x} = ${2*x}.`); }
+      { const x=ri(2,12+k*8), d=ri(0,2), a=x, b=x+d, ans=a+b;
+        const FORMS=[
+          [`Double ${x}. What is ${x} + ${x}?`,'Doubles mean two equal groups.'],
+          [`What is ${a} plus ${b}?`,'A near double: add one more group.'],
+          [`Near doubles: ${a} + ${b}`,'Start from the double, then add the extra.'],
+          [`Add two close numbers: ${a} and ${b}`,'Use a double to make it quick.']
+        ];
+        const f=FORMS[_seq%FORMS.length];
+        return q(f[0],f[1],[ans,ans+1,Math.max(0,ans-1),ans+2],ans,
+          `${a} + ${b} = ${ans}.`); }
     case 'compare':
       { const x=ri(1,30+k*20), y=ri(1,30+k*20); if(x===y) y++;
         return q(`Which number is greater? ${x} or ${y}?`,'Compare the tens first.',
@@ -167,11 +206,40 @@ const EN_SENT=[
   ['There are ___ cats.','three',['three','tree','free','threee']],
   ['Please ___ the door.','open',['open','opens','opened','opening']]
 ];
-const EN_PAIRS=[['big','small'],['hot','cold'],['up','down'],['fast','slow'],
-  ['happy','sad'],['old','new'],['long','short'],['day','night'],
-  ['black','white'],['left','right'],['near','far'],['open','close']];
-const EN_RHYME=[['cat','hat'],['dog','log'],['sun','fun'],['bee','tree'],
-  ['car','star'],['cake','lake'],['fish','dish'],['bird','word']];
+/* v93 · 复用主题库的完整词表，工厂题不再只有 8~12 个词来回换 */
+const EN_PAIRS=(typeof EG_OPPOSITES!=='undefined'&&EG_OPPOSITES.length)?EG_OPPOSITES:[
+  ['big','small'],['hot','cold'],['up','down'],['fast','slow']];
+const EN_RHYME=(typeof EG_RHYMES!=='undefined'&&EG_RHYMES.length)?EG_RHYMES:[
+  ['cat','hat'],['dog','log'],['sun','fun'],['bee','tree']];
+const EN_PREP=(typeof EG_PREP!=='undefined'&&EG_PREP.length)
+  ?EG_PREP.map(x=>({word:x.word,clue:x.clue,emoji:x.emoji,ask:x.ask}))
+  :[{word:'in',clue:'The cat is ___ the box.',emoji:'🐱📦',ask:'Where is the cat?'}];
+const FORGE_OPP_FORMS=[
+  (w)=>['What is the opposite?','"'+w+'" — choose the opposite word.'],
+  (w)=>['Choose the opposite','Which word means the opposite of "'+w+'"?'],
+  (w)=>['Opposite match','"'+w+'" is not the same as ...'],
+  (w)=>['Find the opposite word','Tap the word that means the opposite of "'+w+'".'],
+  (w)=>['Opposites','"'+w+'" → pick its opposite.']
+];
+const FORGE_RHYME_FORMS=[
+  (w)=>['Which word rhymes with it?','"'+w+'"'],
+  (w)=>['Find the rhyming word','Which word sounds like "'+w+'"?'],
+  (w)=>['Word that sounds the same at the end','"'+w+'" → choose a rhyming word.'],
+  (w)=>['Rhyme time','Tap the word that rhymes with "'+w+'".'],
+  (w)=>['Pick a rhyming word','"'+w+'" — which word ends the same?'],
+  (w)=>['Listen for the ending','Which word rhymes: "'+w+'"?']
+];
+/* v93 · 问法刻意不同于主题库，避免「换个问法其实同一道」的重叠 */
+const FORGE_PREP_FORMS=[
+  (p)=>['Choose the missing place word',p.emoji+'  '+p.clue],
+  (p)=>['What word completes this sentence?',p.emoji+'  '+p.clue],
+  (p)=>['Tap the word that tells where',p.emoji+'  '+p.clue],
+  (p)=>['Fill in the blank with a place word',p.emoji+'  '+p.clue],
+  (p)=>['Which word describes the position?',p.clue+'  '+p.emoji],
+  (p)=>['Finish the sentence',p.emoji+'  '+p.clue.replace('___','[blank]')],
+  (p)=>['Where is it? Choose one word',p.ask+'  '+p.clue],
+  (p)=>['One word is missing. Tap it.',p.emoji+'  '+p.clue]
+];
 const EN_CAT={animal:['cat','dog','bird','fish','lion','bear'],
   food:['cake','bread','milk','rice','apple','fish'],
   colour:['red','blue','green','yellow','black','white'],
@@ -216,21 +284,29 @@ function englishQuestion(id,seed,spread){
         `${ans} is a ${cat}.`);
     },
     'e-opposite':()=>{
-      const p=pick(EN_PAIRS), rev=Math.random()<0.5, ans=rev?p[0]:p[1];
-      return q(`What is the opposite of "${rev?p[1]:p[0]}"?`,'Think of the meaning, not the spelling.',
-        [ans].concat(shuffle(EN_PAIRS.filter(x=>x!==p)).slice(0,2).map(x=>pick(x))),ans,
-        `The opposite is "${ans}".`);
+      const p=EN_PAIRS[_seq%EN_PAIRS.length], rev=Math.floor(_seq/EN_PAIRS.length)%2===1,
+        word=rev?p[1]:p[0], ans=rev?p[0]:p[1];
+      const f=FORGE_OPP_FORMS[Math.floor(_seq/(EN_PAIRS.length*2))%FORGE_OPP_FORMS.length](word);
+      const pool=[]; EN_PAIRS.forEach(x=>x.forEach(w=>{ if(w!==word&&w!==ans&&pool.indexOf(w)<0) pool.push(w); }));
+      return q(f[0],f[1],[ans].concat(shuffle(pool).slice(0,3)),ans,
+        `The opposite of "${word}" is "${ans}".`);
     },
     'e-preposition':()=>{
-      const w=pick(['in','on','under','behind','next to']);
-      return q(`The ball is ___ the box. Choose the best word.`,`${pet} is looking at the picture.`,
-        [w,'eat','happy','blue'],w,`Use "${w}" to tell where the ball is.`);
+      const p=EN_PREP[_seq%EN_PREP.length],
+        f=FORGE_PREP_FORMS[Math.floor(_seq/EN_PREP.length)%FORGE_PREP_FORMS.length](p);
+      const pool=Array.from(new Set(EN_PREP.map(x=>x.word)));
+      return q(f[0],f[1],
+        [p.word].concat(shuffle(pool.filter(w=>w!==p.word)).slice(0,3)),p.word,
+        `Use "${p.word}" here: ${p.clue.replace('___',p.word)}`);
     },
     'e-rhyme':()=>{
-      const p=pick(EN_RHYME), rev=Math.random()<0.5, ans=rev?p[0]:p[1];
-      return q(`Which word rhymes with "${rev?p[1]:p[0]}"?`,'Listen to the ending sound.',
-        [ans].concat(shuffle(EN_RHYME.filter(x=>x!==p)).slice(0,2).map(x=>pick(x))),ans,
-        `"${ans}" rhymes with "${rev?p[1]:p[0]}".`);
+      const p=EN_RHYME[_seq%EN_RHYME.length], rev=Math.floor(_seq/EN_RHYME.length)%2===1,
+        word=rev?p[1]:p[0], ans=rev?p[0]:p[1];
+      if(word===ans) return null;
+      const f=FORGE_RHYME_FORMS[Math.floor(_seq/(EN_RHYME.length*2))%FORGE_RHYME_FORMS.length](word);
+      const pool=[]; EN_RHYME.forEach(x=>x.forEach(w=>{ if(w!==word&&w!==ans&&pool.indexOf(w)<0) pool.push(w); }));
+      return q(f[0],f[1],[ans].concat(shuffle(pool).slice(0,3)),ans,
+        `"${word}" rhymes with "${ans}".`);
     },
     'e-order':()=>{
       const list=shuffle(PETS()).slice(0,4).map(p=>p.name), pos=ri(0,3);
@@ -290,48 +366,57 @@ function chineseQuestion(id,seed,spread){
   }
 
   if(family==='tone'&&tones.length){
-    const g=pick(tones), t=ri(1,4), py=g.py[t-1], hz=g.hz[t-1], names=['第一声','第二声','第三声','第四声'];
-    return q(`「${hz}」读 ${py}，是第几声？`,'一声平、二声扬、三声拐、四声降',names,names[t-1],
+    const g=tones[_seq%tones.length], t=(Math.floor(_seq/tones.length)%4)+1,
+      py=g.py[t-1], hz=g.hz[t-1], names=['第一声','第二声','第三声','第四声'];
+    const FORMS=[
+      [`「${hz}」读 ${py}，是第几声？`,'一声平、二声扬、三声拐、四声降'],
+      [`🔊 听一听：「${hz}」的声调是？`,'点 🔊 再听一次'],
+      [`选出「${hz}」的正确声调`,'看看拼音里的声调符号'],
+      [`「${py}」是第几声？`,`例如「${g.word[t-1]}」`],
+      [`${hz} 这个字读第几声？`,'一声平、二声扬、三声拐、四声降']
+    ];
+    const f=FORMS[Math.floor(_seq/(tones.length*4))%FORMS.length];
+    return q(f[0],f[1],names,names[t-1],
       `「${hz}」是${names[t-1]}。`,{speak:{text:hz,lang:'zh-CN',clip:zhToneClip(g.base,t),autoplay:true}});
   }
   if(family==='initial'&&ini.length){
-    const t=zpick(ini), forms=[
+    const t=ini[_seq%ini.length], forms=[
       [`🔊 听一听，「${t.hz}」是哪个声母的示范音？`,t.p,ini.map(x=>x.p)],
       [`看汉字「${t.hz}」，选出开头的声母`,t.p,ini.map(x=>x.p)],
       [`🔊 听一听，选出声母「${t.p}」的示范字`,t.hz,ini.map(x=>x.hz)]
     ];
-    const f=pick(forms);
+    const f=forms[Math.floor(_seq/ini.length)%forms.length];
     return q(f[0],'点 🔊 再听一次',uniq(f[2]),f[1],`声母 ${t.p} 读作「${t.hz}」。`,
       {speak:{text:t.hz,lang:'zh-CN',clip:zhClip('initial',t.p),autoplay:true}});
   }
   if(family==='final'&&fin.length){
-    const t=zpick(fin), forms=[
+    const t=fin[_seq%fin.length], forms=[
       [`🔊 听一听，「${t.hz}」是哪个韵母的示范音？`,t.p,fin.map(x=>x.p)],
       [`看汉字「${t.hz}」，选出对应的韵母`,t.p,fin.map(x=>x.p)],
       [`🔊 听一听，选出韵母「${t.p}」的示范字`,t.hz,fin.map(x=>x.hz)]
     ];
-    const f=pick(forms);
+    const f=forms[Math.floor(_seq/fin.length)%forms.length];
     return q(f[0],'点 🔊 再听一次',uniq(f[2]),f[1],`韵母 ${t.p} 读作「${t.hz}」。`,
       {speak:{text:t.hz,lang:'zh-CN',clip:zhClip('final',t.p),autoplay:true}});
   }
   if(family==='whole'&&who.length){
-    const t=zpick(who), forms=[
+    const t=who[_seq%who.length], forms=[
       [`🔊 听一听，「${t.word}」的「${t.hz}」读什么？`,t.p,who.map(x=>x.p)],
       [`整体认读音节 ${t.p}，选出对应的汉字`,t.hz,who.map(x=>x.hz)],
       [`🔊 听一听，哪个词里有 ${t.p} 这个音？`,t.word,who.map(x=>x.word)]
     ];
-    const f=pick(forms);
+    const f=forms[Math.floor(_seq/who.length)%forms.length];
     return q(f[0],'整体认读音节不用拼，直接读',uniq(f[2]),f[1],`「${t.hz}」读 ${t.p}。`,
       {speak:{text:t.hz,lang:'zh-CN',clip:zhClip('whole',t.p),autoplay:true}});
   }
   if(family==='char'&&chars.length){
-    const c=pick(chars);
+    const c=chars[_seq%chars.length];
     const forms=[
       [`看拼音 ${c.p}，选出对应的汉字`,c.c,chars.map(x=>x.c)],
       [`🔊 听一听，哪个字读 ${c.p}？`,c.c,chars.map(x=>x.c)],
       [`看汉字「${c.c}」，选出它的拼音`,c.p,chars.map(x=>x.p)]
     ];
-    const f=pick(forms);
+    const f=forms[Math.floor(_seq/chars.length)%forms.length];
     return q(f[0],'点 🔊 可以再听一次',uniq(f[2]),f[1],`「${c.c}」读 ${c.p}。`,
       {speak:{text:c.c,lang:'zh-CN',clip:zhClip('char',chars.indexOf(c)),autoplay:true}});
   }
@@ -375,7 +460,7 @@ function make(lessonId,slots,opts){
     else question=englishQuestion(lessonId,seed,spread);
     if(!question) continue;
     question.sub=String(question.sub||'')+mark(seed,zh);
-    question.forgeSeed=seed;
+    Object.defineProperty(question,'forgeSeed',{value:seed,enumerable:false,configurable:true});
     out.push(question);
   }
   return out;

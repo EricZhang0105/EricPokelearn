@@ -74,7 +74,7 @@ scan('方位介词',sets.genPreposition,(q,i,l)=>{
   common(q,i,l);
   ok(l+'#'+i+' type=choice',q.type==='choice');
   ok(l+'#'+i+' answer 在选项',q.options.includes(q.answer),'ans='+q.answer);
-  ok(l+'#'+i+' 答案是介词',['in','on','under','next to'].includes(q.answer));
+  ok(l+'#'+i+' 答案是介词',['in','on','under','next to','behind','in front of','between','above','below'].includes(q.answer));
 });
 scan('押韵',sets.genRhyme,(q,i,l)=>{
   common(q,i,l);

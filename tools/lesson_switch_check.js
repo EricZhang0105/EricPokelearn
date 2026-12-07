@@ -103,7 +103,7 @@ for(const [label,list] of [['中文',CHINESE],['英文',ENGLISH],['数学',MATH]
     clearSeen();
     if(les.id==='c-blend'){ PB.map={}; PB.ready=false; }
     const seenAny=new Set();
-    for(let r=0;r<25;r++){
+    for(let r=0;r<40;r++){
       const out=build(les,10);
       if(!out.items.length){ empty.push(les.id+'@'+r); break; }
       if(out.items.some(it=>!it.q)){ wrong.push(les.id+'@'+r); break; }
@@ -116,15 +116,35 @@ for(const [label,list] of [['中文',CHINESE],['英文',ENGLISH],['数学',MATH]
       markAll(out.items);
     }
   }
-  ok(label+' 全部课程 25 轮无空题集', empty.length===0, empty.join(','));
+  ok(label+' 全部课程 40 轮无空题集', empty.length===0, empty.join(','));
   ok(label+' 全部课程无 undefined 题目', wrong.length===0, wrong.join(','));
-  ok(label+' 全部课程 25 轮没有重做旧题', repeat.length===0, repeat.slice(0,6).join(','));
+  ok(label+' 全部课程 40 轮没有重做旧题', repeat.length===0, repeat.slice(0,6).join(','));
 }
 
-console.log('【6】版本对齐 v92');
-ok('sw 缓存版本 v92', /pokelearn-v92/.test(F('sw.js')));
-ok('cloud-config v92', /v92 · 2026-12-07/.test(F('js/cloud-config.js')));
-ok('package 版本 92', /"version": "92\.0\.0"/.test(F('package.json')));
+console.log('【6】题库容量与工厂题文案');
+const QF=vm.runInContext('QuestionForge',ctx);
+const capCheck=(id,min)=>{
+  const les=[...CHINESE,...ENGLISH,...MATH].find(l=>l.id===id);
+  const keys=new Set();
+  for(let sp=0;sp<12;sp++){
+    (les.make(80,{spread:sp})||[]).forEach(q=>{ if(q){ const k=QE.qKey(q); if(k) keys.add(k); } });
+  }
+  ok(id+' 题库容量 ≥ '+min, keys.size>=min, 'got='+keys.size);
+};
+capCheck('e-preposition',150);
+capCheck('e-opposite',350);
+capCheck('e-rhyme',250);
+capCheck('m-cpa-add',140);
+capCheck('m-cpa-sub',140);
+capCheck('m-doubles',120);
+const forgeSample=QF.make('m-cpa-add',20,{spread:0});
+ok('工厂题不再显示 Set 标记', forgeSample.every(q=>!/· Set \d/.test(String(q.sub||''))));
+ok('工厂题保留 forgeSeed 调试标记', forgeSample.every(q=>q.forgeSeed));
+
+console.log('【7】版本对齐 v93');
+ok('sw 缓存版本 v93', /pokelearn-v93/.test(F('sw.js')));
+ok('cloud-config v93', /v93 · 2026-12-07/.test(F('js/cloud-config.js')));
+ok('package 版本 93', /"version": "93\.0\.0"/.test(F('package.json')));
 
 console.log(fail?`\n✗ ${fail} 项失败`:`\n✓ 全部 ${pass} 项通过`);
 process.exit(fail?1:0);
