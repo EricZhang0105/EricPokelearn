@@ -1,5 +1,9 @@
 /* PokeLearn service worker — offline-capable PWA
- * 缓存策略（v95）：
+ * 缓存策略（v96）：
+ * v96（2026-12-09）：
+ *   触控笔手写：答题页任意空白处可用 Apple Pencil 写画（笔写禁滚、手指照常滚/
+ *   点按钮），笔迹按「科目|课程|题干」指纹存 localStorage，翻页与重进保留。
+ *   新增 pencil-ink.js + 工具栏样式；canvas 用 pointer-events:none 不挡题目按钮。
  * v95（2026-12-09）：
  *   iPad 主屏书签免登录：登录快照写 localStorage + cookie + IndexedDB 三处，
  *   取最新一份补回 SDK；SDK 误报 SIGNED_OUT 不再清快照；刷新失败回退快照，
@@ -180,7 +184,7 @@
  * v40（2026-11-16 语音统一）：所有音频 URL 带 ?a=2 版本参数，旧缓存（Flo 时代发闷的
  *   录音 + 63 只宝可梦的多音色鼓励语）不会再被复用；鼓励语改为统一女声 TTS。
  */
-const CACHE = 'pokelearn-v95';
+const CACHE = 'pokelearn-v96';
 const SHELL = [
   './',
   './index.html',

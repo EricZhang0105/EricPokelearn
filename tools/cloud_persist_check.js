@@ -1,4 +1,4 @@
-/* v95 回归：iPad 主屏书签划掉后台后免登录 + 最新进度自动补同步
+/* v96 回归：iPad 主屏书签划掉后台后免登录 + 最新进度自动补同步
  *   node tools/cloud_persist_check.js
  *
  * 用 VM 模拟真实 cloud-sync.js 运行环境（localStorage / cookie / SDK / DOM），

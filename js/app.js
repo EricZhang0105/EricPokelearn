@@ -1138,6 +1138,11 @@ function renderQuestion(){
     $('#progressFill').style.width=pct+'%';
     $('#progressText').textContent=`${state.idx+1} / ${state.total}`;
     bindNavButtons();
+    // v96 · 翻回已答题时还原该题笔迹
+    if(typeof PencilInk!=='undefined'){
+      const qi=state.questions[state.idx];
+      PencilInk.sync(state.subject,state.lessonId,qi&&qi.q);
+    }
     return;
   }
 
@@ -1145,6 +1150,7 @@ function renderQuestion(){
   /* v89 · 空题集保护：宁可给一句提示，也绝不让 undefined.q 抛错后
      把上一节课的旧 DOM 留在屏幕上。 */
   if(!item || !item.q){
+    if(typeof PencilInk!=='undefined') PencilInk.sync(state.subject,state.lessonId,null);
     const area=$('#questionArea');
     if(area) area.innerHTML='<div class="q-prompt">😅 这一课暂时没有可用题目，请返回课程列表重进一次。</div>';
     const fb=$('#feedback'); if(fb){ fb.innerHTML=''; fb.className='feedback hidden'; }
@@ -1319,6 +1325,8 @@ function renderQuestion(){
   else if(q.type==='circle') bindCircle(q,item);
   else if(q.type==='match') bindMatch(q,item);
   else if(q.type==='speak') bindSpeak(q,item);
+  // v96 · 切换到新题：按指纹还原该题笔迹（无痕则空白画布）
+  if(typeof PencilInk!=='undefined') PencilInk.sync(state.subject,state.lessonId,q);
 }
 
 /* ---------- 选择题 ---------- */

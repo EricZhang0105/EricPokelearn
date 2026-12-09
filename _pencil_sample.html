@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>触控笔手写 · 测试页（PokeLearn）</title>
+<style>
+:root{
+  --math:#FF8A3D;--bg:#FFF7E6;--card:#fff;--ink:#34302B;--muted:#9A8F80;
+  --good:#46C98B;--bad:#FF6B6B;--line:#F0E4D0;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{margin:0;padding:0;min-height:100%;}
+body{
+  font-family:"Baloo 2","Comic Sans MS","PingFang SC",system-ui,sans-serif;
+  background:linear-gradient(180deg,#FFF7E6,#FFE9C7);color:var(--ink);font-size:20px;
+  -webkit-user-select:none;user-select:none;overflow-x:hidden;
+}
+.wrap{max-width:760px;margin:0 auto;padding:14px 14px 120px;}
+.demo-tag{display:inline-block;background:#34302B;color:#fff;font-size:13px;
+  padding:5px 12px;border-radius:20px;margin-bottom:10px;}
+.scroll-note{font-size:13px;color:var(--muted);margin-bottom:10px;text-align:center;}
+/* 测试滚动用的空白区：笔可写、手指可滚 */
+.scroll-pad{height:46vh;border:2px dashed #E7D6BC;border-radius:16px;
+  background:rgba(255,255,255,.35);margin-bottom:14px;
+  display:flex;align-items:center;justify-content:center;
+  color:#C9B79C;font-size:16px;text-align:center;line-height:1.6;}
+h1{font-size:22px;margin:0 0 6px;}
+.tip{font-size:14px;color:var(--muted);line-height:1.5;margin:0 0 14px;}
+
+/* 进度条 */
+.progress{height:12px;background:#F0E4D0;border-radius:10px;overflow:hidden;margin-bottom:12px;}
+.progress>i{display:block;height:100%;width:25%;background:var(--math);border-radius:10px;transition:width .2s;}
+.qcount{font-size:13px;color:var(--muted);text-align:right;margin-bottom:6px;}
+
+/* 题目卡：笔迹层覆盖在这里 */
+.qcard{position:relative;background:var(--card);border-radius:20px;padding:22px 20px 26px;
+  box-shadow:0 4px 0 rgba(0,0,0,.06);margin-bottom:16px;overflow:hidden;}
+.q-prompt{font-size:26px;font-weight:800;text-align:center;margin:2px 0 4px;position:relative;z-index:2;}
+.q-sub{text-align:center;color:var(--muted);font-size:15px;margin-bottom:14px;position:relative;z-index:2;}
+.q-visual{display:flex;justify-content:center;flex-wrap:wrap;gap:6px;font-size:34px;margin:6px 0 14px;position:relative;z-index:2;}
+.bigbox{display:inline-flex;align-items:center;justify-content:center;width:64px;height:64px;
+  background:#DDEBFF;border:3px solid #5B9EFF;border-radius:14px;font-weight:800;color:#1D5DBB;}
+.opt-row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;position:relative;z-index:10;margin-top:8px;}
+.opt{min-width:70px;padding:12px 18px;border:none;border-radius:14px;background:#FFF1E2;
+  color:var(--ink);font-size:22px;font-weight:800;cursor:pointer;touch-action:manipulation;}
+.opt.sel{background:var(--math);color:#fff;}
+.opt.right{background:var(--good);color:#fff;}
+.opt.wrong{background:var(--bad);color:#fff;}
+
+/* 笔迹画布：盖住整个题目页面（题干旁 / 选项周围 / 卡片内外空白都能写）。
+   交互元素 z-index 更高，手指和笔都能正常点选项、翻页。 */
+.wrap{position:relative;}
+#ink{position:absolute;inset:0;width:100%;height:100%;z-index:5;
+  touch-action:none;pointer-events:none;cursor:crosshair;}
+body.writing #ink{pointer-events:auto;}
+.opt,.q-nav button{position:relative;z-index:10;}
+
+/* 反馈 */
+.feedback{margin-top:6px;font-size:18px;font-weight:700;min-height:26px;text-align:center;}
+.feedback.good{color:var(--good);} .feedback.bad{color:var(--bad);}
+.q-nav{display:flex;gap:10px;justify-content:center;margin-top:14px;position:relative;z-index:6;}
+.q-nav button{padding:11px 20px;border:none;border-radius:14px;font-size:17px;font-weight:700;cursor:pointer;}
+.prev{background:#EEE7DA;color:var(--ink);} .next{background:var(--math);color:#fff;}
+
+/* 手写工具栏 */
+.tools{position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:50;
+  background:rgba(255,255,255,.96);border:2px solid var(--line);border-radius:20px;
+  padding:9px 12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center;
+  box-shadow:0 6px 22px rgba(0,0,0,.14);max-width:96vw;}
+.tools button{border:2px solid var(--line);background:#fff;border-radius:12px;
+  min-width:46px;height:46px;font-size:19px;font-weight:700;cursor:pointer;touch-action:manipulation;}
+.tools button.on{background:var(--math);color:#fff;border-color:var(--math);}
+.tools .mode{background:#34302B;color:#fff;border-color:#34302B;padding:0 14px;font-size:16px;}
+.tools .mode.on{background:var(--good);border-color:var(--good);}
+.tools .divider{width:1px;height:28px;background:var(--line);margin:0 2px;}
+.swatches{display:flex;gap:5px;}
+.sw{width:30px;height:30px;border-radius:50%;border:3px solid #fff;cursor:pointer;touch-action:manipulation;}
+.sw.on{outline:3px solid #34302B;}
+.hint{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:60;
+  background:#34302B;color:#fff;font-size:13px;padding:7px 14px;border-radius:20px;
+  opacity:0;transition:opacity .25s;pointer-events:none;}
+.hint.show{opacity:1;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <span class="demo-tag">测试页 · 非正式版</span>
+  <h1>✏️ 触控笔手写 · 数学题测试</h1>
+  <p class="tip"><b>触控笔</b>：整页任意空白都能写/画。<b>手指</b>：在空白处滑动可滚动页面、点选项照常答题——只有笔会留痕迹。（方案B：笔写禁滚、手指照常滚）</p>
+
+  <div class="qcount"><span id="qcount">1 / 3</span></div>
+  <div class="progress"><i id="pbar"></i></div>
+  <div class="scroll-note">👇 题目下方留了一段空白，用来测试「手指滑动滚动 / 触控笔在空白处书写」</div>
+
+  <div class="qcard" id="qcard">
+    <div class="q-prompt" id="qprompt">3 + 4 = ?</div>
+    <div class="q-sub" id="qsub">用笔圈一圈、写一写，再选答案</div>
+    <div class="q-visual" id="qvisual"></div>
+    <div class="opt-row" id="opts"></div>
+  </div>
+
+  <div class="feedback" id="feedback"></div>
+  <div class="q-nav">
+    <button class="prev" id="prev">⬅ 上一题</button>
+    <button class="next" id="next">下一题 ➡</button>
+  </div>
+  <div class="scroll-pad">这一块是空白测试区 ✏️ 用触控笔在这里写字<br>👆 用手指在这里上下滑动，页面应该会滚动</div>
+  <canvas id="ink"></canvas>
+</div>
+
+<div class="tools">
+  <button class="mode" id="modeBtn">✏️ 手写模式：开</button>
+  <div class="divider"></div>
+  <button id="penBtn" class="on" title="笔">✏️</button>
+  <button id="eraserBtn" title="橡皮">🧽</button>
+  <div class="swatches">
+    <div class="sw on" style="background:#34302B" data-c="#34302B"></div>
+    <div class="sw" style="background:#FF6B6B" data-c="#FF6B6B"></div>
+    <div class="sw" style="background:#3DA5FF" data-c="#3DA5FF"></div>
+    <div class="sw" style="background:#46C98B" data-c="#46C98B"></div>
+  </div>
+  <div class="divider"></div>
+  <button id="undoBtn" title="撤销">↩️</button>
+  <button id="clearBtn" title="清空本题笔迹">🗑️</button>
+</div>
+<div class="hint" id="hint"></div>
+
+<script>
+(function(){
+'use strict';
+const $=s=>document.querySelector(s);
+const QUESTIONS=[
+  {prompt:'3 + 4 = ?', sub:'用笔圈一圈、写一写，再选答案',
+   visual:'<span class="bigbox">4</span> <span>+ 3 步：5&nbsp;&nbsp;6&nbsp;&nbsp;7</span>', opts:['6','7','8'], ans:'7'},
+  {prompt:'9 − 3 = ?', sub:'从 9 往回数 3 步',
+   visual:'<span class="bigbox">9</span> <span>→ 8&nbsp;&nbsp;7&nbsp;&nbsp;6</span>', opts:['5','6','7'], ans:'6'},
+  {prompt:'6 + 0 = ?', sub:'加 0 不跳步',
+   visual:'<span class="bigbox">6</span> <span>+ 0 = 还是 6</span>', opts:['5','6','7'], ans:'6'}
+];
+let idx=0, writeMode=true, tool='pen', color='#34302B', size=4;
+let answered={};              // 每题作答状态
+let strokes={};               // 每题笔迹数据（翻页保留）
+const card=$('#qcard'), page=$('.wrap'), canvas=$('#ink'), ctx=canvas.getContext('2d');
+let cur=null, drawing=false, lastPointerType=null;
+/* v2 · 方案B：笔写要 touch-action:none 才不被当成滚动；手指滚动就在 JS 里接管 */
+let scrollState=null, inertiaRaf=null;
+
+function hint(msg){
+  const h=$('#hint'); h.textContent=msg; h.classList.add('show');
+  clearTimeout(h._t); h._t=setTimeout(()=>h.classList.remove('show'),1400);
+}
+function render(){
+  const q=QUESTIONS[idx];
+  $('#qprompt').textContent=q.prompt;
+  $('#qsub').textContent=q.sub;
+  $('#qvisual').innerHTML=q.visual;
+  $('#opts').innerHTML=q.opts.map(o=>`<button class="opt" data-v="${o}">${o}</button>`).join('');
+  $('#opts').querySelectorAll('.opt').forEach(b=>{
+    b.onclick=()=>{
+      if(writeMode && b.dataset.v!==undefined){ /* 手写模式下手指点选项仍可用 */ }
+      const st=answered[idx]||{};
+      if(st.done) return;
+      const ok=b.dataset.v===q.ans;
+      b.classList.add(ok?'right':'wrong');
+      $('#feedback').textContent=ok?'🎉 Awesome!':'💡 Try again';
+      $('#feedback').className='feedback '+(ok?'good':'bad');
+      answered[idx]={done:ok, pick:b.dataset.v};
+    };
+    const st=answered[idx];
+    if(st && st.pick===b.dataset.v) b.classList.add(st.done?'right':'wrong');
+  });
+  $('#qcount').textContent=(idx+1)+' / '+QUESTIONS.length;
+  $('#pbar').style.width=((idx+1)/QUESTIONS.length*100)+'%';
+  $('#prev').disabled=idx<=0;
+  $('#next').textContent=idx>=QUESTIONS.length-1?'🏁 Finish':'下一题 ➡';
+  $('#feedback').textContent=''; $('#feedback').className='feedback';
+  const st=answered[idx];
+  if(st && st.done){ $('#feedback').textContent='🎉 Awesome!'; $('#feedback').className='feedback good'; }
+  resizeCanvas(); redraw();
+}
+$('#prev').onclick=()=>{ if(idx>0){ idx--; render(); } };
+$('#next').onclick=()=>{ if(idx<QUESTIONS.length-1){ idx++; render(); } else hint('测试页：已是最后一题'); };
+
+/* ---------- 画布：按设备像素比缩放，跟随题目卡尺寸 ---------- */
+function resizeCanvas(){
+  const r=page.getBoundingClientRect();
+  const dpr=window.devicePixelRatio||1;
+  canvas.width=Math.round(r.width*dpr); canvas.height=Math.round(r.height*dpr);
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.lineCap='round'; ctx.lineJoin='round';
+}
+function redraw(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  const list=strokes[idx]||[];
+  for(const s of list) drawStroke(s);
+}
+function drawStroke(s){
+  ctx.strokeStyle=s.color; ctx.lineWidth=s.size;
+  ctx.beginPath();
+  s.pts.forEach((p,i)=>{ i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y); });
+  if(s.pts.length===1){ ctx.lineTo(s.pts[0].x+0.1,s.pts[0].y+0.1); }
+  ctx.stroke();
+}
+function pos(e){
+  const r=canvas.getBoundingClientRect();
+  return {x:e.clientX-r.left, y:e.clientY-r.top, p:e.pressure||0.5};
+}
+
+/* ---------- 关键：只有触控笔(pen)才画；手指照常点选项/滚动 ---------- */
+canvas.addEventListener('pointerdown',e=>{
+  lastPointerType=e.pointerType;
+  if(!writeMode) return;                    // 手写模式关：完全穿透
+  if(e.pointerType==='touch' || e.pointerType==='mouse'){
+    /* 手指：接管滚动。canvas 是 touch-action:none，浏览器不滚，这里手动滚。 */
+    if(inertiaRaf){ cancelAnimationFrame(inertiaRaf); inertiaRaf=null; }
+    scrollState={ x:e.clientX, y:e.clientY, t:performance.now(), vy:0 };
+    canvas.setPointerCapture(e.pointerId);
+    return;
+  }
+  if(e.pointerType!=='pen'){ hint('用触控笔书写；手指可滑动页面'); return; }
+  e.preventDefault();
+  drawing=true;
+  canvas.setPointerCapture(e.pointerId);
+  const p=pos(e);
+  cur={ color: tool==='eraser' ? '#FFFFFF' : color,
+        size:  tool==='eraser' ? 26 : size, pts:[p] };
+  (strokes[idx]||(strokes[idx]=[])).push(cur);
+  drawStroke(cur);
+});
+canvas.addEventListener('pointermove',e=>{
+  /* 手指拖动 → 手动滚动页面（带速度，松手后有惯性） */
+  if(scrollState && (e.pointerType==='touch'||e.pointerType==='mouse')){
+    const now=performance.now();
+    const dy=scrollState.y-e.clientY;
+    window.scrollBy(0,dy);
+    const dt=Math.max(1,now-scrollState.t);
+    scrollState.vy=dy/dt*16;                 // 归一化到每帧
+    scrollState.x=e.clientX; scrollState.y=e.clientY; scrollState.t=now;
+    return;
+  }
+  if(!drawing || e.pointerType!=='pen') return;
+  e.preventDefault();
+  const p=pos(e);
+  if(tool==='pen'){
+    // 压感：笔越重线越粗（Apple Pencil 0~1）
+    cur.size=Math.max(2, Math.min(9, size*(0.5+p.p)));
+  }
+  cur.pts.push(p); drawStroke(cur);
+});
+function endStroke(e){
+  if(scrollState){
+    const v=scrollState.vy; scrollState=null;
+    let vel=v;
+    const glide=()=>{
+      vel*=0.93;
+      if(Math.abs(vel)<0.4){ inertiaRaf=null; return; }
+      window.scrollBy(0,vel);
+      inertiaRaf=requestAnimationFrame(glide);
+    };
+    if(Math.abs(vel)>0.8) inertiaRaf=requestAnimationFrame(glide);
+    return;
+  }
+  if(drawing){ drawing=false; cur=null; }
+}
+canvas.addEventListener('pointerup',endStroke);
+canvas.addEventListener('pointercancel',endStroke);
+
+/* ---------- 工具栏 ---------- */
+function setMode(on){
+  writeMode=on;
+  document.body.classList.toggle('writing',on);
+  $('#modeBtn').textContent=(on?'✏️ 手写模式：开':'✋ 手写模式：关');
+  $('#modeBtn').classList.toggle('on',on);
+  hint(on?'手写模式：用触控笔在题目上写画':'手写模式关：手指正常答题');
+}
+$('#modeBtn').onclick=()=>setMode(!writeMode);
+$('#penBtn').onclick=()=>{ tool='pen'; $('#penBtn').classList.add('on'); $('#eraserBtn').classList.remove('on'); };
+$('#eraserBtn').onclick=()=>{ tool='eraser'; $('#eraserBtn').classList.add('on'); $('#penBtn').classList.remove('on'); };
+document.querySelectorAll('.sw').forEach(sw=>sw.onclick=()=>{
+  document.querySelectorAll('.sw').forEach(x=>x.classList.remove('on'));
+  sw.classList.add('on'); color=sw.dataset.c; tool='pen';
+  $('#penBtn').classList.add('on'); $('#eraserBtn').classList.remove('on');
+});
+$('#undoBtn').onclick=()=>{ (strokes[idx]||[]).pop(); redraw(); };
+$('#clearBtn').onclick=()=>{ strokes[idx]=[]; redraw(); };
+
+window.addEventListener('resize',()=>{ resizeCanvas(); redraw(); });
+setMode(true); render();
+})();
+</script>
+</body>
+</html>
