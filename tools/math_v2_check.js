@@ -396,6 +396,23 @@ ok('四式题目区不泄露答案（初级视觉全是 ?，高级无视觉）',
   }
   return true;
 })());
+/* v99 · Eric 反馈：fact family with picture 自动播报把答案全念出来了 */
+ok('播报文案不泄露任何子式答案', (()=>{
+  for(let i=0;i<20;i++) for(const q of FF.genFamily(12,{level:1})){
+    if(!q.speak || !q.speak.text) return false;
+    for(const it of q.items){
+      if(new RegExp('equals\\s*'+it.answer+'(?!\\d)','i').test(q.speak.text)) return false;
+      if(new RegExp('=\\s*'+it.answer+'(?!\\d)').test(q.speak.text)) return false;
+    }
+    if(!/equals what\?/.test(q.speak.text)) return false;
+  }
+  return true;
+})());
+ok('Fact Family 标记 noAuto，进题不再自动播报', (()=>{
+  if(!FF.genFamily(12,{level:1}).every(q=>q.speak && q.speak.noAuto===true)) return false;
+  return /if\(s\.noAuto\) return;/.test(app);
+})());
+ok('手动 🔊 按钮仍在（只念题目不念答案）', /q\.speak && q\.type!=='speak'/.test(app) && /\$\('#speakBtn'\)\.onclick=\(\)=>playSpeak\(q\.speak\)/.test(app));
 ok('高级模式无教学图（纯数字速算）', FF.genFamily(10,{level:4}).every(q=>q.items.every(i=>!i.visual)));
 ok('选项含正确答案且互不重复', (()=>{
   for(const q of FF.genFamily(20,{level:1})) for(const it of q.items){

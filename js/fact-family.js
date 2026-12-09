@@ -107,8 +107,13 @@ function makeFamily(n,g,level){
     type:'family', prompt:level==='easy'?'Fact family · with picture':'Fact family · speed',
     sub:'All about '+n+' — '+groupLabel,
     family:{n:n, a:g[0], b:g[1], level:level, groupLabel:groupLabel, total:totalFacts(n)},
-    items:items, answer:String(items[0].answer), explain:explain,
-    speak:{text:'Fact family for '+n+'. '+items.map(x=>x.txt+' equals '+x.answer).join('. '),lang:'en-US'}
+    items:items, answer:String(items[0].answer),     explain:explain,
+    /* v99 · 之前这里把四个子式的答案全拼进去（"1 + 3 equals 4"），
+       进题自动播报 / 点 🔊 都会把答案念出来。改成只念题目，且 noAuto
+       让这个题型不再进题自动播报；手动 🔊 仍可读题，但不泄露答案。 */
+    speak:{text:'Fact family for '+n+'. '+items.map(x=>
+      x.txt.replace(/\+/g,' plus ').replace(/−/g,' minus ').replace(/\s+/g,' ').trim()+' equals what?'
+    ).join('. '),lang:'en-US',noAuto:true}
   };
 }
 

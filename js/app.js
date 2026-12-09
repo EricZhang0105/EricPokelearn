@@ -372,6 +372,9 @@ let _autoSpeakToken=0;
 function autoSpeak(q,force){
   const s=q && q.speak;
   if(!s) return;
+  /* v99 · Fact family with picture：进题自动播报会把答案念出来，
+     出题方标记 noAuto 的题型一律不自动播报（手动点 🔊 不受影响）。 */
+  if(s.noAuto) return;
   const should=force || s.forceAuto ||
     (s.autoplay ? Store.getSetting('zhread') : Store.getSetting('autoread'));
   if(!should) return;
