@@ -41,7 +41,14 @@ function snapOf(s){
   if(!s) return null;
   const c=Object.assign({},s); c._plSavedAt=Date.now(); return c;
 }
-function usableSession(s){ return !!(s && s.user && (s.access_token || s.refresh_token)); }
+/* SDK 的会话是驼峰字段（accessToken / refreshToken / expiresAt / user），
+   parseSession() 把服务端的 access_token 转成驼峰后才存进 store。
+   v98 修复：之前只认下划线字段，导致真实会话全被判为无效、
+   resolveSession() 返回 null，一点「立即同步」就被清成未登录。 */
+function usableSession(s){
+  if(!s || !s.user || typeof s.user!=='object') return false;
+  return !!(s.accessToken || s.refreshToken || s.access_token || s.refresh_token);
+}
 
 /* localStorage 快照（旧 key，兼容 v94 之前已登录的设备） */
 function lsSession(){

@@ -11,8 +11,10 @@ let pass=0,fail=0;
 const ok=(n,c,extra)=>{ if(c){pass++;console.log('  PASS',n);}else{fail++;console.log('  FAIL',n,extra===undefined?'':extra);} };
 const tick=async(n=6)=>{ for(let i=0;i<n;i++) await new Promise(r=>setTimeout(r,0)); };
 const waitFor=async(fn,n=60)=>{ for(let i=0;i<n;i++){ if(fn()) return true; await new Promise(r=>setTimeout(r,0)); } return !!fn(); };
+/* 用真实 SDK 的驼峰字段（parseSession 输出），不能用下划线假字段，
+   否则测不出 v98 那个「真实会话被判无效」的 bug。 */
 const SAVE_SESSION={user:{id:'u1',email:'kid@example.com',name:'Kid'},
-  access_token:'access-1',refresh_token:'refresh-1',expires_at:Date.now()+3600000};
+  accessToken:'access-1',refreshToken:'refresh-1',expiresAt:Date.now()+3600000};
 
 /* ---------- 构造一个隔离的 App 运行环境 ---------- */
 function makeCtx(seed){
@@ -166,6 +168,7 @@ function makeCtx(seed){
   ok('freshestSession 取最新快照', /function freshestSession/.test(cs) && /_plSavedAt/.test(cs));
   ok('SIGNED_OUT 误报不清快照', /SIGNED_OUT' && !userLoggedOut/.test(cs));
   ok('resolveSession 刷新失败回退快照', /usableSession\(cached\) \? cached : null/.test(cs));
+  ok('usableSession 认 SDK 驼峰字段（v98 关键）', /s\.accessToken \|\| s\.refreshToken/.test(cs));
   ok('onVisibility 回前台补同步', /function onVisibility/.test(cs) && /await syncNow\(false\)/.test(cs));
   ok('push 成功清待同步标记', /lastSyncAt=Date\.now\(\); clearPending\(\)/.test(cs));
   ok('sw 预缓存 cloud-sync.js', /'\.\/js\/cloud-sync\.js'/.test(sw));
