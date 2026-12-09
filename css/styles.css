@@ -297,14 +297,13 @@ body.ipad-standalone .topbar-title{ flex:1 1 auto; min-width:0;
   color:#1F5C8A;font-size:24px;font-weight:900;}
 .fill-sub .fs-fixed{background:#FFE9C9;border-color:#E8A94E;color:#7A4A12;}
 .fs-hintline{font-size:13px;font-weight:700;color:#8A6A3A;margin:0 0 6px;}
-/* 0–10 常驻数字条：0–9 一行，10 与清空键一行，一眼看全 */
+/* v100 · 0–10 + 清空键：2 行 × 6 列，加大按钮与间距，避免误触 */
 .fill-picker{display:flex;flex-direction:column;align-items:center;gap:5px;
   margin:4px auto 8px;width:100%;}
-.fs-digit-row{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;
-  width:100%;max-width:400px;}
-.fs-digit-tail{grid-template-columns:repeat(2,46px);justify-content:center;}
-.fill-num{min-width:0;width:100%;min-height:46px;padding:0 2px;border-radius:10px;border:2px solid #F0C674;
-  background:#fff;color:#7A4A12;font-size:20px;font-weight:900;box-shadow:var(--shadow);
+.fs-digit-row{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;
+  width:100%;max-width:420px;}
+.fill-num{min-width:0;width:100%;min-height:52px;padding:0 2px;border-radius:12px;border:2px solid #F0C674;
+  background:#fff;color:#7A4A12;font-size:22px;font-weight:900;box-shadow:var(--shadow);
   touch-action:manipulation;cursor:pointer;}
 .fill-num:active{transform:translateY(2px);}
 .fill-num:disabled{opacity:.5;}
@@ -315,10 +314,9 @@ body.ipad-standalone .topbar-title{ flex:1 1 auto; min-width:0;
   .fs-btn{min-width:46px;min-height:46px;font-size:22px;}
   .fs-ans{min-width:58px;font-size:21px;}
   .fs-fixed{min-width:46px;height:46px;line-height:40px;font-size:21px;}
-  .fs-digit-row{gap:3px;}
-  .fs-digit-tail{grid-template-columns:repeat(2,42px);}
-  .fill-num{min-height:44px;font-size:18px;}
-  .fill-picker{gap:4px;}
+  .fs-digit-row{gap:6px;}
+  .fill-num{min-height:48px;font-size:20px;}
+  .fill-picker{gap:6px;}
 }
 
 /* 一排宝可梦（赛跑/排队/找不同） */
@@ -1137,12 +1135,13 @@ img.img-dead,img.result-dead{filter:grayscale(1) opacity(.6);}
 .bc-cap{font-size:11px;font-weight:800;color:#9A6A2A;margin-top:5px;}
 .bc-hint{font-size:12px;font-weight:700;color:#9A6A2A;text-align:center;margin:8px 0 0;}
 .bc-picker{background:#fff;border:2px solid #BBD7F5;border-radius:14px;padding:10px;margin:10px auto 2px;
-  max-width:340px;box-shadow:0 4px 12px rgba(60,110,170,.15);}
+  max-width:360px;box-shadow:0 4px 12px rgba(60,110,170,.15);}
 .bc-picker[hidden]{display:none;}
 .bc-picker-title{font-size:12px;font-weight:800;color:#5A8FBF;text-align:center;margin-bottom:8px;}
-.bc-picker-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;}
-.bc-picker-grid button{height:44px;border:2px solid #DCEBFF;border-radius:10px;background:#F2F8FF;
-  color:#2A6FA8;font-size:20px;font-weight:900;cursor:pointer;}
+/* v100 · 0–10 两行 × 6 列，间距拉大、点击目标加大，防止误触相邻数字 */
+.bc-picker-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;}
+.bc-picker-grid button{height:48px;border:2px solid #DCEBFF;border-radius:12px;background:#F2F8FF;
+  color:#2A6FA8;font-size:21px;font-weight:900;cursor:pointer;touch-action:manipulation;}
 .bc-picker-grid button:active{background:#DCEBFF;}
 .bc-foot{font-size:13px;color:#B5651D;text-align:center;margin-top:8px;line-height:1.5;}
 .bc-sol .sol-step-line{font-size:15px;color:#3D5C46;line-height:1.6;margin:8px 0;}

@@ -123,12 +123,11 @@ const FS_DIGITS=(function(){
   return a;
 })();
 function fsBar(){
-  /* 0–9 一行铺满，10 和清空键单独一行，保证所有数字一眼看全、不东倒西歪 */
+  /* v100 · 0–10 + 清空键排成 2 行 × 6 列，按钮更大、间距更宽。
+     之前 0–9 挤成一行 10 列，孩子点选时经常误触相邻数字。 */
   let h='<div class="fill-picker" id="fillPicker"><div class="fs-digit-row">';
-  for(let i=0;i<=9;i++) h+='<button type="button" class="fill-num" data-v="'+i+'">'+i+'</button>';
-  h+='</div><div class="fs-digit-row fs-digit-tail">'
-    +'<button type="button" class="fill-num" data-v="10">10</button>'
-    +'<button type="button" class="fill-num fill-clear" data-v="">✕</button></div></div>';
+  for(let i=0;i<=10;i++) h+='<button type="button" class="fill-num" data-v="'+i+'">'+i+'</button>';
+  h+='<button type="button" class="fill-num fill-clear" data-v="">✕</button></div></div>';
   return h;
 }
 function fsBlank(slot,label,cls,style,max){

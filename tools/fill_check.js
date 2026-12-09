@@ -63,6 +63,15 @@ function barVals(html){
 }
 ok('凑十数字条 = 0..10 + 清空键',JSON.stringify(barVals(add.fill.html))===JSON.stringify(DIGITS.concat([''])));
 ok('破十数字条 = 0..10 + 清空键',JSON.stringify(barVals(sub.fill.html))===JSON.stringify(DIGITS.concat([''])));
+/* v100 · Eric 反馈：数字挤一行经常误触，改成 2 行 × 6 列 */
+ok('数字条 12 键放在同一网格（2 行 × 6 列）', (()=>{
+  for(const f of [add.fill,sub.fill]){
+    const rows=f.html.match(/<div class="fs-digit-row">[\s\S]*?<\/div>/g)||[];
+    if(rows.length!==1) return false;
+    if((rows[0].match(/class="fill-num/g)||[]).length!==12) return false;
+  }
+  return true;
+})());
 ok('每个 slot 的候选都是完整 0..10',[add.fill,sub.fill].every(f=>
   Object.keys(f.expect).every(k=>JSON.stringify(f.options[k])===JSON.stringify(DIGITS))));
 ok('hint 文案说明两步思路',/fs-hintline/.test(add.fill.html)&&/fs-hintline/.test(sub.fill.html));
@@ -114,6 +123,9 @@ ok('CSS 有 SVG 连线 / 方框 / 0–10 数字条样式',/\.fs-lines path\{/.te
   &&/\.fs-sign\{/.test(css)&&/\.fs-stage\{/.test(css)&&/\.fill-picker\{/.test(css)
   &&/\.fill-num\{/.test(css));
 ok('方框触摸目标 ≥52px',/\.fs-btn\{[\s\S]{0,260}min-height:52px/.test(css));
+ok('数字条 6 列布局、间距 ≥8px、按钮 ≥52px',/\.fs-digit-row\{display:grid;grid-template-columns:repeat\(6,1fr\);gap:8px/.test(css)
+  &&/\.fill-num\{[\s\S]{0,200}min-height:52px/.test(css));
+ok('bc-picker 同为 2 行 × 6 列且间距 ≥8px',/\.bc-picker-grid\{display:grid;grid-template-columns:repeat\(6,1fr\);gap:8px/.test(css));
 
 console.log('\n=== 5. 真跑 bindFill：答对 / 答错 ===');
 const src=app.match(/function bindFill\(q,item\)\{[\s\S]*?\n\}/);
