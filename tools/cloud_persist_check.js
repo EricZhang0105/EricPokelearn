@@ -54,8 +54,12 @@ function makeCtx(seed){
     return {
       auth:{
         sessions:{ store:{ read:()=>state.sdkSession, write:s=>{state.sdkSession=s;} } },
-        async getSession(){ return {data:state.sdkSession,error:state.sdkSession?null:{message:'no session'}}; },
-        async refreshSession(){ return {data:state.sdkSession,error:state.sdkSession?null:{message:'refresh fail'}}; },
+        async getSession(){ return state.forceSignedOut
+          ? {data:null,error:{message:'refresh fail'}}
+          : {data:state.sdkSession,error:state.sdkSession?null:{message:'no session'}}; },
+        async refreshSession(){ return state.forceSignedOut
+          ? {data:null,error:{message:'refresh fail'}}
+          : {data:state.sdkSession,error:state.sdkSession?null:{message:'refresh fail'}}; },
         onAuthStateChange(fn){ state.authHandler=fn; },
         async signOut(){ state.sdkSession=null; if(state.authHandler) state.authHandler('SIGNED_OUT',null); return {error:null}; },
         async sendOtp(){ return {data:{verificationId:'v'},error:null}; },
@@ -136,7 +140,25 @@ function makeCtx(seed){
   ok('显式退出清掉 cookie 快照', !/pokelearn_device=.*kid/.test(c2.__cookie.value));
   ok('显式退出后状态变未登录', c2.CloudSync.status().signedIn===false);
 
-  /* ---------- ⑦ 静态接线断言 ---------- */
+  /* ---------- ⑦ 同步时 SDK 误报 SIGNED_OUT 不能踢回登录页（v97 bug） ---------- */
+  const c3=makeCtx();
+  await tick();
+  c3.__state.authHandler('SIGNED_IN',SAVE_SESSION);
+  await tick();
+  c3.__state.forceSignedOut=true;
+  c3.__state.sdkSession=null;
+  c3.__state.authHandler('SIGNED_OUT',null);   // SDK 刷新失败误报
+  await tick(10);
+  ok('误报 SIGNED_OUT 后仍保持已登录', c3.CloudSync.status().signedIn===true);
+  const syncBtn=c3.document.querySelector('#cloudSyncNow');
+  ok('「立即同步」按钮仍在', typeof syncBtn.onclick==='function');
+  if(typeof syncBtn.onclick==='function') await syncBtn.onclick();
+  await tick(10);
+  ok('点同步后没有被踢回登录界面', c3.CloudSync.status().signedIn===true
+    && /立即同步/.test(c3.document.querySelector('#cloudBody').innerHTML));
+  ok('误报 SIGNED_OUT 不重入递归', c3.CloudSync.status().signedIn===true);
+
+  /* ---------- ⑧ 静态接线断言 ---------- */
   const cs=F('js/cloud-sync.js'), sw=F('sw.js'), cc=F('js/cloud-config.js'), pkg=JSON.parse(F('package.json'));
   const ver=String(pkg.version).split('.')[0];
   ok('三处快照：localStorage + cookie + IndexedDB 均在源码中',

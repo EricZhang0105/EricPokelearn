@@ -17,6 +17,7 @@ const CFG = (typeof CLOUD_CONFIG!=='undefined') ? CLOUD_CONFIG : null;
 const ON_CLOUD_HOST = location.hostname.endsWith('app.workbuddy.host');
 let cloud=null, session=null, pendingOtp=null, pushTimer=null, suppressPush=false, busy=false;
 let lastSyncAt=0, lastError='';
+let authRestoring=false;      // 防止 SDK 回调与 resolveSession 互相递归
 
 /* ---------------- 登录状态持久化（v95 · iPad 后台划掉免登录） ----------------
    SDK 默认把会话写进 localStorage；iPad 主屏 Web Clip 从后台划掉后，
@@ -137,19 +138,25 @@ function safeStorage(){
   }catch(e){ return null; }
 }
 async function resolveSession(){
-  const cached=await freshestSession();
-  if(usableSession(cached)){ cachedSnap=cached; seedSdkSession(cached); }
-  let r=null;
-  try{ r=await cloud.auth.getSession(); }catch(e){ r=null; }
-  if(!usableSession(r && r.data) && cached){
-    seedSdkSession(cached,true);        // SDK 里是过期/残缺会话时强制覆盖
-    try{ r=await cloud.auth.refreshSession(); }catch(e){ r=null; }
-  }
-  if(usableSession(r && r.data)){ const s=r.data; cachedSnap=s; backupSession(s); return s; }
-  /* 刷新失败（iPad 划掉后短暂离线很常见）不能立刻把孩子踢回登录页。
-     快照里还有 refresh_token 就继续按「已登录」处理，联网后再补同步；
-     只有用户显式退出才会清掉快照，那时这里自然返回 null。 */
-  return usableSession(cached) ? cached : null;
+  /* SDK 在 getSession / refreshSession 失败时会同步回调 SIGNED_OUT；
+     那个回调也会调用 resolveSession，这里必须挡住重入，否则会互相套娃。 */
+  if(authRestoring) return cachedSnap || null;
+  authRestoring=true;
+  try{
+    const cached=await freshestSession();
+    if(usableSession(cached)){ cachedSnap=cached; seedSdkSession(cached); }
+    let r=null;
+    try{ r=await cloud.auth.getSession(); }catch(e){ r=null; }
+    if(!usableSession(r && r.data) && cached){
+      seedSdkSession(cached,true);        // SDK 里是过期/残缺会话时强制覆盖
+      try{ r=await cloud.auth.refreshSession(); }catch(e){ r=null; }
+    }
+    if(usableSession(r && r.data)){ const s=r.data; cachedSnap=s; backupSession(s); return s; }
+    /* 刷新失败（iPad 划掉后短暂离线很常见）不能立刻把孩子踢回登录页。
+       快照里还有 refresh_token 就继续按「已登录」处理，联网后再补同步；
+       只有用户显式退出才会清掉快照，那时这里自然返回 null。 */
+    return usableSession(cached) ? cached : null;
+  }finally{ authRestoring=false; }
 }
 /* v95 · 待同步标记：划掉 App 前没来得及上传的进度，下次打开必补传 */
 function markPending(){ try{ localStorage.setItem(PENDING_KEY,String(Date.now())); }catch(e){} }
@@ -475,9 +482,20 @@ function startCloud(){
   }catch(e){ lastError='云服务初始化失败'; render(); return; }
   if(cloud.auth.onAuthStateChange){
     cloud.auth.onAuthStateChange((ev,s)=>{
-      /* v95 · SDK 划掉后台后常误报 SIGNED_OUT：只清内存会话，绝不动快照。
+      /* v97 · SDK 刷新令牌失败时也会发 SIGNED_OUT，但三处快照里还有可用会话。
+         绝不能立刻 render() 把界面踢回登录页（用户点了「立即同步」就中招）：
+         先用快照异步恢复；只有恢复不出来才显示登录界面。
          只有点「退出登录」（userLoggedOut=true）才真正清快照。 */
-      if(ev==='SIGNED_OUT' && !userLoggedOut){ lastSyncAt=0; session=null; render(); return; }
+      if(ev==='SIGNED_OUT' && !userLoggedOut){
+        lastSyncAt=0;
+        (async()=>{
+          const s=await resolveSession();
+          session=s||null;
+          if(s) backupSession(s);
+          render();
+        })();
+        return;
+      }
       userLoggedOut=false;
       session=s||null;
       if(session) backupSession(session);

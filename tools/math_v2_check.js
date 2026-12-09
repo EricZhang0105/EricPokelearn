@@ -268,8 +268,9 @@ ok('index 加载 fact-family.js 且在 math-v2.js 前', idx.indexOf('js/fact-fam
 ok('index 加载 math-v2.js 且在 data.js 前', idx.indexOf('js/math-v2.js')>0 && idx.indexOf('js/math-v2.js')<idx.indexOf('js/data.js'));
 ok('sw 预缓存 math-v2.js', /'\.\/js\/math-v2\.js'/.test(sw));
 ok('sw 预缓存 fact-family.js（v94）', /'\.\/js\/fact-family\.js'/.test(sw));
-ok('sw 版本 v96', /pokelearn-v96/.test(sw));
-ok('cloud 版本 v96', /v96 · 2026-12-09/.test(cc));
+const V=JSON.parse(F('package.json')).version.split('.')[0];
+ok('sw 版本 v'+V, new RegExp('pokelearn-v'+V).test(sw));
+ok('cloud 版本 v'+V, new RegExp('v'+V+' · ').test(cc));
 ok('引擎有 noPool 短路', /lesson\.noPool/.test(qe));
 ok('app 有 circle 渲染分支', /q\.type==='circle'/.test(app));
 ok('app 有 match 渲染分支', /q\.type==='match'/.test(app));

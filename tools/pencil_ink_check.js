@@ -155,8 +155,9 @@ ok('index.html 加载 pencil-ink.js', html.indexOf('js/pencil-ink.js')>=0);
 ok('模块在 app.js 之前加载', html.indexOf('js/pencil-ink.js')<html.indexOf('js/app.js'));
 ok('app.js 三处 sync 接线', (app.match(/PencilInk\.sync\(/g)||[]).length>=3);
 ok('CSS 含画布与工具栏样式', css.indexOf('.pencil-ink-canvas')>=0 && css.indexOf('.ink-tools')>=0);
-ok('sw.js 缓存版本已升级', /pokelearn-v96/.test(F('sw.js')));
-ok('build 版本已升级', /v96/.test(F('js/cloud-config.js')));
+const V=JSON.parse(F('package.json')).version.split('.')[0];
+ok('sw.js 缓存版本已升级', new RegExp('pokelearn-v'+V).test(F('sw.js')));
+ok('build 版本已升级', new RegExp('v'+V+' · ').test(F('js/cloud-config.js')));
 
 console.log('\n结果：PASS '+pass+' / FAIL '+fail);
 process.exit(fail?1:0);

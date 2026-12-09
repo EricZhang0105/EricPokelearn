@@ -141,10 +141,11 @@ const forgeSample=QF.make('m-cpa-add',20,{spread:0});
 ok('工厂题不再显示 Set 标记', forgeSample.every(q=>!/· Set \d/.test(String(q.sub||''))));
 ok('工厂题保留 forgeSeed 调试标记', forgeSample.every(q=>q.forgeSeed));
 
-console.log('【7】版本对齐 v96');
-ok('sw 缓存版本 v96', /pokelearn-v96/.test(F('sw.js')));
-ok('cloud-config v96', /v96 · 2026-12-09/.test(F('js/cloud-config.js')));
-ok('package 版本 96', /"version": "96\.0\.0"/.test(F('package.json')));
+const V=JSON.parse(F('package.json')).version.split('.')[0];
+console.log('【7】版本对齐 v'+V);
+ok('sw 缓存版本 v'+V, new RegExp('pokelearn-v'+V).test(F('sw.js')));
+ok('cloud-config v'+V, new RegExp('v'+V+' · ').test(F('js/cloud-config.js')));
+ok('package 版本 '+V, new RegExp('"version": "'+V+'\\.0\\.0"').test(F('package.json')));
 
 console.log(fail?`\n✗ ${fail} 项失败`:`\n✓ 全部 ${pass} 项通过`);
 process.exit(fail?1:0);

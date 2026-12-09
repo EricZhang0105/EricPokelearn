@@ -130,9 +130,10 @@ ok('课程 make 转发 opts（凑十/倍数/合并课）',
 
 /* ---- 7. 版本对齐 ---- */
 const sw=F('sw.js'), cc=F('js/cloud-config.js'), pkg=F('package.json');
-ok('sw 版本 v96', /pokelearn-v96/.test(sw));
-ok('cloud 版本 v96', /v96 · 2026-12-09/.test(cc));
-ok('package 版本 96', /"version": "96\.0\.0"/.test(pkg));
+const V=JSON.parse(pkg).version.split('.')[0];
+ok('sw 版本 v'+V, new RegExp('pokelearn-v'+V).test(sw));
+ok('cloud 版本 v'+V, new RegExp('v'+V+' · ').test(cc));
+ok('package 版本 '+V, new RegExp('"version": "'+V+'\\.0\\.0"').test(pkg));
 
 console.log(`\n========== 结果: ${pass} PASS / ${fail} FAIL ==========`);
 process.exit(fail?1:0);
