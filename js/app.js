@@ -1194,9 +1194,24 @@ function renderQuestion(){
       h+=`<button class="speak-btn" id="slowBtn">🐢 Slow &amp; repeat</button>`;
   }
 
+  /* v94 · Fact Family 事实族：四式同屏的复合题，每式子各自选项。 */
+  if(q.type==='family'){
+    h+='<div class="ff-family">';
+    (q.items||[]).forEach((it,i)=>{
+      h+='<div class="ff-card'+(q.family&&q.family.level==='hard'?' ff-hard':'')+'" data-fi="'+i+'">';
+      h+='<div class="ff-card-hd"><span class="ff-kind '+(it.kind==='add'?'ff-add':'ff-sub')+'">'+(it.kind==='add'?'ADD':'SUB')+'</span>'
+        +'<span class="ff-badge">'+it.badge+'</span></div>';
+      h+='<div class="ff-q">'+it.txt+' <span class="ff-op">=</span> ?</div>';
+      if(it.visual) h+='<div class="ff-viz">'+it.visual+'</div>';
+      h+='<div class="ff-opts" data-fi="'+i+'">';
+      it.options.forEach(o=>{ h+='<button class="ff-opt option-btn" type="button" data-v="'+o+'">'+o+'</button>'; });
+      h+='</div><div class="ff-mini" data-fi="'+i+'"></div></div>';
+    });
+    h+='</div><div class="ff-summary" id="ffSummary"></div>';
+  }
   /* v81 · 凑十/破十专项：解题图里的数字挖成方框，点框 → 选数字 → 填进去。
      题型仍是 choice（沿用判分/错题/语音链路），只是把选项区换成填空交互。 */
-  if(q.fill && q.fill.html){
+  else if(q.fill && q.fill.html){
     /* v82 · 0–10 数字条已包含在 fill.html 里，始终可见 */
     h+=q.fill.html+`<button class="check-btn" id="fillCheck" disabled>Check ✓</button>`;
   } else if(q.type==='choice'){
@@ -1286,7 +1301,11 @@ function renderQuestion(){
     autoSpeak(q);
   }
 
-  if(q.type==='choice'){
+  if(q.type==='family'){
+    bindFamily(q,item);
+    bindCountAll('#questionArea .ff-viz');
+  }
+  else if(q.type==='choice'){
     if(q.fill && q.fill.html){
       bindFill(q,item);
     }else{
@@ -1294,9 +1313,6 @@ function renderQuestion(){
       const sm=$('#speakModeBtn');
       if(sm) sm.onclick=()=>showSpeakMode(q,item);
     }
-    /* v85/v86 · Number Bonds 与减数的计数方框：点框 → 数字条 → 填入。纯过程辅助，
-       不参与判分（答案仍由 bindChoice 的选项决定），答完即锁定不许再改。 */
-    if(q.tag==='bonds10' || q.tag==='sub10') bindBondCount();
   }
   else if(q.type==='type') bindType(q,item);
   else if(q.type==='build') bindBuild(q,item);
@@ -1423,7 +1439,104 @@ function bindFill(q,item){
   select(nextBlank());
 }
 
-/* ---------- v85/v86 · 计数方框填数（过程辅助，不判分） ----------
+/* ---------- v94 · Fact Family 四式同屏判分 ----------
+ * 每个子式各自选答案、各自标对错；四个全答对才算这题答对，
+ * 只要有一个错就记入错题本。全答完才在底部揭示四式总览。
+ */
+function bindFamily(q,item){
+  const items=q.items||[];
+  const results=new Array(items.length).fill(null);
+  const wasSettled=!!state.settled[state.idx];
+  let finished=false;
+  items.forEach((it,i)=>{
+    const wrap=$(`#questionArea .ff-opts[data-fi="${i}"]`);
+    if(!wrap) return;
+    Array.from(wrap.querySelectorAll('.ff-opt')).forEach(btn=>{
+      btn.onclick=()=>{
+        if(results[i]!==null || wasSettled || finished) return;
+        results[i]=(btn.dataset.v===it.answer);
+        Array.from(wrap.querySelectorAll('.ff-opt')).forEach(b=>{
+          b.disabled=true;
+          if(b.dataset.v===it.answer) b.classList.add('correct');
+        });
+        btn.classList.add(results[i]?'correct':'wrong');
+        const mini=$(`#questionArea .ff-mini[data-fi="${i}"]`);
+        if(mini) mini.innerHTML=ffMiniSol(it,results[i]);
+      };
+    });
+  });
+  /* 监听四式是否都答完；用一个覆盖在选项上的定时检查（不阻塞翻页） */
+  const doneCheck=()=>{
+    if(finished || wasSettled) return;
+    if(results.every(r=>r!==null)){
+      finished=true;
+      const allOK=results.every(Boolean);
+      const sfx1=(window.sfx||function(){});
+      if(allOK){
+        if(!state.settled[state.idx]){ state.correct++; onCorrect(item); state.settled[state.idx]={answered:true,correct:true}; }
+        sfx1('good');
+      }else{
+        if(!state.settled[state.idx]){ recordWrong(item,'',q); state.settled[state.idx]={answered:true,correct:false}; }
+        sfx1('bad');
+      }
+      showFeedback(allOK,q.explain);
+      const sum=$('#ffSummary');
+      if(sum) sum.innerHTML=ffSummaryHtml(q,results);
+    }else{
+      setTimeout(doneCheck,120);
+    }
+  };
+  setTimeout(doneCheck,120);
+}
+function ffMiniSol(it,ok){
+  let body='';
+  if(it.kind==='add'){
+    const big=Math.max(it.a,it.b), small=Math.min(it.a,it.b);
+    if(small===0) body='Adding 0 changes nothing: <b>'+it.txt+' = '+it.answer+'</b>.';
+    else body='From '+big+', count '+small+' more → <b>'+it.txt+' = '+it.answer+'</b>.';
+  }else{
+    if(it.b===0) body='Subtracting 0 changes nothing: <b>'+it.txt+' = '+it.answer+'</b>.';
+    else if(it.b===it.a) body='Take all away → <b>'+it.txt+' = 0</b>.';
+    else body='From '+it.a+', count back '+it.b+' → <b>'+it.txt+' = '+it.answer+'</b>.';
+  }
+  return '<div class="ff-mini-card'+(ok?'':' ff-mini-wrong')+'">'+body+'</div>';
+}
+function ffSummaryHtml(q,results){
+  const f=q.family||{};
+  let h='<div class="ff-sum-card"><div class="ff-sum-title">This family: '+f.n+'</div><div class="ff-sum-grid">';
+  (q.items||[]).forEach((it,i)=>{
+    h+='<div class="ff-sum-item '+(it.kind==='add'?'ff-add':'ff-sub')+(results[i]?'':' ff-sum-miss')+'">'
+      +it.txt+' = '+it.answer+'</div>';
+  });
+  h+='</div><div class="ff-sum-note">'+f.total+' facts in the '+f.n+' family · addition and subtraction go together</div></div>';
+  return h;
+}
+/* v94 · 教学图计数方框（过程辅助，不判分）：点框 → 0–10 数字条 → 填入。 */
+function bindCountAll(sel){
+  const scope=document.querySelector(sel);
+  if(!scope) return;
+  Array.from(scope.querySelectorAll('.ff-viz')).forEach(viz=>{
+    const boxes=Array.from(viz.querySelectorAll('.bc-count-box'));
+    const picker=viz.querySelector('.bc-picker');
+    const title=viz.querySelector('.bc-picker-title');
+    if(!boxes.length||!picker) return;
+    let active=null;
+    const close=()=>{ picker.hidden=true; if(active) active.classList.remove('active'); active=null; };
+    boxes.forEach(box=>{ box.onclick=()=>{
+      if(active) active.classList.remove('active');
+      active=box; active.classList.add('active');
+      if(title) title.textContent='Number for '+box.querySelector('.bc-cap').textContent;
+      picker.hidden=false;
+    };});
+    Array.from(picker.querySelectorAll('button[data-v]')).forEach(btn=>{ btn.onclick=()=>{
+      if(!active) return;
+      active.querySelector('.bc-q').textContent=btn.dataset.v;
+      active.classList.add('filled'); close();
+    };});
+  });
+}
+
+/* ---------- v85/v86 · 计数方框填数（过程辅助，不判分，旧课兼容保留） ----------
  * 加法 Number Bonds「往后数」与减法「往回数」的每个方框都可点：
  * 点框选中 → 数字条 0–10 选一个填进去。这是帮助孩子把每一步落笔的过程，
  * 最终答案仍由 bindChoice 的选项判定；已作答（state.settled）后锁住方框，

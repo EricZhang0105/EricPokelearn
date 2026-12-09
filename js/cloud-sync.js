@@ -18,31 +18,116 @@ const ON_CLOUD_HOST = location.hostname.endsWith('app.workbuddy.host');
 let cloud=null, session=null, pendingOtp=null, pushTimer=null, suppressPush=false, busy=false;
 let lastSyncAt=0, lastError='';
 
-/* ---------------- 登录状态持久化 ----------------
-   SDK 默认把会话写进 localStorage，但 iPad 主屏幕 Web Clip / 隐私上下文
-   偶尔会清掉它，或刷新令牌失败时 SDK 主动 abandon() 清会话。
-   这里另存一份会话快照：打开时若 SDK 侧为空就补回去，并尝试刷新令牌，
-   这样正常关闭再打开不需要重新收验证码。 */
+/* ---------------- 登录状态持久化（v95 · iPad 后台划掉免登录） ----------------
+   SDK 默认把会话写进 localStorage；iPad 主屏 Web Clip 从后台划掉后，
+   WebKit 有时清掉脚本存储，或刷新令牌失败时 SDK 主动 abandon() 会话、
+   误报 SIGNED_OUT 把快照删掉——孩子下次打开就要重新收验证码。
+   这里把同一份会话快照写进三处，启动时取「最新的一份」补回 SDK：
+     · localStorage（快，冷启动即可读）
+     · document.cookie（max-age 一年，Web Clip 比 localStorage 更不易被清）
+     · IndexedDB（容量大、ITP 清理策略与 localStorage 不同）
+   只有用户点「退出登录」才清空；SDK 偶发的 SIGNED_OUT 不再抹掉快照。 */
 const SESSION_BACKUP_KEY='pokelearn.cloud.session.v1';
-function backupSession(s){
+const DEVICE_COOKIE='pokelearn_device';
+const PENDING_KEY='pokelearn.cloud.pendingSync.v1';
+const IDB_DB='pokelearn_cloud', IDB_STORE='sessions';
+let cachedSnap=null;          // 内存里最新的会话快照
+let resolving=false;          // 防止回到前台重复恢复
+let userLoggedOut=false;      // 仅显式退出才清快照
+
+function stamp(s){ return (s && s._plSavedAt) ? (Number(s._plSavedAt)||0) : 0; }
+function snapOf(s){
+  if(!s) return null;
+  const c=Object.assign({},s); c._plSavedAt=Date.now(); return c;
+}
+function usableSession(s){ return !!(s && s.user && (s.access_token || s.refresh_token)); }
+
+/* localStorage 快照（旧 key，兼容 v94 之前已登录的设备） */
+function lsSession(){
+  try{ const raw=localStorage.getItem(SESSION_BACKUP_KEY); return raw?JSON.parse(raw):null; }
+  catch(e){ return null; }
+}
+/* cookie 快照：完整 JSON（<3.6KB）；超出则只留邮箱标记，供界面识别设备 */
+function writeCookie(s){
   try{
-    if(!s) localStorage.removeItem(SESSION_BACKUP_KEY);
-    else localStorage.setItem(SESSION_BACKUP_KEY, JSON.stringify(s));
+    let val=s?JSON.stringify(s):'';
+    if(val.length>3600 && s && s.user)
+      val=JSON.stringify({user:{email:s.user.email,name:s.user.name,id:s.user.id},_plSavedAt:stamp(s)});
+    document.cookie=DEVICE_COOKIE+'='+encodeURIComponent(val)+'; path=/; max-age=31536000; SameSite=Lax';
   }catch(e){}
 }
-function cachedSession(){
+function cookieSession(){
   try{
-    const raw=localStorage.getItem(SESSION_BACKUP_KEY);
+    const parts=String(document.cookie||'').split(';').map(x=>x.trim());
+    const hit=parts.find(x=>x.indexOf(DEVICE_COOKIE+'=')===0);
+    if(!hit) return null;
+    const raw=decodeURIComponent(hit.slice(DEVICE_COOKIE.length+1));
     return raw?JSON.parse(raw):null;
   }catch(e){ return null; }
 }
-function seedSdkSession(s){
+/* IndexedDB 快照：异步读写，失败不影响其它两处 */
+function idbOpen(){
+  return new Promise((resolve,reject)=>{
+    try{
+      const req=indexedDB.open(IDB_DB,1);
+      req.onupgradeneeded=()=>{ const db=req.result;
+        if(!db.objectStoreNames.contains(IDB_STORE)) db.createObjectStore(IDB_STORE); };
+      req.onsuccess=()=>resolve(req.result);
+      req.onerror=()=>reject(req.error);
+    }catch(e){ reject(e); }
+  });
+}
+async function idbWrite(s){
+  try{
+    const db=await idbOpen();
+    await new Promise((res,rej)=>{
+      const tx=db.transaction(IDB_STORE,'readwrite');
+      if(s) tx.objectStore(IDB_STORE).put(s,'current');
+      else tx.objectStore(IDB_STORE).delete('current');
+      tx.oncomplete=res; tx.onerror=()=>rej(tx.error);
+    });
+    db.close();
+  }catch(e){}
+}
+async function idbRead(){
+  try{
+    const db=await idbOpen();
+    const s=await new Promise((res,rej)=>{
+      const rq=db.transaction(IDB_STORE,'readonly').objectStore(IDB_STORE).get('current');
+      rq.onsuccess=()=>res(rq.result||null); rq.onerror=()=>rej(rq.error);
+    });
+    db.close(); return s;
+  }catch(e){ return null; }
+}
+function backupSession(s){
+  const snap=snapOf(s);
+  cachedSnap=snap;
+  try{
+    if(!snap) localStorage.removeItem(SESSION_BACKUP_KEY);
+    else localStorage.setItem(SESSION_BACKUP_KEY,JSON.stringify(snap));
+  }catch(e){}
+  writeCookie(snap);
+  idbWrite(snap);                       // 异步，失败静默
+}
+async function freshestSession(){
+  const list=[lsSession(),cookieSession(),cachedSnap,await idbRead()];
+  let best=null,bestAt=-1;
+  for(const s of list){
+    if(!s) continue;
+    const at=stamp(s);
+    if(at>bestAt){ best=s; bestAt=at; }
+  }
+  return best;
+}
+function cachedSession(){ return cachedSnap || lsSession(); }  // 同步版，供 boot 乐观恢复
+function seedSdkSession(s,force){
   try{
     const store=cloud && cloud.auth && cloud.auth.sessions && cloud.auth.sessions.store;
-    if(!store || !s || typeof store.write!=='function') return;
+    if(!store || !s || typeof store.write!=='function') return false;
     const cur=(typeof store.read==='function')?store.read():null;
-    if(!cur) store.write(s);
-  }catch(e){}
+    if(force || !cur){ store.write(s); return true; }
+    return false;
+  }catch(e){ return false; }
 }
 function safeStorage(){
   try{
@@ -52,12 +137,23 @@ function safeStorage(){
   }catch(e){ return null; }
 }
 async function resolveSession(){
-  const cached=cachedSession();
-  seedSdkSession(cached);                       // SDK 会话被清掉时补回
-  let r=await cloud.auth.getSession();          // 内部会自动 ensure/refresh
-  if((r.error || !r.data) && cached) r=await cloud.auth.refreshSession();
-  return (r && !r.error) ? r.data : null;
+  const cached=await freshestSession();
+  if(usableSession(cached)){ cachedSnap=cached; seedSdkSession(cached); }
+  let r=null;
+  try{ r=await cloud.auth.getSession(); }catch(e){ r=null; }
+  if(!usableSession(r && r.data) && cached){
+    seedSdkSession(cached,true);        // SDK 里是过期/残缺会话时强制覆盖
+    try{ r=await cloud.auth.refreshSession(); }catch(e){ r=null; }
+  }
+  if(usableSession(r && r.data)){ const s=r.data; cachedSnap=s; backupSession(s); return s; }
+  /* 刷新失败（iPad 划掉后短暂离线很常见）不能立刻把孩子踢回登录页。
+     快照里还有 refresh_token 就继续按「已登录」处理，联网后再补同步；
+     只有用户显式退出才会清掉快照，那时这里自然返回 null。 */
+  return usableSession(cached) ? cached : null;
 }
+/* v95 · 待同步标记：划掉 App 前没来得及上传的进度，下次打开必补传 */
+function markPending(){ try{ localStorage.setItem(PENDING_KEY,String(Date.now())); }catch(e){} }
+function clearPending(){ try{ localStorage.removeItem(PENDING_KEY); }catch(e){} }
 
 function $(s){ return document.querySelector(s); }
 function toast(m){ if(typeof window.toastMsg==='function') window.toastMsg(m); }
@@ -139,7 +235,11 @@ function render(){
         两边都不会倒退。登录状态会保留在本机，下次打开无需重新登录。</div>`);
     const s=$('#cloudSyncNow'); if(s) s.onclick=()=>syncNow(true);
     const o=$('#cloudLogout'); if(o) o.onclick=async()=>{
-      await cloud.auth.signOut(); session=null; lastSyncAt=0; backupSession(null); render(); toast('已退出登录');
+      userLoggedOut=true;                    // 显式退出：这次才真正清三处快照
+      try{ await cloud.auth.signOut(); }catch(e){}
+      session=null; cachedSnap=null; lastSyncAt=0; backupSession(null);
+      writeCookie(null); idbWrite(null); clearPending();
+      render(); toast('已退出登录');
     };
     return;
   }
@@ -304,7 +404,7 @@ async function push(){
       .select('id');
   }
   if(r.error) throw new Error(r.error.message||'上传失败');
-  lastSyncAt=Date.now();
+  lastSyncAt=Date.now(); clearPending();
 }
 async function syncNow(manual){
   if(!ON_CLOUD_HOST || !cloud || busy) return;
@@ -331,8 +431,36 @@ async function afterLogin(showModal){
 }
 function schedulePush(){
   if(suppressPush || !ON_CLOUD_HOST || !cloud || !session) return;
+  markPending();
   clearTimeout(pushTimer);
-  pushTimer=setTimeout(()=>{ push().catch(e=>{ lastError=friendly(e.message||'自动同步失败'); }); },5000);
+  pushTimer=setTimeout(()=>{ pushTimer=null; flushPush(); },5000);
+}
+/* 立刻上传：清掉节流定时器，把挂起的进度马上写云端（不等 5 秒）。
+   页面被划到后台 / 关闭前调用，尽量让最后一次作答同步上去。 */
+function flushPush(){
+  clearTimeout(pushTimer); pushTimer=null;
+  if(suppressPush || !ON_CLOUD_HOST || !cloud || !session) return;
+  push().then(()=>{ clearPending(); })
+        .catch(e=>{ lastError=friendly(e.message||'自动同步失败'); });
+}
+/* 回到前台：先恢复登录（会话可能已失活），再把本地最新进度与云端合并；
+   切到后台：抢在页面冻结前把挂起的一次上传做完。 */
+function onVisibility(){
+  if(document.visibilityState==='hidden'){ flushPush(); return; }
+  if(document.visibilityState!=='visible' || !ON_CLOUD_HOST || !cloud || resolving) return;
+  resolving=true;
+  (async()=>{
+    try{
+      const s=await resolveSession();
+      if(s){
+        const changed=(!session) || !session.user || s.user.id!==session.user.id;
+        session=s; backupSession(s);
+        if(changed) render();
+        await syncNow(false);          // 先拉云端合并，再把合并结果推回
+      }
+    }catch(e){ /* 后台恢复失败不影响本机存档，下次再试 */ }
+    finally{ resolving=false; }
+  })();
 }
 
 /* ---------------- 启动 ---------------- */
@@ -347,13 +475,22 @@ function startCloud(){
   }catch(e){ lastError='云服务初始化失败'; render(); return; }
   if(cloud.auth.onAuthStateChange){
     cloud.auth.onAuthStateChange((ev,s)=>{
+      /* v95 · SDK 划掉后台后常误报 SIGNED_OUT：只清内存会话，绝不动快照。
+         只有点「退出登录」（userLoggedOut=true）才真正清快照。 */
+      if(ev==='SIGNED_OUT' && !userLoggedOut){ lastSyncAt=0; session=null; render(); return; }
+      userLoggedOut=false;
       session=s||null;
-      if(ev==='SIGNED_OUT'){ lastSyncAt=0; backupSession(null); }
-      else if(session) backupSession(session);
+      if(session) backupSession(session);
       render();
     });
   }
   window.__onCloudSave=schedulePush;     // storage.save() 会调用它（节流 5 秒）
+  /* v95 · 回到前台 / 划掉后台时：立即补同步 + 恢复登录，不等节流定时器。
+     iPad Web Clip 从后台划掉时 visibilitychange/pagehide 会先触发，
+     趁页面还活着把最新进度抢先上传。 */
+  document.addEventListener('visibilitychange',onVisibility);
+  window.addEventListener('pagehide',flushPush);
+  window.addEventListener('beforeunload',flushPush);
   restoreAuth().catch(e=>{ fail('登录状态恢复失败：'+(e.message||'网络异常')); });
 }
 function boot(){

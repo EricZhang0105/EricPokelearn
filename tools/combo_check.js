@@ -68,22 +68,25 @@ ok('标题全英文', !!les.title && !hasCJK(les.title), les.title);
 ok('简介全英文', !!les.desc && !hasCJK(les.desc));
 ok('有 make()', typeof les.make === 'function');
 ok('排在数学课程列表最后', MATH[MATH.length - 1].id === 'm-combo');
-ok('课程总数 = 20 + v91 新增分组数数/行列两门', MATH.length === 22, 'got ' + MATH.length);
+ok('课程总数 = 13（v94 旧 9 门独立课并入阶段课，基础3+V2 10）', MATH.length === 13, 'got ' + MATH.length);
 
 console.log('\n=== 2. 覆盖数学模块全部题型 ===');
 const famIds = families.map(f => f.id);
-ok('题型数 = 20（v91 新增 count-groups / row-column）', families.length === 20, 'got ' + families.length + ': ' + famIds.join(','));
+ok('题型数 = 17（v94 删 bonds10/sub10/mixed 三族；family 复合题不进综合）', families.length === 17, 'got ' + families.length + ': ' + famIds.join(','));
 ok('题型 id 唯一', new Set(famIds).size === famIds.length);
 ok('每个题型都有出题函数', families.every(f => typeof f.make === 'function'));
-const LEGACY = ['count','bonds10','sub10','word','mixed'];
+const LEGACY = ['count','word'];
 const V2 = ['cpa-add','cpa-sub','doubles','word-plus','logic','space','focus','match'];
-ok('经典 5 类齐全', LEGACY.every(id => famIds.includes(id)), LEGACY.filter(id => !famIds.includes(id)).join(','));
+ok('经典题型齐全', LEGACY.every(id => famIds.includes(id)), LEGACY.filter(id => !famIds.includes(id)).join(','));
+ok('v94 综合训练不含 family 复合题（判分链路不同）', !famIds.some(id=>id.indexOf('family')>=0));
 ok('v85 已移除 add10 题型', !famIds.includes('add10') && !makerIds.includes('m-add10'));
 ok('v86 已移除 bonds20/add20/sub20', !['bonds20','add20','sub20'].some(id=>famIds.includes(id))
   && !['m-bonds20','m-add20','m-sub20'].some(id=>makerIds.includes(id)));
 ok('CPA/新题 8 类齐全', V2.every(id => famIds.includes(id)), V2.filter(id => !famIds.includes(id)).join(','));
 ok('每个出课题都 Register 了（无遗漏）', makerIds.every(id => {
   const short = id.replace(/^m-/, '');
+  if(id==='m-family-easy'||id==='m-family-hard') return true; // 专项复合题，不进综合
+  if(id==='m-think') return true; // 合并课：其子题型已逐类在 comboFamilies() 覆盖
   return famIds.includes(short) || (id === 'm-cpa-add' && famIds.includes('cpa-add'));
 }), '未覆盖: ' + makerIds.filter(id => !famIds.includes(id.replace(/^m-/, ''))).join(','));
 
@@ -124,7 +127,7 @@ for (let round = 0; round < 60; round++) {
     }
   });
 }
-ok('20 类题型全部真实出现', seenSrc.size === 20, 'seen=' + seenSrc.size + ' missing=' + famIds.filter(x => !seenSrc.has(x)).join(','));
+ok('17 类题型全部真实出现', seenSrc.size === 17, 'seen=' + seenSrc.size + ' missing=' + famIds.filter(x => !seenSrc.has(x)).join(','));
 ok('每套至少覆盖 9 种题型', minTypesPerSet >= 9, 'min=' + minTypesPerSet);
 ok('题目结构全部合法', badStruct.length === 0, badStruct.slice(0, 5).join(' | '));
 ok('题干无中文', cjk === 0, 'cjk=' + cjk);

@@ -21,7 +21,7 @@ const ctx={console,Math,JSON,Date,Set,Map,Array,Object,String,Number,Boolean,set
   localStorage,document:{querySelectorAll:()=>[],querySelector:()=>null,getElementById:()=>null},
   navigator:{userAgent:'node'},URL:{createObjectURL:()=> 'blob:test'},window:{}};
 ctx.globalThis=ctx;ctx.window=ctx;vm.createContext(ctx);
-const FILES=['js/pokemon.js','js/zh-phonics.js','js/phonics-sounds.js','js/math-v2.js','js/data.js',
+const FILES=['js/pokemon.js','js/zh-phonics.js','js/phonics-sounds.js','js/fact-family.js','js/math-v2.js','js/data.js',
   'js/english-v2.js','js/question-bank.js','js/read-passages.js','js/storage.js',
   'js/question-forge.js','js/question-engine.js','js/parent-blend.js'];
 FILES.forEach(f=>{ try{ vm.runInContext(F(f),ctx,{filename:f}); }catch(e){ console.log('LOAD ERR',f,e.message); process.exit(1); } });
@@ -50,7 +50,7 @@ ok('行列课程卡存在', !!rcLes);
 ok('两门课都是 noPool', !!(cgLes&&cgLes.noPool) && !!(rcLes&&rcLes.noPool));
 ok('两门课都有 make()', typeof cgLes.make==='function' && typeof rcLes.make==='function');
 ok('标题/简介均全英文', [cgLes,rcLes].every(l=>!hasCJK(l.title)&&!hasCJK(l.desc)));
-ok('MATH_V2 共 16 门课', MATH_V2.length===16, 'got '+MATH_V2.length);
+ok('MATH_V2 共 10 门课（v94 旧 9 门独立课并入 focus/think/word）', MATH_V2.length===10, 'got '+MATH_V2.length);
 ok('两门新课排在综合训练之前',
   MATH.indexOf(cgLes)<MATH.indexOf(combo) && MATH.indexOf(rcLes)<MATH.indexOf(combo));
 
@@ -74,7 +74,7 @@ ok('跳数标签出现在图上', cg.filter(q=>/cd|cg-num/.test(q.visual||'')).l
 ok('答案均为正整数', cg.every(q=>Number(q.answer)>0), cg.map(q=>q.answer).slice(0,8).join(','));
 
 console.log('【3】行与列：一排几个 / 一列几个 / 连加总数');
-const rc=genRC(60);
+const rc=genRC(60), rcBig=genRC(400);
 ok('生成 60 道', rc.length===60, 'got '+rc.length);
 ok('全部是 choice', rc.every(q=>q.type==='choice'));
 ok('60 道内容互不重复', new Set(rc.map(sig)).size===60, 'uniq='+new Set(rc.map(sig)).size);
@@ -93,17 +93,17 @@ ok('网格行列数与数据一致', rc.every(q=>{
   return rs[0]>=2 && rs.every((r,i)=>r>=1&&cs[i]>=2) && rows===rs.reduce((a,b)=>a+b,0)
     && cells===rs.reduce((a,r,i)=>a+r*cs[i],0);
 }));
-ok('有「一排几个」题', rc.some(q=>/in one row/.test(q.prompt)));
-ok('有「一列几个」题', rc.some(q=>/in one column/.test(q.prompt)));
-ok('高亮排/列确实画出来了', rc.some(q=>/rc-row rc-hl/.test(q.visual)) && rc.some(q=>/rc-cell rc-hl/.test(q.visual)));
-ok('连加求总数题解释含加号', rc.some(q=>/\+\s*\d+/.test(q.explain)&&/How many in all/.test(q.prompt)));
-ok('有选连加式的 Challenge 题', rc.some(q=>/Which addition finds the total/.test(q.prompt)));
-ok('有「几行 × 每行几个」配对题', rc.some(q=>/How many rows, and how many in each row/.test(q.prompt)));
-ok('有数行数 / 数列数题', rc.some(q=>/How many rows of/.test(q.prompt)) && rc.some(q=>/How many columns of/.test(q.prompt)));
-ok('有逆向求每行 / 求行数题', rc.some(q=>/shared equally in \d+ rows/.test(q.prompt)) && rc.some(q=>/in equal rows of \d+/.test(q.prompt)));
-ok('有加一行 / 减一列题', rc.some(q=>/One more row of/.test(q.prompt)&&/rc-more/.test(q.visual)) && rc.some(q=>/One column of/.test(q.prompt)&&/taken away/.test(q.prompt)));
-ok('有行列比较题', rc.some(q=>/Which has more: one row or one column/.test(q.prompt)));
-ok('有双阵列求和题', rc.some(q=>/and \d+ rows of \d+/.test(q.prompt)&&/rc-plus/.test(q.visual)));
+ok('有「一排几个」题', rcBig.some(q=>/in one row/.test(q.prompt)));
+ok('有「一列几个」题', rcBig.some(q=>/in one column/.test(q.prompt)));
+ok('高亮排/列确实画出来了', rcBig.some(q=>/rc-row rc-hl/.test(q.visual)) && rcBig.some(q=>/rc-cell rc-hl/.test(q.visual)));
+ok('连加求总数题解释含加号', rcBig.some(q=>/\+\s*\d+/.test(q.explain)&&/How many in all/.test(q.prompt)));
+ok('有选连加式的 Challenge 题', rcBig.some(q=>/Which addition finds the total/.test(q.prompt)));
+ok('有「几行 × 每行几个」配对题', rcBig.some(q=>/How many rows, and how many in each row/.test(q.prompt)));
+ok('有数行数 / 数列数题', rcBig.some(q=>/How many rows of/.test(q.prompt)) && rcBig.some(q=>/How many columns of/.test(q.prompt)));
+ok('有逆向求每行 / 求行数题', rcBig.some(q=>/shared equally in \d+ rows/.test(q.prompt)) && rcBig.some(q=>/in equal rows of \d+/.test(q.prompt)));
+ok('有加一行 / 减一列题', rcBig.some(q=>/One more row of/.test(q.prompt)&&/rc-more/.test(q.visual)) && rcBig.some(q=>/One column of/.test(q.prompt)&&/taken away/.test(q.prompt)));
+ok('有行列比较题', rcBig.some(q=>/Which has more: one row or one column/.test(q.prompt)));
+ok('有双阵列求和题', rcBig.some(q=>/and \d+ rows of \d+/.test(q.prompt)&&/rc-plus/.test(q.visual)));
 ok('问法种类不少于 12 种', new Set(rc.map(q=>q.prompt.replace(/\d+/g,'#').replace(/[a-z]+/g,'').slice(0,24))).size>=8);
 ok('答案格式合法（数字/数字对/连加式/比较结果）', rc.every(q=>/^\d+$/.test(q.answer)||/^\d+, \d+$/.test(q.answer)||/\+/.test(q.answer)||['one row','one column','they are the same'].includes(q.answer)));
 
@@ -118,7 +118,7 @@ ok('空间课 60 题互不重复', new Set(sp.map(sig)).size===sp.length, 'uniq=
 
 console.log('【5】综合训练覆盖新题型');
 const fams=vm.runInContext('comboFamilies()',ctx);
-ok('综合训练有 20 类题型', fams.length===20, 'got '+fams.length);
+ok('综合训练有 17 类题型（v94 删 bonds10/sub10/mixed）', fams.length===17, 'got '+fams.length);
 ok('含 count-groups 与 row-column', ['count-groups','row-column'].every(id=>fams.some(f=>f.id===id)));
 const comboQs=vm.runInContext('genCombo(60)',ctx);
 ok('综合训练摇出两类新题', comboQs.some(q=>q.src==='count-groups') && comboQs.some(q=>q.src==='row-column'));

@@ -11,7 +11,8 @@ function F(rel){ return fs.readFileSync(path.join(ROOT,rel),'utf8'); }
 const ctx={ console, Math, JSON, Date, Set, Map, Array, Object, String, Number,
   document:{ querySelectorAll:()=>[] }, window:{}, module:undefined };
 vm.createContext(ctx);
-for(const f of ['js/pokemon.js','js/zh-phonics.js','js/phonics-sounds.js','js/math-v2.js','js/data.js']){
+for(const f of ['js/pokemon.js','js/zh-phonics.js','js/phonics-sounds.js','js/fact-family.js','js/math-v2.js','js/data.js']){
+  /* v94 · fact-family.js 必须在 math-v2.js 之前：comboFamilies 引用 FactFamily */
   try{ vm.runInContext(F(f),ctx,{filename:f}); }catch(e){ console.log('LOAD ERR',f,e.message); process.exit(1); }
 }
 const MATH_V2=vm.runInContext('MATH_V2',ctx);
@@ -37,8 +38,8 @@ const CJK=/[\u3400-\u9fff]/;
 const hasCJK=s=>CJK.test(String(s||''));
 
 console.log('\n=== 1. 课程注册 ===');
-ok('MATH_V2 有 16 门课（8旧+5新+money/time+分组/行列+综合训练）', MATH_V2.length===16, 'got '+MATH_V2.length);
-ok('MATH 已合并（>19 课）', MATH.length>=19, 'got '+MATH.length);
+ok('MATH_V2 有 10 门课（v94 旧 9 门独立课并入 focus/think/word）', MATH_V2.length===10, 'got '+MATH_V2.length);
+ok('MATH 共 13 课（基础3 + V2 10）', MATH.length===13, 'got '+MATH.length);
 const ids=MATH_V2.map(l=>l.id);
 ok('课程 id 全部唯一', new Set(ids).size===ids.length);
 ok('新 id 不与旧课冲突', MATH_V2.every(l=>MATH.filter(x=>x.id===l.id).length===1));
@@ -263,10 +264,12 @@ for(const k of Object.keys(gen)){
 
 console.log('\n=== 4. 接线静态断言 ===');
 const app=F('js/app.js'), idx=F('index.html'), sw=F('sw.js'), qe=F('js/question-engine.js'), cc=F('js/cloud-config.js');
+ok('index 加载 fact-family.js 且在 math-v2.js 前', idx.indexOf('js/fact-family.js')>0 && idx.indexOf('js/fact-family.js')<idx.indexOf('js/math-v2.js'));
 ok('index 加载 math-v2.js 且在 data.js 前', idx.indexOf('js/math-v2.js')>0 && idx.indexOf('js/math-v2.js')<idx.indexOf('js/data.js'));
 ok('sw 预缓存 math-v2.js', /'\.\/js\/math-v2\.js'/.test(sw));
-ok('sw 版本 v93', /pokelearn-v93/.test(sw));
-ok('cloud 版本 v93', /v93 · 2026-12-07/.test(cc));
+ok('sw 预缓存 fact-family.js（v94）', /'\.\/js\/fact-family\.js'/.test(sw));
+ok('sw 版本 v95', /pokelearn-v95/.test(sw));
+ok('cloud 版本 v95', /v95 · 2026-12-09/.test(cc));
 ok('引擎有 noPool 短路', /lesson\.noPool/.test(qe));
 ok('app 有 circle 渲染分支', /q\.type==='circle'/.test(app));
 ok('app 有 match 渲染分支', /q\.type==='match'/.test(app));
@@ -323,127 +326,113 @@ ok('CSS 有解题图样式', /\.sol-card\{/.test(F('css/styles.css')));
 ok('CSS 有翻页按钮样式', /\.q-nav\{/.test(F('css/styles.css')));
 console.log('\n=== 6. v79 钱/时间接线 ===');
 const v2src=F('js/math-v2.js'), cssv=F('css/styles.css');
-ok('课程注册 m-money', /id:'m-money'/.test(v2src));
-ok('课程注册 m-time', /id:'m-time'/.test(v2src));
-ok('综合题组含 money/time', /id:'money',\s*make:genMoney/.test(v2src) && /id:'time',\s*make:genTime/.test(v2src));
+ok('课程注册 m-think（money/time 等已并入，不再独立成课）', /id:'m-think'/.test(v2src));
+ok('旧独立课 m-money/m-time/m-logic/m-pattern/... 已从课程表移除', !/id:'m-(money|time|logic|pattern|ordinal|space|compare|match|word-plus)'/.test(v2src));
+ok('综合题组仍含 money/time 生成器', /id:'money',\s*make:genMoney/.test(v2src) && /id:'time',\s*make:genTime/.test(v2src));
 ok('m-combo 描述含 money·time', /money · time/.test(v2src));
 ok('CSS 有钱/时间 chip 样式', /\.money-chip[^{}]*\{/.test(cssv) && /\.time-chip[^{}]*\{/.test(cssv));
 const noComments=(F('js/app.js')+F('index.html')).replace(/\/\*[\s\S]*?\*\//g,'').replace(/\/\/[^\n]*/g,'');
 ok('无 controllerchange reload（剥离注释后）', !/controllerchange[\s\S]{0,120}location\.reload/.test(noComments));
 
-console.log('\n=== 7. v85 Number Bonds 重做（去宝可梦 / 点框填数 / 不泄露答案） ===');
-const bondLesson=MATH.find(l=>l.id==='m-bonds10');
-ok('m-bonds10 存在且有 make()', !!bondLesson && typeof bondLesson.make==='function');
-ok('m-bonds10 用新教学 desc（big number first）', /big number first/i.test(bondLesson?bondLesson.desc:''));
-ok('v83 两门临时课已删除', !MATH.some(l=>l.id==='m-bonds'||l.id==='m-counton'));
-ok('v85 已删除 m-add10（与 bonds10 重复）', !MATH.some(l=>l.id==='m-add10'));
-ok('data.js 有 bondChainVisual / bondSolution', /function bondChainVisual/.test(F('js/data.js')) && /function bondSolution/.test(F('js/data.js')));
-ok('CSS 有 v85 bc-* 样式', /\.bc-start-box[^{}]*\{/.test(cssv) && /\.bc-dash-wrap[^{}]*\{/.test(cssv)
-  && /\.bc-count-box[^{}]*\{/.test(cssv) && /\.bc-picker-grid[^{}]*\{/.test(cssv));
-ok('教学图不再出现宝可梦图形', (()=>{
-  for(const q of bondLesson.make(10)) if(/<img|\.webp|bc-img|bc-pets/.test(q.visual||'')) return false;
+console.log('\n=== 7. v94 Fact Family 事实族题库（四式同屏 / 初级图解 / 高级速算） ===');
+const FF=vm.runInContext('window.FactFamily',ctx);
+ok('v94 已删 m-bonds10 / m-sub10 / m-mixed', !['m-bonds10','m-sub10','m-mixed'].some(id=>MATH.some(l=>l.id===id)));
+ok('v94 已删 m-bonds20 / m-add20 / m-sub20', !['m-bonds20','m-add20','m-sub20'].some(id=>MATH.some(l=>l.id===id)));
+const famEasy=MATH.find(l=>l.id==='m-family-easy'), famHard=MATH.find(l=>l.id==='m-family-hard');
+ok('Fact Family 两门课存在且有 make()', !!famEasy&&!!famHard&&typeof famEasy.make==='function'&&typeof famHard.make==='function');
+ok('FactFamily 模块已加载且有 genFamily/makeFamily', !!FF&&typeof FF.genFamily==='function'&&typeof FF.makeFamily==='function');
+ok('课程按易到难排序（专注力→数数→family→凑十→倍数→think→行列→成组→应用→综合）', (()=>{
+  const order=['m-focus','m-count','m-family-easy','m-cpa-add','m-doubles','m-think','m-row-column','m-count-groups','m-word','m-combo'];
+  let prev=-1;
+  for(const id of order){ const i=MATH.findIndex(l=>l.id===id); if(i<=prev) return false; prev=i; }
   return true;
 })());
-ok('app 有 bindBondCount 接线且覆盖 bonds10 与 sub10', /function bindBondCount/.test(app)
-  && /q\.tag==='bonds10'\s*\|\|\s*q\.tag==='sub10'\) bindBondCount\(\)/.test(app));
-ok('m-bonds10 题目区绝不泄露答案（摇400题）', (()=>{
-  for(let i=0;i<40;i++) for(const q of bondLesson.make(10)){
-    const ans=Number(q.answer);
-    const area=(q.prompt||'')+' '+(q.sub||'')+' '+(q.visual||'');
-    if(new RegExp('=\\s*'+ans+'(?!\\d)').test(area)) return false;
+ok('数数课 desc 提到 rows of 5', /rows of 5/i.test((MATH.find(l=>l.id==='m-count')||{}).desc||''));
+ok('petGroup 支持 rows 分行', /opts\.rows/.test(F('js/data.js')) && /pet-row-line/.test(F('js/data.js')));
+ok('数数每行5个、>10每行10个（摇图断言）', (()=>{
+  const mk=vm.runInContext('petGroup',ctx), pets=vm.runInContext('MATH_PETS',ctx);
+  const a=mk(8,pets[0],{rows:true}), b=mk(14,pets[0],{rows:true});
+  const lines=s=>(s.match(/pet-row-line/g)||[]).length;
+  const per=s=>Math.max.apply(null,s.split('pet-row-line').slice(1).map(x=>(x.match(/pet-cell/g)||[]).length));
+  return lines(a)===2&&per(a)===5&&lines(b)===2&&per(b)===10;
+})());
+ok('成组计数新增 2s 最后一组只1个陷阱', /mode===5/.test(F('js/math-v2.js')) && /shortLast/.test(F('js/math-v2.js')) && /cg-short/.test(cssv));
+ok('陷阱题答案={(groups-1)*2+1} 且有 short 标记（摇200题）', (()=>{
+  const g=vm.runInContext('genCountGroups',ctx);
+  let found=0;
+  for(let i=0;i<20;i++) for(const q of g(30,{spread:6})){
+    if(q.visual.indexOf('data-short="1"')<0) continue;
+    found++;
+    if(!/Count by 2s/.test(q.prompt)) return false;
+    if((q.visual.match(/cg-short/g)||[]).length!==1) return false;
+    if(!q.explain.includes('last one has only 1')) return false;
+  }
+  return found>0;
+})());
+ok('app 有 family 渲染与 bindFamily 判分', /q\.type==='family'/.test(app) && /function bindFamily/.test(app) && /ff-summary/.test(app));
+ok('forge 有 family 课兜底映射', /m-family-easy|m-family-hard/.test(F('js/question-forge.js')));
+ok('CSS 有 ff-* 四式同屏样式', /\.ff-family[^{}]*\{/.test(cssv) && /\.ff-card[^{}]*\{/.test(cssv) && /\.ff-opts[^{}]*\{/.test(cssv));
+ok('Fact Family 家庭1-9、组数正确', [1,2,3,4,5,6,7,8,9].every(n=>FF.allGroups(n).length===Math.floor(n/2)+1) && FF.totalFacts(9)===20 && FF.totalFacts(1)===4);
+ok('家族0组四题 0+N/N+0/N−0/N−N', (()=>{
+  const q=FF.makeFamily(9,[0,9],'easy');
+  return q.items.length===4 && q.items.map(i=>i.txt).join('|')==='0 + 9|9 + 0|9 − 0|9 − 9'
+    && q.items[3].answer==='0';
+})());
+ok('相等组只有2道不同题', FF.makeFamily(6,[3,3],'easy').items.length===2);
+ok('常规组四式 小+大/大+小/减大/减小 答案正确', (()=>{
+  const q=FF.makeFamily(9,[3,6],'easy');
+  return q.items.length===4&&q.items.map(i=>i.answer).join(',')==='9,9,3,6';
+})());
+ok('四式题目区不泄露答案（初级视觉全是 ?，高级无视觉）', (()=>{
+  for(let i=0;i<30;i++){
+    const e=FF.genFamily(8,{level:1}), h=FF.genFamily(8,{level:4});
+    for(const q of e.concat(h)){
+      for(const it of q.items){
+        if(it.visual && new RegExp('=\\s*'+it.answer+'(?!\\d)').test(it.visual)) return false;
+        if(it.visual && /class="bc-count-box"[^>]*>\s*<span class="bc-q">\d/.test(it.visual)) return false;
+      }
+    }
   }
   return true;
 })());
-ok('m-bonds10 蓝框大数 + N个待填方框(全?) + 大括号 + 数字条（摇400题）', (()=>{
-  for(let i=0;i<40;i++) for(const q of bondLesson.make(10)){
-    const ans=Number(q.answer), m=q.sub.match(/(\d+)\s*\+\s*(\d+)/);
-    if(!m) return false;
-    const a=Number(m[1]),b=Number(m[2]),big=Math.max(a,b),small=Math.min(a,b);
-    if(a+b!==ans || big>=ans) return false;
-    if(!new RegExp('bc-start-num">'+big+'<').test(q.visual)) return false;   // 蓝框大数
-    const boxes=(q.visual.match(/class="bc-count-box"/g)||[]).length;
-    if(boxes!==small) return false;                                          // 加几个就画几个框
-    if(/class="bc-count-box"[^>]*>\s*<span class="bc-q">\d/.test(q.visual)) return false; // 待填框全留 ?
-    if(!q.visual.includes('count on '+small)) return false;                  // 大括号步数标注
-    if(!q.visual.includes('bc-picker-grid')) return false;                   // 数字条
-    if(!(q.solutionHtml||'').includes(b+' + '+a+' = '+ans)) return false;    // 答后交换式
-    if(!new RegExp('All the number bonds of <b>'+ans+'</b>').test(q.solutionHtml||'')) return false;
-    if(!(q.explain||'').includes('start from '+big)) return false;
+ok('高级模式无教学图（纯数字速算）', FF.genFamily(10,{level:4}).every(q=>q.items.every(i=>!i.visual)));
+ok('选项含正确答案且互不重复', (()=>{
+  for(const q of FF.genFamily(20,{level:1})) for(const it of q.items){
+    if(!it.options.includes(it.answer)) return false;
+    if(new Set(it.options).size!==it.options.length) return false;
   }
   return true;
 })());
-ok('m-bonds10 有小数在前的题（练判断哪个大）', (()=>{
-  let cnt=0;
-  for(let i=0;i<20;i++) for(const q of bondLesson.make(10)){
-    const m=q.sub.match(/(\d+)\s*\+\s*(\d+)/);
-    if(m && Number(m[1])<Number(m[2])) cnt++;
-  }
-  return cnt>10;
-})());
-ok('m-bonds10 全英文、可序列化、答案在选项内', (()=>{
-  for(const q of bondLesson.make(20)){
-    if(hasCJK(q.prompt)||hasCJK(q.sub)||hasCJK(q.explain)||hasCJK(q.visual)||hasCJK(q.solutionHtml)) return false;
+ok('可序列化、题干全英文（中文仅作孩子提示不在题干）', (()=>{
+  for(const q of FF.genFamily(20,{level:1})){
     try{ JSON.stringify(q); }catch(e){ return false; }
-    if(!q.options.includes(q.answer)) return false;
+    if(hasCJK(q.prompt)||hasCJK(q.sub)||hasCJK(q.explain)) return false;
   }
   return true;
 })());
 
-console.log('\n=== 8. v86 减法往回数 + 删除三门 20 以内课 ===');
-ok('v86 已删 m-bonds20 / m-add20 / m-sub20', !['m-bonds20','m-add20','m-sub20'].some(id=>MATH.some(l=>l.id===id)));
-const subLesson=MATH.find(l=>l.id==='m-sub10');
-ok('m-sub10 存在且有 make()', !!subLesson && typeof subLesson.make==='function');
-ok('m-sub10 desc 改为 count back', /count back/i.test(subLesson?subLesson.desc:''));
-ok('data.js 有 subChainVisual / subSolution', /function subChainVisual/.test(F('js/data.js')) && /function subSolution/.test(F('js/data.js')));
-ok('CSS 有减法反向排列与 bc-rel 样式', /\.sc-diagram[^{}]*\{/.test(cssv) && /\.sc-dash[^{}]*\{/.test(cssv)
-  && /\.bc-rel-item[^{}]*\{/.test(cssv));
-ok('app 的 bindBondCount 同时接 bonds10 与 sub10', /q\.tag==='bonds10'\s*\|\|\s*q\.tag==='sub10'/.test(app));
-ok('m-sub10 题目区绝不泄露答案（摇400题）', (()=>{
-  for(let i=0;i<40;i++) for(const q of subLesson.make(10)){
-    const ans=Number(q.answer);
-    const area=(q.prompt||'')+' '+(q.sub||'')+' '+(q.visual||'');
-    if(new RegExp('=\\s*'+ans+'(?!\\d)').test(area)) return false;
-  }
-  return true;
+console.log('\n=== 8. v94 · 旧模块真正并入阶段课（Eric 反馈：旧模块不应再单独出现）===');
+const OLD=['m-compare','m-match','m-ordinal','m-space','m-time','m-logic','m-money','m-pattern','m-word-plus'];
+ok('旧 9 门独立课全部从 MATH 消失', !OLD.some(id=>MATH.some(l=>l.id===id)),
+   OLD.filter(id=>MATH.some(l=>l.id===id)).join(','));
+ok('math-v2.js 课程表不再注册旧独立课', !/\{ id:'m-(compare|match|ordinal|space|time|logic|money|pattern|word-plus)'/.test(v2src));
+ok('m-focus 合并 focus/match/compare 三类生成器', /genFocus,genMatch,genCompare/.test(v2src));
+ok('m-think 合并六类生成器', /genOrdinal,genSpace,genTime,genLogic,genMoney,genPattern/.test(v2src));
+ok('m-word 合并基础故事题与进阶应用题', /genWordPlus/.test(F('js/data.js')) && /m-word/.test(F('js/data.js')));
+ok('出题工厂映射不再含旧独立课 id', !/'(m-compare|m-match|m-ordinal|m-space|m-time|m-logic|m-money|m-pattern|m-word-plus)'/.test(F('js/question-forge.js')));
+ok('m-think 真能混出多题型（choice + circle）', (()=>{
+  const les=MATH.find(l=>l.id==='m-think');
+  if(!les||!les.make) return false;
+  const qs=[]; for(let i=0;i<8;i++) qs.push(...les.make(18,{spread:i}));
+  const t=new Set(qs.map(q=>q.type));
+  return qs.length>=18 && t.has('choice') && t.has('circle');
 })());
-ok('m-sub10 蓝框锚点+ b个待填框(全?)+大括号+反向排列（摇400题）', (()=>{
-  for(let i=0;i<40;i++) for(const q of subLesson.make(10)){
-    const ans=Number(q.answer), m=q.sub.match(/(\d+)\s*−\s*(\d+)/);
-    if(!m) return false;
-    const a=Number(m[1]),b=Number(m[2]);
-    if(a-b!==ans || a<5 || a>10 || b<1 || b>4) return false;
-    if(!new RegExp('bc-start-num">'+a+'<').test(q.visual)) return false;   // 蓝框锚点=被减数
-    const boxes=(q.visual.match(/class="bc-count-box"/g)||[]).length;
-    if(boxes!==b) return false;                                            // 减几画几个框
-    if(/class="bc-count-box"[^>]*>\s*<span class="bc-q">\d/.test(q.visual)) return false; // 全留 ?
-    if(!q.visual.includes('count back '+b)) return false;                  // 大括号步数
-    if(!q.visual.includes('sc-diagram')||!q.visual.includes('sc-dash')) return false; // 反向排列
-    if(!q.visual.includes('bc-picker-grid')) return false;                 // 数字条
-    if(!(q.solutionHtml||'').includes(a+' − '+b+' = '+ans)) return false;  // 答后所以=
-    if(!new RegExp('All subtractions that leave <b>'+ans+'</b>').test(q.solutionHtml||'')) return false;
-    if(!(q.explain||'').includes('count back '+b)) return false;
-  }
-  return true;
-})());
-ok('m-sub10 差相同式子含本题且高亮、范围≤10（摇400题）', (()=>{
-  for(let i=0;i<40;i++) for(const q of subLesson.make(10)){
-    const m=q.sub.match(/(\d+)\s*−\s*(\d+)/);
-    if(!m) return false;
-    const a=Number(m[1]),b=Number(m[2]),w=a-b;
-    const sol=q.solutionHtml||'';
-    if(!sol.includes(a+' − '+b+' = '+w)) return false;
-    if(!new RegExp('bc-rel-item bc-rel-here">'+a+' − '+b+' = '+w).test(sol)) return false;
-    if(/1[1-9] − /.test(sol)) return false;   // 被减数不得超过 10
-  }
-  return true;
-})());
-ok('m-sub10 全英文、可序列化、答案在选项内', (()=>{
-  for(const q of subLesson.make(20)){
-    if(hasCJK(q.prompt)||hasCJK(q.sub)||hasCJK(q.explain)||hasCJK(q.visual)||hasCJK(q.solutionHtml)) return false;
-    try{ JSON.stringify(q); }catch(e){ return false; }
-    if(!q.options.includes(q.answer)) return false;
-  }
-  return true;
+ok('m-focus 真能混出多题型（choice + circle + match）', (()=>{
+  const les=MATH.find(l=>l.id==='m-focus');
+  if(!les||!les.make) return false;
+  const qs=[]; for(let i=0;i<8;i++) qs.push(...les.make(18,{spread:i}));
+  const t=new Set(qs.map(q=>q.type));
+  return qs.length>=18 && t.has('choice') && t.has('circle') && t.has('match');
 })());
 
 console.log('\n========== 结果: '+pass+' PASS / '+fail+' FAIL ==========');

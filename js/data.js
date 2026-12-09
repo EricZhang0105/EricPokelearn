@@ -62,6 +62,25 @@ function petGroup(n, pet, opts){
   const removed=Number(opts.removed)||0;
   const tint=opts.tint||'';
   const dense = n>30 ? ' pet-dense' : (n>14 ? ' pet-mid' : '');
+  /* v94 · rows 模式：数数题按固定每行 5 个（>10 每行 10 个）分行，
+     避免一大长串连成一排让小朋友数混。用空占位 cell 补满最后一行。 */
+  if(opts.rows){
+    const per = n>10 ? 10 : 5;
+    const rowsN = Math.ceil(n/per);
+    let out='<div class="pet-rows">';
+    for(let r=0;r<rowsN;r++){
+      out+='<div class="pet-row-line">';
+      const start=r*per, cnt=Math.min(per,n-start);
+      for(let c=0;c<cnt;c++){
+        const idx=start+c, gone=removed>0 && idx>=n-removed;
+        out+='<span class="pet-cell'+(gone?' pet-gone':'')+'">'
+          +'<img class="pet-img" src="'+pokeImg(pet.id)+'" alt="'+pet.name+'" loading="lazy">'
+          +(gone?'<span class="pet-cross">✕</span>':'')+'</span>';
+      }
+      out+='</div>';
+    }
+    return out+'</div>';
+  }
   let cells='';
   for(let i=0;i<n;i++){
     const gone = removed>0 && i>=n-removed;
@@ -226,130 +245,79 @@ function subSolution(a,b,w){
    数学 · 新加坡 MOE 大纲（全英文，20以内）
    Level 1 = N2/K1 起步 · Level 2 = K1 · Level 3 = K1/K2
    ========================================================= */
+/* v94 · 基础故事题生成器（抽出供 m-word 合并用） */
+function genWordBase(n){
+  const NAMES=['Sam','Lily','Tom','May','Ben','Ann','Ken','Zoe','Mia','Tim','Ella','Leo'];
+  const CAST=NAMES.map((nm,i)=>({n:nm, pet:MATH_PETS[i], v:MATH_PETS[i].name}));
+  const ADD=[
+    t=>`${t.n} has ${t.a} ${t.pet.name}. ${t.n} gets ${t.b} more. How many ${t.v} now?`,
+    t=>`${t.n} has ${t.a} ${t.pet.name}. Grandma gives ${t.b} more. How many ${t.v} does ${t.n} have?`,
+    t=>`${t.n} finds ${t.b} ${t.pet.name}. ${t.n} already has ${t.a} ${t.pet.name}. How many ${t.v} in all?`,
+    t=>`${t.n} has ${t.a} ${t.pet.name}. ${t.n} buys ${t.b} more. How many ${t.v} in all?`,
+    t=>`There are ${t.a} ${t.pet.name} on the table. Mom puts ${t.b} more there. How many ${t.v} on the table?`,
+    t=>`${t.n} has ${t.a} ${t.pet.name} in a box. ${t.n} puts ${t.b} more in. How many ${t.v} in the box?`,
+  ];
+  const SUB=[
+    t=>`${t.n} has ${t.a} ${t.pet.name}. ${t.n} gives ${t.b} away. How many ${t.v} left?`,
+    t=>`${t.n} has ${t.a} ${t.pet.name}. ${t.n} takes ${t.b} out. How many ${t.v} left?`,
+    t=>`${t.n} has ${t.a} ${t.pet.name} on the table. ${t.b} of them fall down. How many ${t.v} are still on the table?`,
+    t=>`${t.n} has ${t.a} ${t.pet.name}. ${t.n} gives ${t.b} to a friend. How many ${t.v} left?`,
+    t=>`${t.n} has ${t.a} ${t.pet.name} in a bag. ${t.b} of them are lost. How many ${t.v} are in the bag?`,
+    t=>`${t.n} has ${t.a} ${t.pet.name}. Mom takes ${t.b} away. How many ${t.v} left?`,
+  ];
+  const people=shuffle(CAST).slice(0,10);
+  const kinds=shuffle([
+    ...shuffle(ADD).slice(0,5).map(f=>({op:'+',f})),
+    ...shuffle(SUB).slice(0,5).map(f=>({op:'-',f}))
+  ]);
+  return kinds.map((k,i)=>{
+    const p=people[i]; let a,b;
+    if(k.op==='+'){ a=ri(2,mCap(9,5)); b=ri(1,Math.min(8,mCap(18,8)-a)); }
+    else          { a=ri(5,mCap(18,8)); b=ri(1,Math.min(5,a-2)); }
+    const ans=k.op==='+'?a+b:a-b;
+    const q=k.f({n:p.n,pet:p.pet,v:p.v,a,b});
+    return {type:'choice', prompt:`Read the story`, sub:q,
+      visual:petVisual(a,b,k.op,p.pet), petKey:petKey(p.pet),
+      speak:{text:q,lang:'en-US'},
+      options:numOptions(ans,Math.max(0,ans-3),ans+3), answer:String(ans),
+      explain:mathTip(k.op,a,b,ans), answerSpeak:mathTipSpeak(mathTip(k.op,a,b,ans))};
+  }).slice(0,Math.max(1,Number(n)||10));
+}
 const MATH = [
   /* 汇总页（只读挂图）：ref 字段让课程列表直接打开 chart，不走「选宝可梦 → 答题」 */
   { id:'m-facts', ref:'math-facts', title:'Facts Chart', emoji:'📊',
     desc:'Number bonds · addition · subtraction within 10 (tap to hear)' },
 
   { id:'m-count', level:1, title:'Counting 1–10', emoji:'🔢',
-    desc:'Count objects and recognise numbers (MOE N2)',
+    desc:'Count objects in rows of 5 (or 10 for big numbers)',
     make(){
       const out=[];
       for(let i=0;i<10;i++){
         const n=ri(1,mCap(10,6)), pet=mathPet();
-        out.push({type:'choice', prompt:`How many?`, visual:petGroup(n,pet), petKey:petKey(pet),
+        /* v94 · 数数图按行排列：≤10 每行 5 个，>10 每行 10 个，避免一大长串看混。 */
+        out.push({type:'choice', prompt:`How many?`, visual:petGroup(n,pet,{rows:true}), petKey:petKey(pet),
           speak:{text:`Count the ${pet.name}. How many?`,lang:'en-US'},
           options:numOptions(n,1,mCap(10,6)), answer:String(n),
-          explain:`There are ${n} ${pet.name}. Touch each one as you count: 1, 2, …, ${n}.`,
+          explain:`There are ${n} ${pet.name}. Count one row at a time: each row has ${n>10?10:5}.`,
           answerSpeak:mathTipSpeak(`There are ${n} ${pet.name}. Count one by one: 1, 2, up to ${n}.`)});
       }
       return out;
     }},
 
-  { id:'m-bonds10', level:1, title:'Number Bonds to 10', emoji:'🧩',
-    desc:'Big number first, count on the small part (MOE N2/K1)',
-    make(){
-      const out=[];
-      for(let i=0;i<10;i++){
-        /* v84 · 照手写步骤：整体 w（5–10），拆成「大数 big + 小数 small」，
-           small 控制 1–4（接着数步数短）；题干随机把大小顺序打乱，
-           让孩子先判断哪个数大，而不是死记从左往右。 */
-        const w=ri(5,10);
-        // small 上限取 floor((w-1)/2)：保证 big=w-small 严格大于 small（判断大数才有意义），
-        // 再与 4 取小控制接着数步数短。
-        const small=ri(1,Math.min(4,Math.floor((w-1)/2))), big=w-small;
-        const a=(i%2===0)?big:small, b=(i%2===0)?small:big;
-        const ex=`${big} is bigger than ${small}, so start from ${big} and count on ${small} more: ${a} + ${b} = ${w}.`;
-        out.push({type:'choice', prompt:`Number bonds · count on`, sub:`${a} + ${b} = ?`,
-          visual:bondChainVisual(a,b),
-          speak:{text:`${a} plus ${b} equals what?`,lang:'en-US'},
-          options:numOptions(w,2,mCap(10,6)), answer:String(w),
-          explain:ex, answerSpeak:mathTipSpeak(ex), solutionHtml:bondSolution(a,b,w), tag:'bonds10'});
-      }
-      return out;
+  /* v94 · 10 以内加减法改为 Fact Family 事实族题库，见 math-v2.js 的
+     m-family-easy / m-family-hard（四式同屏，初级图解 + 高级速算）。
+     原 Number Bonds to 10 / Subtraction within 10 已删除。 */
+
+  /* v94 · 阶段8 应用题：原 Word Problems + Story Problems Think 两门并入一门 */
+  { id:'m-word', level:3, title:'Word Problems · Mixed', emoji:'📖',
+    desc:'Read a story · compare · two steps · how many more', noPool:true,
+    make(slots,opts){
+      const gens=[(n)=>genWordBase(n)];
+      if(typeof genWordPlus==='function') gens.push((n)=>genWordPlus(n));
+      if(typeof genMerged==='function') return genMerged(Math.max(12,slots||10),opts,gens);
+      return genWordBase(Math.max(12,slots||10));
     }},
 
-  { id:'m-sub10', level:2, title:'Subtraction within 10', emoji:'➖',
-    desc:'Count back from the whole number (MOE K1)',
-    make(){
-      const out=[];
-      for(let i=0;i<10;i++){
-        /* v86 · 照手写：从整体 a 往回数 b 步。a 取 5–10（蓝框锚点够大），
-           b 取 1–4（往回数步数短，且保证 a−b≥1）。 */
-        const a=ri(5,10), b=ri(1,Math.min(4,a-2)); const ans=a-b;
-        const ex=`Start from ${a} and count back ${b}: ${Array.from({length:b},(_,k)=>a-k-1).join(', ')}. So ${a} − ${b} = ${ans}.`;
-        out.push({type:'choice', prompt:`Subtraction · count back`, sub:`${a} − ${b} = ?`,
-          visual:subChainVisual(a,b),
-          speak:{text:`${a} minus ${b} equals what?`,lang:'en-US'},
-          options:numOptions(ans,0,mCap(9,6)), answer:String(ans),
-          explain:ex, answerSpeak:mathTipSpeak(ex), solutionHtml:subSolution(a,b,ans), tag:'sub10'});
-      }
-      return out;
-    }},
-
-  { id:'m-word', level:3, title:'Math Word Problems', emoji:'📖',
-    desc:'Read a story and work out the answer (MOE K1/K2)',
-    make(){
-      /* 一套题 = 8 个故事。为避免「同一套题里出现重复题目」：
-         1) 8 个角色/物品互不相同（shuffle 后取 8 个）
-         2) 加、减各 4 个句式，句式也互不相同
-         3) 角色 × 句式 一一配对 → 8 道题的题干必然两两不同 */
-      /* 12 个小朋友各配一只宝可梦：题干用宝可梦名字，配图用同一只精灵。
-         宝可梦名称复数不加 s（官方用法），所以 v 直接用名字。 */
-      const NAMES=['Sam','Lily','Tom','May','Ben','Ann','Ken','Zoe','Mia','Tim','Ella','Leo'];
-      const CAST=NAMES.map((n,i)=>({n, pet:MATH_PETS[i], v:MATH_PETS[i].name}));
-      const ADD=[
-        t=>`${t.n} has ${t.a} ${t.pet.name}. ${t.n} gets ${t.b} more. How many ${t.v} now?`,
-        t=>`${t.n} has ${t.a} ${t.pet.name}. Grandma gives ${t.b} more. How many ${t.v} does ${t.n} have?`,
-        t=>`${t.n} finds ${t.b} ${t.pet.name}. ${t.n} already has ${t.a} ${t.pet.name}. How many ${t.v} in all?`,
-        t=>`${t.n} has ${t.a} ${t.pet.name}. ${t.n} buys ${t.b} more. How many ${t.v} in all?`,
-        t=>`There are ${t.a} ${t.pet.name} on the table. Mom puts ${t.b} more there. How many ${t.v} on the table?`,
-        t=>`${t.n} has ${t.a} ${t.pet.name} in a box. ${t.n} puts ${t.b} more in. How many ${t.v} in the box?`,
-      ];
-      const SUB=[
-        t=>`${t.n} has ${t.a} ${t.pet.name}. ${t.n} gives ${t.b} away. How many ${t.v} left?`,
-        t=>`${t.n} has ${t.a} ${t.pet.name}. ${t.n} takes ${t.b} out. How many ${t.v} left?`,
-        t=>`${t.n} has ${t.a} ${t.pet.name} on the table. ${t.b} of them fall down. How many ${t.v} are still on the table?`,
-        t=>`${t.n} has ${t.a} ${t.pet.name}. ${t.n} gives ${t.b} to a friend. How many ${t.v} left?`,
-        t=>`${t.n} has ${t.a} ${t.pet.name} in a bag. ${t.b} of them are lost. How many ${t.v} are in the bag?`,
-        t=>`${t.n} has ${t.a} ${t.pet.name}. Mom takes ${t.b} away. How many ${t.v} left?`,
-      ];
-      const people = shuffle(CAST).slice(0,10);
-      const kinds  = shuffle([
-        ...shuffle(ADD).slice(0,5).map(f=>({op:'+',f})),
-        ...shuffle(SUB).slice(0,5).map(f=>({op:'-',f}))
-      ]);
-      return kinds.map((k,i)=>{
-        const p=people[i]; let a,b;
-        if(k.op==='+'){ a=ri(2,mCap(9,5)); b=ri(1,Math.min(8,mCap(18,8)-a)); }
-        else          { a=ri(5,mCap(18,8)); b=ri(1,Math.min(5,a-2)); }
-        const ans = k.op==='+' ? a+b : a-b;
-        const q   = k.f({n:p.n,pet:p.pet,v:p.v,a,b});
-        return {type:'choice', prompt:`Read the story`, sub:q,
-          visual:petVisual(a,b,k.op,p.pet), petKey:petKey(p.pet),
-          speak:{text:q,lang:'en-US'},
-          options:numOptions(ans,Math.max(0,ans-3),ans+3), answer:String(ans),
-          explain:mathTip(k.op,a,b,ans), answerSpeak:mathTipSpeak(mathTip(k.op,a,b,ans))};
-      });
-    }},
-
-  { id:'m-mixed', level:3, title:'Mixed Practice', emoji:'🎯',
-    desc:'Mix of add and subtract within 20',
-    make(){
-      const out=[];
-      for(let i=0;i<10;i++){
-        const op=Math.random()<0.5?'+':'-'; let a,b,ans;
-        if(op==='+'){ a=ri(1,mCap(15,6)); b=ri(1,Math.min(mCap(20,8)-a,15)); ans=a+b; }
-        else { a=ri(6,mCap(20,8)); b=ri(1,a-1); ans=a-b; }
-        const pet=mathPet();
-        out.push({type:'choice', prompt:`Solve it`, sub:`${a} ${op} ${b} = ?`,
-          visual:petVisual(a,b,op,pet), petKey:petKey(pet),
-          speak:{text:`${a} ${op==='+'?'plus':'minus'} ${b} equals what?`,lang:'en-US'},
-          options:numOptions(ans,Math.max(0,ans-3),ans+3), answer:String(ans),
-          explain:mathTip(op,a,b,ans), answerSpeak:mathTipSpeak(mathTip(op,a,b,ans))});
-      }
-      return out;
-    }},
 ];
 
 /* =========================================================
@@ -1032,9 +1000,32 @@ const CHINESE=[
 ];
 
 /* ---------------- v70：新加坡 CPA + 逻辑/空间/专注力新题 ----------------
-   math-v2.js 提供视觉组件与 8 门新课程的 MATH_V2，合并进主 MATH 数组。
+   math-v2.js 提供视觉组件与新课程的 MATH_V2，合并进主 MATH 数组。
    这样课程列表、组题引擎、进度存档都自动纳入，无需改动其它调度逻辑。 */
 if(typeof MATH_V2!=='undefined' && Array.isArray(MATH_V2)) MATH.push(...MATH_V2);
+
+/* ---------------- v94 · 数学课程按「由易到难」重排（旧模块已真正合并） ----------------
+   阶段：挂图 → 专注力 → 数数 → 10以内加减(事实族) → 凑十/破十 → 倍数
+        → 排序/空间/时间/逻辑/金钱/规律混合(m-think) → 行列 → 成组计数 → 应用题 → 综合复习
+   v94 旧独立课 m-compare/m-match → m-focus；m-ordinal/m-space/m-time/m-logic/
+   m-money/m-pattern → m-think；m-word-plus → m-word。列表只保留合并后的阶段课。
+   未列出的课程保持在末尾（按原相对顺序），避免漏课。 */
+(function(){
+  const ORDER=[
+    'm-facts',
+    'm-focus',
+    'm-count',
+    'm-family-easy','m-family-hard',
+    'm-cpa-add','m-cpa-sub',
+    'm-doubles',
+    'm-think',
+    'm-row-column','m-count-groups',
+    'm-word',
+    'm-combo'
+  ];
+  const rank=id=>{ const i=ORDER.indexOf(id); return i<0?ORDER.length:i; };
+  MATH.sort((a,b)=>rank(a.id)-rank(b.id));
+})();
 
 /* ---------------- 汇总 ---------------- */
 const CURRICULUM = {

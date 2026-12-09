@@ -904,12 +904,15 @@ function cgItems(answer,spread){
   while(s.size<4) s.add(Number(answer)+(i++)*Math.max(1,spread+1));
   return shuffle([...s]).map(String);
 }
-/* labels 为真时在每个圈下方写出累计数（跳数序列），missing 处写 ? */
-function groupVisual(groups,size,leftover,glyph,labels,missing){
-  let h='<div class="cg-wrap" data-g="'+groups+'" data-s="'+size+'" data-x="'+leftover+'">';
+/* labels 为真时在每个圈下方写出累计数（跳数序列），missing 处写 ?
+   v94 · shortLast：最后一组故意只画 1 个（陷阱），累积数按实际个数算。 */
+function groupVisual(groups,size,leftover,glyph,labels,missing,shortLast){
+  let h='<div class="cg-wrap" data-g="'+groups+'" data-s="'+size+'" data-x="'+leftover+'"'
+    +(shortLast?' data-short="1"':'')+'>';
   for(let g=0;g<groups;g++){
-    h+='<div class="cg-group"><div class="cg-items">';
-    for(let i=0;i<size;i++) h+='<span class="cg-item">'+glyph+'</span>';
+    h+='<div class="cg-group'+(shortLast&&g===groups-1?' cg-short':'')+'"><div class="cg-items">';
+    const cnt=(shortLast&&g===groups-1)?1:size;
+    for(let i=0;i<cnt;i++) h+='<span class="cg-item">'+glyph+'</span>';
     h+='</div>'+(labels?'<div class="cg-num'+(missing===g?' cg-num-q':'')+'">'
       +(missing===g?'?':(g+1)*size)+'</div>':'')+'</div>';
   }
@@ -926,20 +929,29 @@ function genCountGroups(n,opts){
   const out=[],seen=new Set();
   let guard=0;
   while(out.length<n && guard++<n*90){
-    const step=pick([2,3,4,5,6,7,8,9,10]);
+    const mode=ri(0,5);
+    /* v94 · mode 5 = 2s 陷阱：每组 2 个，但最后一组只有 1 个，
+       逼孩子看清最后一组不是满的，而不是直接 groups×2。 */
+    const step=(mode===5)?2:pick([2,3,4,5,6,7,8,9,10]);
     const groups=ri(2,Math.min(7,4+spread));
-    const mode=ri(0,4);
     let leftover=(guard%3===0)?ri(1,step-1):0;
     if(mode!==0 && mode!==3) leftover=0;
     const missing=(mode===4)?ri(0,groups-1):-1;
+    const shortLast=(mode===5);
     /* 结构指纹故意不含图案：同一组数 + 同一问法只出一次 */
     const structKey=[mode,step,groups,leftover,missing].join('|');
     if(seen.has(structKey)) continue;
     seen.add(structKey);
     const glyph=CG_GLYPHS[rcHash(structKey)%CG_GLYPHS.length], name=CG_NAMES[glyph];
-    const total=groups*step+leftover;
+    const total=(shortLast?(groups-1)*step+1:groups*step)+leftover;
     let prompt,sub,answer,explain,labels=false,visLeft=leftover;
-    if(mode===0){
+    if(mode===5){
+      visLeft=0;
+      prompt=`Count by 2s. Look carefully — how many ${name} in all?`;
+      sub=`The last circle is not full! Count every ${name}.`;
+      answer=total;
+      explain=`There are ${groups} circles, but the last one has only 1. So ${groups-1} full groups of 2 = ${(groups-1)*step}, plus the last 1 = ${total}. Do not just say ${groups*step}!`;
+    }else if(mode===0){
       prompt=`Count the ${name} by ${step}s. How many in all?`;
       sub=`Every circle has ${step} ${name}. Count circle by circle.`;
       answer=total;
@@ -971,7 +983,7 @@ function genCountGroups(n,opts){
       explain=`The ${ord(missing+1)} group ends at ${answer}. Count by ${step}s to check.`;
     }
     out.push({type:'choice',prompt,sub,
-      visual:groupVisual(groups,step,visLeft,glyph,labels,missing),
+      visual:groupVisual(groups,step,visLeft,glyph,labels,missing,shortLast),
       speak:{text:prompt+' '+sub,lang:'en-US'},
       options:cgItems(answer,spread),answer:String(answer),
       explain,answerSpeak:mathTipSpeak(explain),tag:'count-groups',structKey});
@@ -1162,10 +1174,7 @@ function comboFamilies(){
   };
   return [
     {id:'count',     make:legacyMaker('m-count')},
-    {id:'bonds10',   make:legacyMaker('m-bonds10')},
-    {id:'sub10',     make:legacyMaker('m-sub10')},
     {id:'word',      make:legacyMaker('m-word')},
-    {id:'mixed',     make:legacyMaker('m-mixed')},
     {id:'cpa-add',   make:genCpaAdd},
     {id:'cpa-sub',   make:genCpaSub},
     {id:'doubles',   make:genDoubles},
@@ -1214,8 +1223,43 @@ function genCombo(n, opts){
   return out;
 }
 
+/* ---------------- v94 · 合并生成器 ----------------
+   把多个旧 gen 函数并进一门课：轮流从每个生成器取一道「指纹没出现过」的题，
+   保证题型混合、不扎堆、扩容时随 spread 放大。用于阶段1/6/8 的课程合并。 */
+function genMerged(n,opts,gens){
+  n=Math.max(1,Number(n)||10);
+  const spread=Math.max(0,Number(opts&&opts.spread)||0);
+  const out=[],seen=new Set();
+  let guard=0;
+  while(out.length<n && guard++<n*90){
+    const g=gens[guard%gens.length];
+    let batch=[];
+    try{ batch=g(Math.max(2,Math.ceil(n/gens.length)+spread),opts)||[]; }catch(e){ batch=[]; }
+    if(!batch.length) continue;
+    for(const q of batch){
+      if(out.length>=n) break;
+      if(!q) continue;
+      const k=[q.type||'',String(q.prompt||''),String(q.sub||''),String(q.answer||''),
+        (q.items||[]).map(it=>it.key||it.label||it.txt||'').join(',')].join('~');
+      if(seen.has(k)) continue;
+      seen.add(k); out.push(q);
+    }
+  }
+  return out;
+}
+
 /* ---------------- 课程注册：追加到 MATH 数组末尾（由 data.js 合并） ---------------- */
 const MATH_V2 = [
+  /* v94 · Fact Family 事实族题库：四式同屏，取代 m-bonds10 / m-sub10。
+     初级=蓝框图解，高级=纯数字速算；家族 1–9，含 0 组与相等组。 */
+  { id:'m-family-easy', level:1, title:'Fact Family · with Pictures', emoji:'🧩',
+    desc:'Four facts, one family — count on / back with blue-box pictures', noPool:true,
+    make(slots,opts){ return (typeof FactFamily!=='undefined' && FactFamily.genFamily)
+      ? FactFamily.genFamily(Math.max(10,slots||10),Object.assign({},opts,{level:1})) : []; } },
+  { id:'m-family-hard', level:3, title:'Fact Family · Speed', emoji:'⚡',
+    desc:'Four facts, one family — pure number speed drill', noPool:true,
+    make(slots,opts){ return (typeof FactFamily!=='undefined' && FactFamily.genFamily)
+      ? FactFamily.genFamily(Math.max(10,slots||10),Object.assign({},opts,{level:4})) : []; } },
   { id:'m-cpa-add', level:1, title:'CPA · Add with Make-10', emoji:'🧮',
     desc:'See it · model it · solve it (Singapore CPA)', noPool:true,
     make(slots,opts){ return genCpaAdd(Math.max(12,slots||10),opts); } },
@@ -1225,40 +1269,14 @@ const MATH_V2 = [
   { id:'m-doubles', level:2, title:'Doubles & Near Doubles', emoji:'⚡',
     desc:'Fast mental tricks: 6+6, 6+7', noPool:true,
     make(slots,opts){ return genDoubles(Math.max(12,slots||10),opts); } },
-  { id:'m-word-plus', level:3, title:'Story Problems · Think', emoji:'📖',
-    desc:'Compare · two steps · how many more (all English)', noPool:true,
-    make(slots){ return genWordPlus(Math.max(12,slots||10)); } },
-  { id:'m-logic', level:2, title:'Logic · Think & Deduce', emoji:'🏁',
-    desc:'Taller chains, elimination, who is faster, what comes next', noPool:true,
-    make(slots){ return genLogic(Math.max(14,slots||10)); } },
-  { id:'m-space', level:2, title:'Space · Position & Direction', emoji:'📍',
-    desc:'First, last, next to, between, from the right, mirror flip', noPool:true,
-    make(slots){ return genSpace(Math.max(14,slots||10)); } },
+  /* v94 · 阶段6 混合题组：原 Ordinal/Space/Time/Logic/Money/Pattern 六门并入一门 */
+  { id:'m-think', level:2, title:'Think & Solve · Mixed', emoji:'🧩',
+    desc:'Ordering · space · time · logic · money · patterns — mixed together', noPool:true,
+    make(slots,opts){ return genMerged(Math.max(18,slots||14),opts,[genOrdinal,genSpace,genTime,genLogic,genMoney,genPattern]); } },
+  /* v94 · 阶段1 专注力：原 Look Carefully / Match the Pairs / Compare Numbers 三门并入一门 */
   { id:'m-focus', level:1, title:'Look Carefully', emoji:'🔍',
-    desc:'Find the different one · circle all · count position', noPool:true,
-    make(slots){ return genFocus(Math.max(14,slots||10)); } },
-  { id:'m-match', level:1, title:'Match the Pairs', emoji:'🔗',
-    desc:'Draw lines: ten-frame, sums, groups, number bonds', noPool:true,
-    make(slots){ return genMatch(Math.max(12,slots||10)); } },
-
-  /* v74 新增题型：找规律 / 比大小 / 序数——参考学而思一年级常考类型 */
-  { id:'m-pattern', level:2, title:'Pattern Detective', emoji:'🔁',
-    desc:'What comes next? colours, shapes and number patterns', noPool:true,
-    make(slots,opts){ return genPattern(Math.max(14,slots||10),opts); } },
-  { id:'m-compare', level:1, title:'Compare Numbers', emoji:'⚖️',
-    desc:'Greater than, less than, equal — circle the bigger one', noPool:true,
-    make(slots){ return genCompare(Math.max(14,slots||10)); } },
-  { id:'m-ordinal', level:2, title:'First, Second, Third', emoji:'🥇',
-    desc:'Order and ordinals: who is first, next and last', noPool:true,
-    make(slots){ return genOrdinal(Math.max(14,slots||10)); } },
-
-  /* v79 新增题型：钱与时间（日常应用，参考 Eric 举例） */
-  { id:'m-money', level:2, title:'Money · Spend & Change', emoji:'💰',
-    desc:'Spend, change, total cost and how much more (all English)', noPool:true,
-    make(slots){ return genMoney(Math.max(12,slots||10)); } },
-  { id:'m-time', level:2, title:'Time · Hours & Clocks', emoji:'🕐',
-    desc:'Hours awake, time passed, what time next', noPool:true,
-    make(slots){ return genTime(Math.max(12,slots||10)); } },
+    desc:'Find the different one · match pairs · compare numbers · count position', noPool:true,
+    make(slots,opts){ return genMerged(Math.max(18,slots||14),opts,[genFocus,genMatch,genCompare]); } },
 
   /* v91 新增：分组数数（2/5/10）与行列阵列 —— 参考学而思一年级 */
   { id:'m-count-groups', level:1, title:'Count in Groups · 2s, 5s, 10s', emoji:'🔢',
@@ -1281,5 +1299,5 @@ if(typeof module!=='undefined' && module.exports){
     genCpaAdd, genCpaSub, genDoubles, genWordPlus, genLogic, genSpace, genFocus, genMatch,
     genPattern, genCompare, genOrdinal, genMoney, genTime, moneyVisual, timeVisual,
     groupVisual, gridVisual, genCountGroups, genRowColumn,
-    comboFamilies, genCombo, MATH_V2 };
+    genMerged, comboFamilies, genCombo, MATH_V2 };
 }

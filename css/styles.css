@@ -1209,3 +1209,45 @@ img.img-dead,img.result-dead{filter:grayscale(1) opacity(.6);}
 /* v92 · 行列进阶题：加一行 / 减一列 / 双阵列求和 */
 .rc-more{font-size:14px;font-weight:900;color:#C4661B;text-align:center;margin:4px 0;}
 .rc-plus{font-size:22px;font-weight:900;color:#2A6FA8;text-align:center;margin:6px 0;}
+
+/* ============ v94 · Fact Family 事实族四式同屏（初级图解 / 高级速算） ============ */
+.ff-family{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+@media(max-width:640px){.ff-family{grid-template-columns:1fr;}}
+.ff-card{background:#fff;border:2px solid #E4EFFB;border-radius:16px;padding:12px 11px 13px;box-shadow:var(--shadow);}
+.ff-card.ff-hard{text-align:center;padding:18px 8px 14px;}
+.ff-card-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:2px;}
+.ff-kind{font-size:11px;font-weight:900;letter-spacing:.4px;}
+.ff-add{color:#C4661B;}.ff-sub{color:#2E7BB5;}
+.ff-badge{font-size:10px;font-weight:800;color:#9AAEC0;background:#F2F7FC;border-radius:8px;padding:2px 7px;}
+.ff-q{font-size:28px;font-weight:900;color:#2A3E56;text-align:center;margin:4px 0 8px;}
+.ff-hard .ff-q{font-size:40px;margin:6px 0 4px;}
+.ff-op{color:#C79A46;margin:0 4px;}
+.ff-viz{margin-bottom:4px;}
+.ff-opts{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px;}
+.ff-opt{min-height:44px;font-size:19px;font-weight:800;border-radius:11px;}
+.ff-mini{margin-top:6px;}
+.ff-mini-card{font-size:11px;line-height:1.5;color:#2F6B41;background:#F3FBF5;border:2px solid #CDEFD7;border-radius:10px;padding:6px 8px;text-align:left;}
+.ff-mini-wrong{color:#B84343;background:#FFF0F0;border-color:#F3C4C4;}
+.ff-mini-card b{font-weight:900;}
+.ff-demo{background:#FFFDF8;border:2px solid #F0D9AE;border-radius:13px;padding:8px 7px;}
+.ff-tip{font-size:10px;font-weight:700;color:#9A6A2A;text-align:center;margin-bottom:5px;}
+.ff-diagram{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;margin:4px 0;}
+.ff-count-group{position:relative;padding-top:36px;}
+.ff-dash-wrap{display:flex;flex-wrap:wrap;gap:5px;border:2px dashed #E08A2B;border-radius:11px;padding:6px 8px;background:rgba(255,244,222,.55);justify-content:center;min-width:66px;min-height:38px;align-items:center;}
+.ff-empty{font-size:10px;font-weight:800;color:#C4661B;text-align:center;}
+.ff-box{width:42px;height:54px;}
+.ff-hint{font-size:9px;font-weight:700;color:#9A6A2A;text-align:center;margin:5px 0 0;}
+.ff-summary{margin-top:12px;}
+.ff-sum-card{background:#fff;border:2px solid #E4EFFB;border-radius:16px;padding:14px 13px;box-shadow:var(--shadow);text-align:center;}
+.ff-sum-title{font-size:16px;font-weight:900;color:#2A6FA8;margin-bottom:8px;}
+.ff-sum-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;max-width:520px;margin:0 auto;}
+.ff-sum-item{border-radius:10px;padding:9px 5px;font-size:16px;font-weight:900;}
+.ff-sum-item.ff-add{border:2px solid #F0D9AE;background:#FFF8EC;color:#B5651D;}
+.ff-sum-item.ff-sub{border:2px solid #BBD7F5;background:#F1F8FF;color:#2E7BB5;}
+.ff-sum-miss{border-color:#F3C4C4!important;background:#FFF0F0!important;color:#B84343!important;}
+.ff-sum-note{font-size:12px;color:#5A8FBF;margin-top:10px;font-weight:700;}
+/* v94 · 数数题每行 5 个（>10 每行 10 个） */
+.pet-rows{display:flex;flex-direction:column;gap:6px;align-items:center;}
+.pet-row-line{display:flex;gap:4px;justify-content:center;flex-wrap:nowrap;}
+/* v94 · 成组计数 2s 陷阱：最后一组不满，描红提示 */
+.cg-group.cg-short .cg-items{outline:2px dashed #E0453B;outline-offset:2px;border-radius:10px;}

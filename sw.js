@@ -1,5 +1,18 @@
 /* PokeLearn service worker — offline-capable PWA
- * 缓存策略（v93）：
+ * 缓存策略（v95）：
+ * v95（2026-12-09）：
+ *   iPad 主屏书签免登录：登录快照写 localStorage + cookie + IndexedDB 三处，
+ *   取最新一份补回 SDK；SDK 误报 SIGNED_OUT 不再清快照；刷新失败回退快照，
+ *   只有显式退出才清。回到前台自动补同步，划到后台/pagehide 立即抢传最新进度。
+ * v94（2026-12-09）：
+ *   数学题库重构：删 Number Bonds to 10 / Subtraction within 10 / Mixed Practice，
+ *   新增 Fact Family 事实族题库（家族1-9、四式同屏、初级蓝框图解+高级纯数字速算、
+ *   含0组与相等组）；课程按易→难重排（专注力→数数→10以内加减→凑十破十→倍数
+ *   →排序/空间/时间/逻辑/金钱混合→行列/成组计数→应用题→综合复习）；
+ *   数数图改为每行5个(>10每行10个)；成组计数新增「2s最后一组只1个」陷阱。
+ *   旧独立模块真正并入阶段课：Compare/Match→Look Carefully；Ordinal/Space/
+ *   Time/Logic/Money/Pattern→Think & Solve；Word Problems Plus→Word Problems。
+ *   数学课由 21 门精简为 13 门，课程列表不再出现重复模块。
  * v93（2026-12-07）：
  *   三科题库整体扩容：统一题库上限 150→600，CPA/倍数/英文分类课参数空间加宽；
  *   引擎扩容档位 3→24，工厂补题改为确定性轮换与 12 种全新问法，
@@ -167,7 +180,7 @@
  * v40（2026-11-16 语音统一）：所有音频 URL 带 ?a=2 版本参数，旧缓存（Flo 时代发闷的
  *   录音 + 63 只宝可梦的多音色鼓励语）不会再被复用；鼓励语改为统一女声 TTS。
  */
-const CACHE = 'pokelearn-v93';
+const CACHE = 'pokelearn-v95';
 const SHELL = [
   './',
   './index.html',
@@ -176,6 +189,7 @@ const SHELL = [
   './js/zh-phonics.js',
   './js/phonics-sounds.js',
   './js/ref-pages.js',
+  './js/fact-family.js',
   './js/math-v2.js',
   './js/data.js',
   './js/english-v2.js',

@@ -80,14 +80,20 @@ function mathQuestion(id,seed,spread){
   const a=ri(1,lim), b=ri(1,lim), sum=a+b, pet=pick(PETS()).name;
   const m=ri(2,9), n=ri(2,9), diff=Math.max(m,n)+ri(1,6+k*3), smaller=diff-ri(1,9);
   const family=({
-    'm-cpa-add':'add','m-bonds10':'bond','m-facts':'add','m-mixed':'sub',
-    'm-word':'word','m-word-plus':'word','m-count':'count',
-    'm-cpa-sub':'sub','m-sub10':'sub','m-doubles':'double',
-    'm-compare':'compare','m-ordinal':'ordinal','m-money':'money',
-    'm-time':'time','m-pattern':'pattern','m-logic':'logic',
-    'm-space':'space','m-focus':'focus','m-match':'match','m-combo':null,
+    'm-cpa-add':'add','m-facts':'add',
+    'm-word':'word','m-count':'count',
+    'm-cpa-sub':'sub','m-doubles':'double',
+    /* v94 · 旧独立课已并入阶段课：compare/match → focus，ordinal/space/time/
+       logic/money/pattern → think，word-plus → word。 */
+    'm-focus':'focus','m-think':'logic',
+    'm-combo':null,
     'm-count-groups':'countgroups','m-row-column':'rowcolumn'
   })[id];
+  /* v94 · 事实族课：题库耗尽时由 FactFamily 现场造，不走统一数字题 */
+  if(id==='m-family-easy'||id==='m-family-hard'){
+    if(typeof FactFamily!=='undefined'&&FactFamily.genFamily)
+      return shuffle(FactFamily.genFamily(1,{spread:k,level:id==='m-family-hard'?4:1}))[0];
+  }
   const f=family||pick(['add','sub','bond','double','compare','ordinal','word']);
   switch(f){
     case 'add':
@@ -159,7 +165,7 @@ function mathQuestion(id,seed,spread){
         return q(f[0],f[1],[ans,ans+1,Math.max(0,ans-1),ans+2],ans,
           `${a} + ${b} = ${ans}.`); }
     case 'compare':
-      { const x=ri(1,30+k*20), y=ri(1,30+k*20); if(x===y) y++;
+      { const x=ri(1,30+k*20); let y=ri(1,30+k*20); if(x===y) y++;
         return q(`Which number is greater? ${x} or ${y}?`,'Compare the tens first.',
           [Math.max(x,y),Math.min(x,y),x+y,Math.abs(x-y)],Math.max(x,y),
           `${Math.max(x,y)} is greater than ${Math.min(x,y)}.`); }
