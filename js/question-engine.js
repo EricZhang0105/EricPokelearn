@@ -227,8 +227,9 @@ function englishExpand(lessonId, level, need){
   if(lessonId==='e-phonics' && typeof PHONIC!=='undefined'){
     return PHONIC.fullSet().slice(0,Math.max(need,50));
   }
-  // 扩容时不受当前难度限制：把所有分级词都拿出来造新题，难度由题目本身体现
-  const pool=shuffle(wordPool(5)); const out=[];
+  /* v102 · 词池跟随难度档：简单档只出 L1 基础词（52 个），困难档放开到
+     全部分级词（100 个，含进阶词）。旧版写死 wordPool(5) 导致两档无差别。 */
+  const pool=shuffle(wordPool(level)); const out=[];
   for(const w of pool){
     if(out.length>=need) break;
     if(lessonId==='e-spell'){
@@ -863,8 +864,25 @@ function byDifficulty(bank,level){
     return {q,score};
   }).sort((a,b)=>a.score-b.score).map(x=>x.q);
 }
+/* v102 · 困难变体白名单：结构固定的专项课（凑十/破十/找不同/找规律/空间/
+   成组计数/倍数/连线/fact family 图解）题目形态锁死、数字本就在 10 以内，
+   强行换档只会重摇同难度题，故 hard 模式对它们保持不变（走原来的自动档）。
+   只有普通计算类 + 词汇类课程才吃显式困难档。 */
+const HARD_VARIANT_LESSONS={
+  'm-count':1,'m-word':1,'m-combo':1,          // 普通计算/应用/综合
+  'e-sight':1,'e-spell':1,'e-build':1,'e-grammar':1,  // 英文词汇/拼写/造句
+  'c-word':1                                   // 中文词语
+};
+function supportsHardVariant(lessonId){ return !!(lessonId && HARD_VARIANT_LESSONS[lessonId]); }
+
 function freshQuestions(lesson,lessonId,slots,opts){
-  const level=difficultyFor(lessonId);
+  /* v101 · 显式难度档：opts.forceLevel 可覆盖自动升级档。
+     简单库=1 档（数字≤20、基础词），困难库=4 档（数字≤50、进阶词）。
+     不传则沿用原来的「答对升级」逻辑，老行为完全不变。
+     v102 · 仅对支持困难变体的课程生效，结构固定专项课维持原档。 */
+  const autoLevel=difficultyFor(lessonId);
+  const forced=(opts && opts.forceLevel && supportsHardVariant(lessonId));
+  const level=forced ? Math.max(1,Math.min(5,Number(opts.forceLevel)||1)) : autoLevel;
   opts=Object.assign({},opts||{},{level});
   const isRead=lessonId==='e-read' || lessonId.indexOf('r-')===0;
   // 数学：把难度写回生成器的数字范围
@@ -1061,6 +1079,10 @@ function stats(lessonId){
 
 global.QEngine={ qKey,markShown,markMastered,isSeen,isSeenQ,normalizeQid,seenKeys,
                  difficultyFor,difficultyLabel:DIFF_LABEL,difficultyLabelEn:DIFF_LABEL_EN,freshQuestions,stats,
+                 /* v101 · 简单/困难两档：显式难度档常量，app 组题与回归共用 */
+                 MODE_LEVEL:{easy:1,hard:4},
+                 modeLevel:(m)=>m==='hard'?4:1,
+                 supportsHardVariant,
                  growPassages,bootExtraPassages,makeStory,ensurePassagePool,
                  /* 供 Node 回归测试 */
                  _internal:{hash32,normRaw,legacyKey,mathExpand,englishExpand,

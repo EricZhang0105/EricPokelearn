@@ -36,6 +36,9 @@ if(typeof QEngine!=='undefined' && QEngine.bootExtraPassages) QEngine.bootExtraP
 const state = {
   subject:null, lessonId:null, questions:[], idx:0,
   correct:0, total:0, selectedPokemon:null, reviewDone:false,
+  /* v101 · 难度模式：从课程列表进入一律 easy（简单题库）；
+     答完一套后可在结果页切 hard（困难题库）。More questions 沿用当前模式。 */
+  mode:'easy',
   /* v76 · 每题结算快照：答过一次后记 settled[idx]=true，
      翻回上一题重答时只恢复视觉反馈，不重复计分/扣能量/改错题本。 */
   settled:{}, snap:{}
@@ -1026,6 +1029,8 @@ function readOpts(){
   return { doneIds, level: (typeof readLevelFor==='function' ? readLevelFor(doneIds.length) : 1) };
 }
 function makeFresh(lesson, lessonId, slots, opts){
+  // v101 · 兜底路径也要响应难度模式：数学生成器读全局 MATH_LEVEL
+  if(opts && opts.forceLevel && typeof setMathLevel==='function') setMathLevel(opts.forceLevel);
   let best=null, bestSig='';
   for(let i=0;i<8;i++){
     const raw=(lesson.make ? (lesson.make(slots, opts)||[]) : []);
@@ -1037,7 +1042,10 @@ function makeFresh(lesson, lessonId, slots, opts){
   _lastSetSig[lessonId]=bestSig;
   return best || [];
 }
-function beginSession(subject,lessonId){
+function beginSession(subject,lessonId,mode){
+  /* v101 · 难度模式默认 easy；只有结果页显式点 Hard 才传 'hard'。
+     课程列表/宝可梦确认入口都不传 mode → 一律简单题库起步。 */
+  state.mode = (mode==='hard') ? 'hard' : 'easy';
   /* v87 · 只复习「同一节课」上一局的错题。
      旧实现取 lastSession 的全部错题，不带课 ID：孩子从别的题库退出来再进
      凑十法，上一课的错题就被垫到本套题里，看起来像「题库串了别的题型」。 */
@@ -1047,6 +1055,10 @@ function beginSession(subject,lessonId){
   const lesson=CURRICULUM[subject].lessons.find(l=>l.id===lessonId);
   // 阅读理解要按"已答对的题"过滤 + 按级别选文章（越读越长）
   const opts = readOpts();
+  // v101 · 把当前模式映射成难度档（easy=1 / hard=4），交给引擎覆盖自动升级档。
+  // 数学生成器的数字范围由引擎内部 setMathLevel(level) 同步设定。
+  opts.forceLevel = (typeof QEngine!=='undefined' && QEngine.modeLevel)
+    ? QEngine.modeLevel(state.mode) : (state.mode==='hard'?4:1);
   const slots=Math.max(0, QUESTIONS_PER_SET-mistakes.length);
   const useEngine = (typeof QEngine!=='undefined' && QEngine.freshQuestions);
   const build=(n)=> useEngine
@@ -2398,14 +2410,25 @@ function showResult(){
     : `${st.name} energy ⚡ ${d>=0?'+':''}${d} (答对 +${ENERGY_PER_ANSWER} / 答错 −${ENERGY_PER_ANSWER})<br>
       ${info.maxed?`🏆 MAX! Final form reached!${branchTip}`:`Lv${info.stage+1} · Energy ${Math.round(info.intoStage)}/${info.need} — keep going!${branchTip}`}`;
   $('#progressFill').style.width='100%';
+  /* v101 · 难度模式徽章 + 切换按钮：简单库答完可升困难库，困难库可退回简单库。
+     难度只影响出题档位，不动宝可梦能量/进化——升级靠答题表现，不靠选难度。 */
+  const hard=state.mode==='hard';
+  const modeBadge=hard
+    ? `<div class="result-mode hard">🔥 Hard Mode · challenge questions</div>`
+    : `<div class="result-mode easy">🌱 Easy Mode · starter questions</div>`;
+  const modeBtn=hard
+    ? `<button class="btn-secondary" id="easyModeBtn">🌱 Back to Easy</button>`
+    : `<button class="btn-primary" id="hardModeBtn">🔥 Try Hard Mode</button>`;
   $('#resultArea').innerHTML=`
     <h2>🎉 Lesson Complete!</h2>
+    ${modeBadge}
     <div class="result-score">${score}/${total}</div>
     <div class="result-msg">${msg}</div>
     <div class="result-poke">${pokeImgTag(st,'result-img'+(info.dead?' result-dead':''))}</div>
     <div class="result-msg">${energyLine}</div>
     <div class="result-actions">
       <button class="btn-primary" id="moreBtn">More questions 🔄</button>
+      ${modeBtn}
       <button class="btn-secondary" id="againBtn">Another lesson</button>
       <button class="btn-secondary" id="mistakeBtn2">Mistake book</button>
       <button class="btn-secondary" id="homeBtn2">Home</button>
@@ -2413,7 +2436,10 @@ function showResult(){
   show('screen-result');
   bindPokeImages($('#resultArea'));
   playCheer(state.selectedPokemon);          // 所选宝可梦专属音色的鼓励语
-  $('#moreBtn').onclick=()=>beginSession(state.subject,state.lessonId); // 同宝可梦、同课，刷新新题
+  $('#moreBtn').onclick=()=>beginSession(state.subject,state.lessonId,state.mode); // 同宝可梦、同课、同难度，刷新新题
+  const hb=$('#hardModeBtn'), eb=$('#easyModeBtn');
+  if(hb) hb.onclick=()=>beginSession(state.subject,state.lessonId,'hard');
+  if(eb) eb.onclick=()=>beginSession(state.subject,state.lessonId,'easy');
   $('#againBtn').onclick=()=>openSubject(state.subject);
   $('#mistakeBtn2').onclick=()=>openMistakes();
   $('#homeBtn2').onclick=()=>show('screen-home');

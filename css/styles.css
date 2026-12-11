@@ -387,6 +387,11 @@ body.ipad-standalone .topbar-title{ flex:1 1 auto; min-width:0;
 /* 结果页 */
 .result-area{text-align:center;background:var(--card);border-radius:24px;padding:26px;box-shadow:var(--shadow);}
 .result-area h2{font-size:30px;margin:0 0 8px;}
+/* v101 · 难度模式徽章（结果页） */
+.result-mode{display:inline-block;margin:2px auto 4px;padding:6px 16px;border-radius:20px;
+  font-size:15px;font-weight:800;letter-spacing:.2px;}
+.result-mode.easy{background:#E4F7EC;color:#1c7a4f;border:2px solid #A8E3C2;}
+.result-mode.hard{background:#FFE6D6;color:#B4501A;border:2px solid #FFB37A;}
 .result-score{font-size:60px;font-weight:800;color:#FF7A2F;}
 .result-msg{font-size:20px;margin:10px 0;}
 .result-poke{font-size:64px;margin:10px 0;}

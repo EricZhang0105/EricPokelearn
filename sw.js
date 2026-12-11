@@ -1,5 +1,14 @@
 /* PokeLearn service worker — offline-capable PWA
- * 缓存策略（v100）：
+ * 缓存策略（v102）：
+ * v102（2026-12-10）：
+ *   困难变体范围收敛：结构固定专项课（凑十/破十/找不同/找规律/空间/成组计数/
+ *   倍数/连线/fact family）维持自动档不变；只有普通计算类 + 词汇类吃 hard 档。
+ *   修 englishExpand 词池硬编码 wordPool(5)→wordPool(level)，进阶词真正生效。
+ * v101（2026-12-10）：
+ *   简单/困难两档题库：课程入口默认 easy（1 档基础库），答完在结果页点
+ *   「Try Hard Mode」切 hard（4 档挑战库：数字≤50/进阶词），可退回 easy。
+ *   引擎 freshQuestions 支持 opts.forceLevel 覆盖自动升级档，不传则行为不变。
+ * v100（2026-12-09）：
  * v96（2026-12-09）：
  *   触控笔手写：答题页任意空白处可用 Apple Pencil 写画（笔写禁滚、手指照常滚/
  *   点按钮），笔迹按「科目|课程|题干」指纹存 localStorage，翻页与重进保留。
@@ -184,7 +193,7 @@
  * v40（2026-11-16 语音统一）：所有音频 URL 带 ?a=2 版本参数，旧缓存（Flo 时代发闷的
  *   录音 + 63 只宝可梦的多音色鼓励语）不会再被复用；鼓励语改为统一女声 TTS。
  */
-const CACHE = 'pokelearn-v100';
+const CACHE = 'pokelearn-v102';
 const SHELL = [
   './',
   './index.html',
