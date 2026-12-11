@@ -46,8 +46,8 @@ const EXPECT = {
   lucario:['Mega Lucario'], chespin:['Mega Chesnaught'], fennekin:['Mega Delphox'],
   froakie:['Mega Greninja']
 };
-const DUAL = new Set(['charmander','pikachu']);   // 双形态 → 分支数组
-const SEQ  = new Set(['ralts']);                  // 顺序链摊平
+const DUAL = new Set(['charmander','pikachu']);   // v105 起双 MEGA 改成伊布式顺序两阶（X→Y）
+const SEQ  = new Set(['ralts','charmander','pikachu']);  // 顺序链摊平
 
 // 不依赖「链尾」：从所有阶里按 mega:true 找出 MEGA 形态与所在阶
 const formsOfStage = s => (Array.isArray(s) ? s : [s]);
@@ -68,8 +68,9 @@ Object.keys(EXPECT).forEach(id=>{
   ok(forms.every(f=>/超级石/.test(f.evo||'')), `${id} 的 MEGA 说明含超级石条件`);
   const mi=megaStageIdx(pk);
   if(DUAL.has(id)){
-    ok(mi>=0 && Array.isArray(pk.stages[mi]) && pk.stages[mi].length===2, `${id} 双 MEGA 是多选一分支阶`);
-    ok(isBranchStage(pk,mi), `${id} MEGA 阶被识别为分支阶`);
+    ok(mi>=0 && !Array.isArray(pk.stages[mi]), `${id} 双 MEGA 已改为顺序两阶（X→Y，不再是二选一）`);
+    ok(isSequentialChain(pk), `${id} 是伊布式顺序链`);
+    ok(!isBranchStage(pk,mi), `${id} MEGA 阶不是分支阶`);
   }
   if(SEQ.has(id)){
     ok(mi>=0 && !Array.isArray(pk.stages[mi]), `${id} 顺序链 MEGA 为线性形态（无分支）`);
@@ -111,13 +112,13 @@ const imgBefore=ci.form.imgId;
 for(let i=0;i<50;i++) Store.addEnergy('charmander',2);
 ok(Store.stageInfo('charmander').form.imgId===imgBefore, '最终形态能量免疫、不再变化');
 
-// 分支：喷火龙 MEGA X/Y 都能选
+// v105：MEGA X/Y 改成连续两阶，先 X 后 Y（伊布式顺序进化）
 const pk=POKEMON.find(p=>p.id==='charmander');
 const mi=megaStageIdx(pk);
-const opts=branchOptions(pk,mi);
-[0,1].forEach(b=>{
-  ok(X.formOf(pk,mi,b).name===opts[b].name, `MEGA 分支 ${b} 形态 = ${opts[b].name}`);
-});
+ok(pk.stages[mi].name==='Mega Charizard X' && pk.stages[mi+1].name==='Mega Charizard Y',
+   '喷火龙 MEGA X→Y 是连续两阶（先 X 后 Y）');
+ok(!isBranchStage(pk,mi) && !isBranchStage(pk,mi+1), 'MEGA X/Y 两阶都不再是二选一分支');
+ok(pk.stages[mi].mega===true && pk.stages[mi+1].mega===true, 'MEGA X/Y 两阶都带 mega:true');
 
 console.log('\n== 5. 渲染层 MEGA 标识 ==');
 const app=fs.readFileSync(path.join(R,'js/app.js'),'utf8');

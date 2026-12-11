@@ -65,8 +65,11 @@ Object.keys(EXPECT).forEach(id=>{
   ok(tail.imgId===imgId, `${id} 使用官方 G-Max 立绘 imgId=${imgId}`);
   ok(/极巨化/.test(tail.evo||''), `${id} 说明含极巨化条件`);
   if(DUAL_MEGA.has(id)){
-    const mi=pk.stages.findIndex(s=>Array.isArray(s)&&s.every(f=>f&&f.mega));
-    ok(mi>=0 && mi===pk.stages.length-2, `${id} G-Max 接在 MEGA X/Y 分支之后（不破坏分支）`);
+    // v105 起 MEGA X/Y 是连续两阶（stage3=X、stage4=Y），G-Max 接在 Y 之后为 stage5
+    const mi=pk.stages.findIndex(s=>s && !Array.isArray(s) && s.mega===true);
+    ok(mi>=0 && pk.stages[mi+1] && pk.stages[mi+1].mega===true && / X$/.test(pk.stages[mi].name) && / Y$/.test(pk.stages[mi+1].name),
+       `${id} MEGA X→Y 连续两阶`);
+    ok(mi>=0 && mi+2===pk.stages.length-1, `${id} G-Max 接在 MEGA Y 之后`);
   }
 });
 

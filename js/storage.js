@@ -1,7 +1,7 @@
 /* =========================================================
    存档层 v4：所有进度存于 localStorage
    save = {
-     schema: 7,
+     schema: 8,
      pokemon: { id: {energy, stage, branch, deadUntil} },  // stage 显式记录；deadUntil=昏睡到哪天
      lessonDone, mistakes, attempts, settings, lastSession, currentSession,
      readDone: { 'rp-cat#1': 时间戳 },   // 阅读理解里已经答对过的题
@@ -111,6 +111,24 @@ const Store = {
         m.branch=null;
       }
     });
+    /* v105 · 喷火龙/雷丘 MEGA X·Y 从二选一改成伊布式顺序两阶。
+       旧存档：stage=3 是 MEGA 分支阶，branch=0(X)/1(Y)；stage=4 是 G-Max。
+       新链 stage3=MegaX、stage4=MegaY、stage5=G-Max：
+       branch=0→stage3(X 不变)，branch=1→stage4(Y)，旧 stage4(G-Max)→stage5。 */
+    if(prevSchema < 8){
+      ['charmander','pikachu'].forEach(id=>{
+        const m=p[id]; if(!m) return;
+        if(Number.isInteger(m.branch) && m.stage===3){
+          const max=(POKEMON.find(pk=>pk.id===id)||{stages:[]}).stages.length-1;
+          m.stage=Math.min(max, 3 + m.branch);
+          m.branch=null;
+        }else if(m.stage===4){
+          // 旧 G-Max（branch 已在进化时清空）整体后移一阶
+          const max=(POKEMON.find(pk=>pk.id===id)||{stages:[]}).stages.length-1;
+          m.stage=Math.min(max, 5);
+        }
+      });
+    }
     // ---- schema 4：每阶 60 → 100 点，按比例折算已攒能量，进度不倒退 ----
     if(prevSchema < 4){
       Object.keys(p).forEach(id=>{
@@ -121,7 +139,7 @@ const Store = {
         }
       });
     }
-    this.data.schema = 7;
+    this.data.schema = 8;
     // 版本升级 / 缓存被清后主存档变空时，自动接回进度存档，不用重头再来
     this.migrateGuard();
     return this.data;
@@ -163,6 +181,20 @@ const Store = {
         m.branch=null;
       }
     });
+    /* v105 · 导入旧存档时的 MEGA 顺序化迁移（同 load） */
+    if(prevSchema < 8){
+      ['charmander','pikachu'].forEach(id=>{
+        const m=p[id]; if(!m) return;
+        if(Number.isInteger(m.branch) && m.stage===3){
+          const max=(POKEMON.find(pk=>pk.id===id)||{stages:[]}).stages.length-1;
+          m.stage=Math.min(max, 3 + m.branch);
+          m.branch=null;
+        }else if(m.stage===4){
+          const max=(POKEMON.find(pk=>pk.id===id)||{stages:[]}).stages.length-1;
+          m.stage=Math.min(max, 5);
+        }
+      });
+    }
     // 导入的是 v3 存档（60 点/阶）→ 折算成 100 点/阶
     if(prevSchema < 4){
       Object.keys(p).forEach(id=>{
@@ -174,7 +206,7 @@ const Store = {
       });
     }
     return {
-      schema:7, pokemon:p,
+      schema:8, pokemon:p,
       lessonDone: (d.lessonDone && typeof d.lessonDone==='object') ? d.lessonDone : {},
       mistakes: Array.isArray(d.mistakes) ? d.mistakes.filter(m=>m && m.q && m.subject) : [],
       attempts: Array.isArray(d.attempts) ? d.attempts.filter(a=>a && a.date) : [],
@@ -216,7 +248,7 @@ const Store = {
   },
   fresh(){
     const p={}; POKEMON.forEach(pk=>p[pk.id]=this.freshMon());
-    return { schema:7, pokemon:p, lessonDone:{}, mistakes:[], attempts:[], books:{}, readDone:{},
+    return { schema:8, pokemon:p, lessonDone:{}, mistakes:[], attempts:[], books:{}, readDone:{},
              qSeen:{}, qMastered:{}, qGrown:{}, extraPassages:[],
              settings:{ autoread:true, sound:true, zhread:true, mic:true },
              lastSession:null, currentSession:Date.now() };
@@ -669,7 +701,7 @@ const Store = {
     m.settings=local.settings||m.settings;
     m.currentSession=local.currentSession;
     m.lastSession=local.lastSession;
-    m.schema=7;
+    m.schema=8;
     this.data=m; this.save();
     return { pokemon:Object.keys(m.pokemon||{}).length,
              qSeen:Object.keys(m.qSeen||{}).length,

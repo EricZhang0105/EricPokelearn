@@ -1,5 +1,10 @@
 /* PokeLearn service worker — offline-capable PWA
- * 缓存策略（v104）：
+ * 缓存策略（v105）：
+ * v105（2026-12-11）：
+ *   喷火龙/雷丘的 MEGA X·Y 从「二选一分支」改成伊布式顺序进化：
+ *   喷火龙 → Mega X → 继续攒能量 → Mega Y → G-Max，两阶线性推进、答错不退化；
+ *   存档 schema 7→8 做旧档迁移（旧 branch 选择/旧 G-Max 阶映射到新阶）；
+ *   家族图鉴对这两条链改用能量石路线样式。
  * v104（2026-12-11）：
  *   宝可梦进化模块新增 GIGANTAMAX 超极巨化阶段：13 条官方进化链末端（MEGA 之后）
  *   追加 G-Max 形态（妙蛙花/喷火龙/水箭龟/巴大蝶/皮卡丘/喵喵/怪力/耿鬼/伊布/
@@ -202,7 +207,7 @@
  * v40（2026-11-16 语音统一）：所有音频 URL 带 ?a=2 版本参数，旧缓存（Flo 时代发闷的
  *   录音 + 63 只宝可梦的多音色鼓励语）不会再被复用；鼓励语改为统一女声 TTS。
  */
-const CACHE = 'pokelearn-v104';
+const CACHE = 'pokelearn-v105';
 const SHELL = [
   './',
   './index.html',

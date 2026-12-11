@@ -39,8 +39,10 @@ const POKEMON = [
   /* ---------- 关都 Kanto ---------- */
   C('bulbasaur','Bulbasaur','妙蛙种子','#6FCF57','🌱',[
     S('Bulbasaur','妙蛙种子','🌱',1), S('Ivysaur','妙蛙草','🌿',2), S('Venusaur','妙蛙花','🌳',3)]),
+  /* v105 · 小火龙改成伊布式顺序链：喷火龙 → Mega X → Mega Y → G-Max 依次进化 */
   C('charmander','Charmander','小火龙','#FF7B29','🔥',[
-    S('Charmander','小火龙','🔥',4), S('Charmeleon','火恐龙','🌟',5), S('Charizard','喷火龙','🐉',6)]),
+    S('Charmander','小火龙','🔥',4), S('Charmeleon','火恐龙','🌟',5), S('Charizard','喷火龙','🐉',6)],
+    { sequential:true }),
   C('squirtle','Squirtle','杰尼龟','#3DA5FF','💧',[
     S('Squirtle','杰尼龟','💧',7), S('Wartortle','卡咪龟','🐢',8), S('Blastoise','水箭龟','🌊',9)]),
   C('caterpie','Caterpie','绿毛虫','#8DC65A','🐛',[
@@ -52,8 +54,10 @@ const POKEMON = [
   /* ★ 阿柏怪（动画里火箭队詹姆斯的爱宠） */
   C('ekans','Ekans','阿柏蛇','#9B7FD4','🐍',[
     S('Ekans','阿柏蛇','🐍',23), S('Arbok','阿柏怪','🐍',24)]),
+  /* v105 · 皮卡丘改成伊布式顺序链：雷丘 → Mega X → Mega Y → G-Max 依次进化 */
   C('pikachu','Pikachu','皮卡丘','#FFD93D','⚡',[
-    S('Pichu','皮丘','⚡',172), S('Pikachu','皮卡丘','⚡',25), S('Raichu','雷丘','🔋',26)]),
+    S('Pichu','皮丘','⚡',172), S('Pikachu','皮卡丘','⚡',25), S('Raichu','雷丘','🔋',26)],
+    { sequential:true }),
   C('sandshrew','Sandshrew','穿山鼠','#D8B271','🦔',[
     S('Sandshrew','穿山鼠','🦔',27), S('Sandslash','穿山王','⚔️',28)]),
   C('cleffa','Cleffa','皮宝宝','#F2B6CF','⭐',[
@@ -194,12 +198,13 @@ const POKEMON = [
    ========================================================= */
 const MEGA = {
   bulbasaur:[S('Mega Venusaur','超级妙蛙花','🌺',10033,'超级石 · 妙蛙花超级进化',{mega:true})],
-  charmander:[[S('Mega Charizard X','超级喷火龙X','🐉',10034,'火/龙 · 喷火龙超级石X',{mega:true}),
-               S('Mega Charizard Y','超级喷火龙Y','🔥',10035,'火/飞行 · 喷火龙超级石Y',{mega:true})]],
+  /* v105 · X/Y 改成伊布式顺序两阶：先 X、继续攒能量再 Y（不再是二选一分支） */
+  charmander:[S('Mega Charizard X','超级喷火龙X','🐉',10034,'火/龙 · 喷火龙超级石X',{mega:true}),
+              S('Mega Charizard Y','超级喷火龙Y','🔥',10035,'火/飞行 · 喷火龙超级石Y',{mega:true})],
   squirtle:[S('Mega Blastoise','超级水箭龟','🌊',10036,'超级石 · 水箭龟超级进化',{mega:true})],
   pidgey:[S('Mega Pidgeot','超级大比鸟','🪽',10073,'超级石 · 大比鸟超级进化',{mega:true})],
-  pikachu:[[S('Mega Raichu X','超级雷丘X','⚡',10304,'超级石X · 雷丘超级进化',{mega:true}),
-            S('Mega Raichu Y','超级雷丘Y','🔋',10305,'超级石Y · 雷丘超级进化',{mega:true})]],
+  pikachu:[S('Mega Raichu X','超级雷丘X','⚡',10304,'超级石X · 雷丘超级进化',{mega:true}),
+           S('Mega Raichu Y','超级雷丘Y','🔋',10305,'超级石Y · 雷丘超级进化',{mega:true})],
   cleffa:[S('Mega Clefable','超级皮可西','✨',10278,'超级石 · 皮可西超级进化',{mega:true})],
   abra:[S('Mega Alakazam','超级胡地','🔮',10037,'超级石 · 胡地超级进化',{mega:true})],
   gastly:[S('Mega Gengar','超级耿鬼','🟣',10038,'超级石 · 耿鬼超级进化',{mega:true})],
