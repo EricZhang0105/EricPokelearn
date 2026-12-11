@@ -102,7 +102,7 @@ const POKEMON = [
   C('magikarp','Magikarp','鲤鱼王','#F19A5C','🐟',[
     S('Magikarp','鲤鱼王','🐟',129), S('Gyarados','暴鲤龙','🐲',130)]),
   /* ★ 伊布：独立的「能量石顺序进化」链，不走下方 select-one 分支逻辑 */
-  C('eevee','Eevee','伊布','#C9A66B','⭐',EEVEE_CHAIN,{ sequential:true }),
+  C('eevee','Eevee','伊布','#C9A66B','⭐',EEVEE_CHAIN.slice(),{ sequential:true }),
   C('porygon','Porygon','多边兽','#E28AA8','💠',[
     S('Porygon','多边兽','💠',137), S('Porygon2','多边兽Ⅱ','🔷',233), S('Porygon-Z','多边兽Ｚ','🟣',474)]),
   C('dratini','Dratini','迷你龙','#F2A65A','🐉',[
@@ -237,6 +237,37 @@ Object.keys(MEGA).forEach(id=>{
   }
 });
 function isMegaForm(f){ return !!(f && f.mega); }
+
+/* =========================================================
+   GIGANTAMAX 超极巨化 · 官方确认（v104）
+   - 剑/盾世代共 32 种可超极巨化，现有进化链中有 13 种对应
+   - 在链尾追加 G-Max 阶段（MEGA 之后）；伊布顺序链摊平成线性一阶
+   - 形态带 gmax:true 标记，imgId 指向官方 G-Max 立绘（PokeAPI id）
+   资料：Bulbapedia Gigantamax（Sword/Shield + The Isle of Armor）
+   ========================================================= */
+const GMAX_NOTE='极巨化 · 战斗中才会出现的巨大形态';
+const GMAX = {
+  bulbasaur:[S('G-Max Venusaur','超极巨化妙蛙花','🌺',10195,GMAX_NOTE,{gmax:true})],
+  charmander:[S('G-Max Charizard','超极巨化喷火龙','🔥',10196,GMAX_NOTE,{gmax:true})],
+  squirtle:[S('G-Max Blastoise','超极巨化水箭龟','🌊',10197,GMAX_NOTE,{gmax:true})],
+  caterpie:[S('G-Max Butterfree','超极巨化巴大蝶','🦋',10198,GMAX_NOTE,{gmax:true})],
+  pikachu:[S('G-Max Pikachu','超极巨化皮卡丘','⚡',10199,GMAX_NOTE,{gmax:true})],
+  meowth:[S('G-Max Meowth','超极巨化喵喵','🪙',10200,GMAX_NOTE,{gmax:true})],
+  machop:[S('G-Max Machamp','超极巨化怪力','💪',10201,GMAX_NOTE,{gmax:true})],
+  gastly:[S('G-Max Gengar','超极巨化耿鬼','👻',10202,GMAX_NOTE,{gmax:true})],
+  eevee:[S('G-Max Eevee','超极巨化伊布','⭐',10205,GMAX_NOTE,{gmax:true})],
+  snorlax:[S('G-Max Snorlax','超极巨化卡比兽','😴',10206,GMAX_NOTE,{gmax:true})],
+  grookey:[S('G-Max Rillaboom','超极巨化轰擂金刚猩','🥁',10209,GMAX_NOTE,{gmax:true})],
+  scorbunny:[S('G-Max Cinderace','超极巨化闪焰王牌','⚽',10210,GMAX_NOTE,{gmax:true})],
+  sobble:[S('G-Max Inteleon','超极巨化千面避役','🎯',10211,GMAX_NOTE,{gmax:true})]
+};
+Object.keys(GMAX).forEach(id=>{
+  const pk=POKEMON.find(p=>p.id===id);
+  if(!pk) return;
+  GMAX[id].forEach(f=>pk.stages.push(f));
+});
+function isGmaxForm(f){ return !!(f && f.gmax); }
+
 
 /* 取某一阶的形态（考虑分支） */
 function formOf(pk, stage, branch){

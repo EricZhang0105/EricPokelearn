@@ -1,7 +1,7 @@
 /* 伊布「能量石顺序进化」回归测试
  *   node tools/eevee_check.js
  * 断言：
- *   1) 伊布是独立顺序链（9 阶），不与其他多选一分支共用逻辑
+ *   1) 伊布是独立顺序链（本体 + 8 形态 + G-Max 超极巨化 = 10 阶），不与其他多选一分支共用逻辑
  *   2) 每满 100 能量按顺序拿石头变身，变过的形态不重复
  *   3) 变身之后继续攒能量还能再变；最终形态后免疫
  *   4) 答错不会退化（不回头），首页形象跟 form.imgId 一起变
@@ -33,16 +33,17 @@ Store.load();
 console.log('== 数据定义 ==');
 const pk = Store.stageInfo('eevee').pk;
 ok(isSequentialChain(pk), '伊布标记为独立顺序链');
-ok(pk.stages.length === 9 && EEVEE_CHAIN.length === 9, '伊布链为 9 阶（本体 + 8 形态）');
-ok(Store.maxStage('eevee') === 8, 'maxStage = 8');
+ok(pk.stages.length === 10 && EEVEE_CHAIN.length === 9, '伊布链为 10 阶（本体 + 8 形态 + G-Max），且 EEVEE_CHAIN 常量未被污染');
+ok(Store.maxStage('eevee') === 9, 'maxStage = 9');
 ok(!Array.isArray(pk.stages[1]), '第 2 阶不再是「多选一」数组');
-ok(pk.stages.slice(1).every((s, i) => s === EEVEELUTIONS[i]), '形态顺序 = 水/雷/火/日/月/叶/冰/仙');
+ok(pk.stages.slice(1,9).every((s, i) => s === EEVEELUTIONS[i]), '形态顺序 = 水/雷/火/日/月/叶/冰/仙');
+ok(pk.stages[9].gmax === true && pk.stages[9].name === 'G-Max Eevee', '末阶为 G-Max 超极巨化伊布');
 
 console.log('== 顺序进化 ==');
 localStorage.clear(); Store.load();
 const seen = [];
 let evolutions = 0;
-for (let i = 0; i < 400; i++) {
+for (let i = 0; i < 500; i++) {
   const r = Store.addEnergy('eevee', 2);
   if (r.evolved) {
     evolutions++;
@@ -50,10 +51,10 @@ for (let i = 0; i < 400; i++) {
     seen.push(f.imgId);
   }
 }
-ok(evolutions === 8, `400 次答对（800 能量）恰好进化 8 次，实际 ${evolutions}`);
-ok(new Set(seen).size === 8, '8 次变身没有重复形态');
-ok(Store.stageInfo('eevee').form.name === 'Sylveon', '最终形态是仙子伊布');
-ok(Store.stageInfo('eevee').stage === 8, 'stage 到达 8');
+ok(evolutions === 9, `500 次答对（1000 能量）恰好进化 9 次，实际 ${evolutions}`);
+ok(new Set(seen).size === 9, '9 次变身没有重复形态');
+ok(Store.stageInfo('eevee').form.name === 'G-Max Eevee', '最终形态是超极巨化伊布');
+ok(Store.stageInfo('eevee').stage === 9, 'stage 到达 9');
 const beforeMax = Store.stageInfo('eevee').form.imgId;
 Store.addEnergy('eevee', 100);
 ok(Store.stageInfo('eevee').form.imgId === beforeMax, '最终形态后能量免疫，不再变化');
@@ -61,7 +62,7 @@ ok(Store.stageInfo('eevee').form.imgId === beforeMax, '最终形态后能量免�
 console.log('== 形象跟随 ==');
 localStorage.clear(); Store.load();
 const imgs = [];
-for (let i = 0; i < 400; i++) {
+for (let i = 0; i < 500; i++) {
   if (Store.addEnergy('eevee', 2).evolved) imgs.push(Store.stageInfo('eevee').form.imgId);
 }
 ok(imgs[0] === 134 && imgs[1] === 135, '首页形象先变水伊布(134)，再变雷伊布(135)');

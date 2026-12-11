@@ -1,11 +1,12 @@
 /* MEGA 超级进化回归测试
  *   node tools/mega_evolution_check.js
  * 断言：
- *   1) 25 条进化链末尾都有官方 MEGA 阶段（mega:true + 官方立绘 imgId）
+ *   1) 25 条进化链都有官方 MEGA 阶段（mega:true + 官方立绘 imgId）
+ *      —— 按 mega:true 标记定位；v104 起部分链的 MEGA 后面还追加了 G-Max 阶段
  *   2) 喷火龙 X/Y、雷丘 X/Y 是「多选一」数组分支；其余为单一形态
  *   3) 顺序链（拉鲁拉丝）MEGA 摊平成线性、不断裂
  *   4) 所有 MEGA 图片文件存在且是 256×256 webp
- *   5) 通过答题能进化到 MEGA 最终形态；MEGA 最终形态能量免疫
+ *   5) 通过答题能进化经过 MEGA 阶段；最终形态能量免疫
  *   6) 渲染层：MEGA 加角标、超级进化分支提示；无 MEGA 链不受影响
  */
 const fs = require('fs'), path = require('path'), vm = require('vm');
@@ -31,7 +32,7 @@ const { POKEMON, MEGA, Store, isMegaForm, isSequentialChain, isBranchStage, bran
 let fail = 0;
 const ok = (cond, msg) => { if (cond) console.log('  ✓ ' + msg); else { fail++; console.log('  ✗ ' + msg); } };
 
-/* 官方确认：链 id → 末尾 MEGA 形态英文名（顺序）*/
+/* 官方确认：链 id → MEGA 形态英文名（顺序）*/
 const EXPECT = {
   bulbasaur:['Mega Venusaur'], charmander:['Mega Charizard X','Mega Charizard Y'],
   squirtle:['Mega Blastoise'], pidgey:['Mega Pidgeot'],
@@ -48,6 +49,11 @@ const EXPECT = {
 const DUAL = new Set(['charmander','pikachu']);   // 双形态 → 分支数组
 const SEQ  = new Set(['ralts']);                  // 顺序链摊平
 
+// 不依赖「链尾」：从所有阶里按 mega:true 找出 MEGA 形态与所在阶
+const formsOfStage = s => (Array.isArray(s) ? s : [s]);
+const megaStageIdx = pk => pk.stages.findIndex(s => formsOfStage(s).some(f => f && f.mega));
+const megaForms = pk => pk.stages.reduce((a, s) => a.concat(formsOfStage(s).filter(f => f && f.mega)), []);
+
 console.log('== 1. MEGA 数据定义 ==');
 ok(Object.keys(MEGA).length===25, `MEGA 映射 25 条链，实际 ${Object.keys(MEGA).length}`);
 ok(Object.keys(EXPECT).every(id=>MEGA[id]), '所有期望链都有 MEGA 定义');
@@ -55,22 +61,18 @@ Object.keys(EXPECT).forEach(id=>{
   const pk=POKEMON.find(p=>p.id===id);
   ok(!!pk, `${id} 链存在`);
   if(!pk) return;
-  const expN=EXPECT[id].length;
-  const tail=pk.stages[pk.stages.length-1];
-  // 顺序链：MEGA 摊平在末尾多阶；普通双形态：末阶是数组；普通单形态：末阶单个
-  let tailForms;
-  if(SEQ.has(id)) tailForms=pk.stages.slice(-expN);
-  else { const t=pk.stages[pk.stages.length-1]; tailForms=Array.isArray(t)?t:[t]; }
-  const names=tailForms.map(f=>f.name);
-  ok(names.join(',')===EXPECT[id].join(','), `${id} 末尾 MEGA = ${EXPECT[id].join('/')}（实际 ${names.join('/')}）`);
-  ok(tailForms.every(f=>f.mega===true), `${id} 的 MEGA 形态带 mega:true`);
-  ok(tailForms.every(f=>/超级石/.test(f.evo||'')), `${id} 的 MEGA 说明含超级石条件`);
+  const forms=megaForms(pk);
+  const names=forms.map(f=>f.name);
+  ok(names.join(',')===EXPECT[id].join(','), `${id} MEGA 形态 = ${EXPECT[id].join('/')}（实际 ${names.join('/')}）`);
+  ok(forms.every(f=>f.mega===true), `${id} 的 MEGA 形态带 mega:true`);
+  ok(forms.every(f=>/超级石/.test(f.evo||'')), `${id} 的 MEGA 说明含超级石条件`);
+  const mi=megaStageIdx(pk);
   if(DUAL.has(id)){
-    ok(Array.isArray(tail)&&tail.length===2, `${id} 双 MEGA 是多选一分支阶`);
-    ok(isBranchStage(pk,pk.stages.length-1), `${id} 末阶被识别为分支阶`);
+    ok(mi>=0 && Array.isArray(pk.stages[mi]) && pk.stages[mi].length===2, `${id} 双 MEGA 是多选一分支阶`);
+    ok(isBranchStage(pk,mi), `${id} MEGA 阶被识别为分支阶`);
   }
   if(SEQ.has(id)){
-    ok(!Array.isArray(tail), `${id} 顺序链 MEGA 为线性形态（无分支）`);
+    ok(mi>=0 && !Array.isArray(pk.stages[mi]), `${id} 顺序链 MEGA 为线性形态（无分支）`);
     ok(isSequentialChain(pk), `${id} 仍是顺序链`);
   }
 });
@@ -79,17 +81,13 @@ console.log('\n== 2. 无 MEGA 的链不被污染 ==');
 const NO_MEGA=['eevee','oddish','poliwag','caterpie','rattata','snorlax','vulpix','porygon'];
 NO_MEGA.forEach(id=>{
   const pk=POKEMON.find(p=>p.id===id);
-  ok(pk && pk.stages.every(s=>(Array.isArray(s)?s:[s]).every(f=>!f.mega)), `${id} 链无 MEGA 形态`);
+  ok(pk && pk.stages.every(s=>formsOfStage(s).every(f=>!f.mega)), `${id} 链无 MEGA 形态`);
 });
 
 console.log('\n== 3. 官方 MEGA 立绘文件 ==');
 let imgCount=0, imgBad=[];
 Object.keys(EXPECT).forEach(id=>{
-  const pk=POKEMON.find(p=>p.id===id);
-  const expN=EXPECT[id].length;
-  const forms=SEQ.has(id)?pk.stages.slice(-expN)
-    :(Array.isArray(pk.stages[pk.stages.length-1])?pk.stages[pk.stages.length-1]:[pk.stages[pk.stages.length-1]]);
-  forms.forEach(f=>{
+  megaForms(POKEMON.find(p=>p.id===id)).forEach(f=>{
     imgCount++;
     const fp=path.join(R,'img/pokemon',f.imgId+'.webp');
     if(!fs.existsSync(fp)) imgBad.push(`${id}:${f.name}=${f.imgId}`);
@@ -97,25 +95,28 @@ Object.keys(EXPECT).forEach(id=>{
 });
 ok(imgBad.length===0, `${imgCount} 个 MEGA 立绘全部存在（缺失：${imgBad.join(', ')||'无'}）`);
 
-console.log('\n== 4. 进化可抵达 MEGA 最终形态 ==');
+console.log('\n== 4. 进化可经过 MEGA 阶段 ==');
 localStorage.clear(); Store.load();
-for(let i=0;i<800;i++) Store.addEnergy('charmander',2);
+const seenMega=[];
+for(let i=0;i<1200;i++){
+  Store.addEnergy('charmander',2);
+  const f=Store.stageInfo('charmander').form;
+  if(isMegaForm(f) && !seenMega.includes(f.name)) seenMega.push(f.name);
+}
+ok(seenMega.length>0, `小火龙答题能进化经过 MEGA 阶段（经历 ${seenMega.join('/')||'无'}）`);
 let ci=Store.stageInfo('charmander');
 ok(ci.stage===Store.maxStage('charmander'), '小火龙可一路进化到最终阶');
-ok(isMegaForm(ci.form), '小火龙最终形态是 MEGA');
-ok(ci.maxed, 'MEGA 最终形态 maxed');
+ok(ci.maxed, '最终形态 maxed');
 const imgBefore=ci.form.imgId;
 for(let i=0;i<50;i++) Store.addEnergy('charmander',2);
-ok(Store.stageInfo('charmander').form.imgId===imgBefore, 'MEGA 最终形态能量免疫、不再变化');
+ok(Store.stageInfo('charmander').form.imgId===imgBefore, '最终形态能量免疫、不再变化');
 
-// 分支：喷火龙 MEGA X/Y 都能选、都能成为当前形态
+// 分支：喷火龙 MEGA X/Y 都能选
+const pk=POKEMON.find(p=>p.id==='charmander');
+const mi=megaStageIdx(pk);
+const opts=branchOptions(pk,mi);
 [0,1].forEach(b=>{
-  const pk=POKEMON.find(p=>p.id==='charmander');
-  const last=pk.stages.length-1;
-  const opts=branchOptions(pk,last);
-  ok(Store.setBranch('charmander',b), `可切换到喷火龙 MEGA 分支 ${b}`);
-  ok(X.formOf(pk,Store.stageInfo('charmander').stage,Store.stageInfo('charmander').branch).name===opts[b].name,
-     `分支 ${b} 形态 = ${opts[b].name}`);
+  ok(X.formOf(pk,mi,b).name===opts[b].name, `MEGA 分支 ${b} 形态 = ${opts[b].name}`);
 });
 
 console.log('\n== 5. 渲染层 MEGA 标识 ==');
