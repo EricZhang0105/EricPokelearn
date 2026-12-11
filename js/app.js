@@ -667,7 +667,9 @@ window.__onSaved = updateStorageUI;
 
 /* ---------- 宝可梦图像（官方图 + emoji 兜底） ---------- */
 function pokeImgTag(st, cls){
-  return `<img class="poke-img ${cls||''}" src="${pokeImg(st.imgId)}" data-emoji="${st.emoji}" alt="${st.name}">`;
+  const img=`<img class="poke-img ${cls||''}" src="${pokeImg(st.imgId)}" data-emoji="${st.emoji}" alt="${st.name}">`;
+  /* MEGA 超级进化：统一加角标，家族图鉴 / 分支选择 / 进化动画 / 首页全部生效 */
+  return (st && st.mega) ? `<span class="mega-wrap">${img}<b class="mega-badge">MEGA</b></span>` : img;
 }
 function bindPokeImages(root){
   (root||document).querySelectorAll('img.poke-img').forEach(img=>{
@@ -2284,7 +2286,11 @@ function showBranchPicker(id, stage, done){
   const pk=POKEMON.find(p=>p.id===id);
   const opts=branchOptions(pk,stage);
   const multi = opts.length>3;
-  $('#branchHint').innerHTML = multi
+  const isMega = opts.length>0 && opts.every(f=>f && f.mega);
+  $('#branchHint').innerHTML = isMega
+    ? `🌟 <b>超级进化！</b>${pk.cn} 可以超级进化成 <b>${opts.length} 种</b>样子（如喷火龙X / Y）！选一个吧～<br>
+       <span class="muted">超级进化需要超级石和训练家的羁绊，是很特别的进化哦</span>`
+    : multi
     ? `${pk.cn} 可以变成 <b>${opts.length} 种</b>不同的样子！选一个吧 ✨<br>
        <span class="muted">选完也能在首页点头像看全家福、随时换另一种</span>`
     : `${pk.cn} 有 ${opts.length} 条进化路线，选一个吧！ ✨`;

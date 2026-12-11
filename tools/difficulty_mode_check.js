@@ -148,7 +148,8 @@ ok('CSS 有难度徽章样式', /\.result-mode\{/.test(css) && /\.result-mode\.h
 /* ---- ⑥ 版本 ---- */
 const pkg=JSON.parse(F('package.json'));
 const ver=String(pkg.version).split('.')[0];
-ok('package 版本 102', ver==='102', ver);
+const swVer=(F('sw.js').match(/pokelearn-v(\d+)/)||[])[1];
+ok('package 版本与 sw 缓存版本一致（无需随发版手改）', !!swVer && parseInt(ver,10)===parseInt(swVer,10), ver+' / '+swVer);
 ok('sw 缓存版本对齐', new RegExp('pokelearn-v'+ver).test(F('sw.js')));
 ok('cloud-config 版本对齐', new RegExp('v'+ver+' · ').test(F('js/cloud-config.js')));
 

@@ -14,7 +14,8 @@ const ENERGY_PER_ANSWER = 2;    // 每道题：答对 +2，答错 −2
 function pokeImg(id){ return 'img/pokemon/'+id+'.webp'; }
 
 /* evo = 官方进化条件（石頭 / 亲密度 / 时间…），只用于给孩子看的说明 */
-const S = (name,cn,emoji,imgId,evo)=>({name,cn,emoji,imgId,evo});
+const S = (name,cn,emoji,imgId,evo,opt)=>({name,cn,emoji,imgId,evo,...(opt||{})});
+/* MEGA 超级进化形态：opt.mega=true，用官方 MEGA 立绘（PokeAPI id → img/pokemon/<id>.webp） */
 const C = (id,name,cn,color,emoji,stages,opt)=>({id,name,cn,color,emoji,stages,...(opt||{})});
 
 /* 分支形态：伊布 8 种进化（官方：全部由「进化石 / 亲密度 + 时间 / 地点 / 妖精招」决定） */
@@ -183,6 +184,59 @@ const POKEMON = [
   C('sobble','Sobble','泪眼蜥','#6FA8DC','🦎',[
     S('Sobble','泪眼蜥','🦎',816), S('Drizzile','变涩蜥','💧',817), S('Inteleon','千面避役','🕵️',818)]),
 ];
+
+/* =========================================================
+   MEGA 超级进化 · 官方确认的进化链追加（v103）
+   - 普通链：在链尾追加 MEGA 阶段；双形态（喷火龙/雷丘 X·Y）用数组做「多选一」
+   - 顺序链（拉鲁拉丝）：追加两个线性 MEGA 阶段，保持「变过的不重复」
+   - 形态带 mega:true 标记，evo 写官方超级石条件，imgId 指向官方 MEGA 立绘
+   资料：Bulbapedia Mega Evolution / MEdex（截至 Z-A + Mega Dimension，93 形态）
+   ========================================================= */
+const MEGA = {
+  bulbasaur:[S('Mega Venusaur','超级妙蛙花','🌺',10033,'超级石 · 妙蛙花超级进化',{mega:true})],
+  charmander:[[S('Mega Charizard X','超级喷火龙X','🐉',10034,'火/龙 · 喷火龙超级石X',{mega:true}),
+               S('Mega Charizard Y','超级喷火龙Y','🔥',10035,'火/飞行 · 喷火龙超级石Y',{mega:true})]],
+  squirtle:[S('Mega Blastoise','超级水箭龟','🌊',10036,'超级石 · 水箭龟超级进化',{mega:true})],
+  pidgey:[S('Mega Pidgeot','超级大比鸟','🪽',10073,'超级石 · 大比鸟超级进化',{mega:true})],
+  pikachu:[[S('Mega Raichu X','超级雷丘X','⚡',10304,'超级石X · 雷丘超级进化',{mega:true}),
+            S('Mega Raichu Y','超级雷丘Y','🔋',10305,'超级石Y · 雷丘超级进化',{mega:true})]],
+  cleffa:[S('Mega Clefable','超级皮可西','✨',10278,'超级石 · 皮可西超级进化',{mega:true})],
+  abra:[S('Mega Alakazam','超级胡地','🔮',10037,'超级石 · 胡地超级进化',{mega:true})],
+  gastly:[S('Mega Gengar','超级耿鬼','🟣',10038,'超级石 · 耿鬼超级进化',{mega:true})],
+  magikarp:[S('Mega Gyarados','超级暴鲤龙','🐲',10041,'超级石 · 暴鲤龙超级进化',{mega:true})],
+  dratini:[S('Mega Dragonite','超级快龙','🐉',10281,'超级石 · 快龙超级进化',{mega:true})],
+  chikorita:[S('Mega Meganium','超级大竺葵','🌸',10282,'超级石 · 大竺葵超级进化',{mega:true})],
+  totodile:[S('Mega Feraligatr','超级大力鳄','🌊',10283,'超级石 · 大力鳄超级进化',{mega:true})],
+  larvitar:[S('Mega Tyranitar','超级班基拉斯','⛰️',10049,'超级石 · 班基拉斯超级进化',{mega:true})],
+  mareep:[S('Mega Ampharos','超级电龙','💡',10045,'超级石 · 电龙超级进化',{mega:true})],
+  ralts:[S('Mega Gardevoir','超级沙奈朵','💫',10051,'超级石 · 沙奈朵超级进化',{mega:true}),
+         S('Mega Gallade','超级艾路雷朵','⚔️',10068,'超级石 · 艾路雷朵超级进化',{mega:true})],
+  treecko:[S('Mega Sceptile','超级蜥蜴王','🌳',10065,'超级石 · 蜥蜴王超级进化',{mega:true})],
+  torchic:[S('Mega Blaziken','超级火焰鸡','🔥',10050,'超级石 · 火焰鸡超级进化',{mega:true})],
+  mudkip:[S('Mega Swampert','超级巨沼怪','🏞️',10064,'超级石 · 巨沼怪超级进化',{mega:true})],
+  beldum:[S('Mega Metagross','超级巨金怪','🤖',10076,'超级石 · 巨金怪超级进化',{mega:true})],
+  bagon:[S('Mega Salamence','超级暴飞龙','🐉',10089,'超级石 · 暴飞龙超级进化',{mega:true})],
+  gible:[S('Mega Garchomp','超级烈咬陆鲨','🗡️',10058,'超级石 · 烈咬陆鲨超级进化',{mega:true})],
+  lucario:[S('Mega Lucario','超级路卡利欧','🥊',10059,'超级石 · 路卡利欧超级进化',{mega:true})],
+  chespin:[S('Mega Chesnaught','超级布里卡隆','🌳',10292,'超级石 · 布里卡隆超级进化',{mega:true})],
+  fennekin:[S('Mega Delphox','超级妖火红狐','🔮',10293,'超级石 · 妖火红狐超级进化',{mega:true})],
+  froakie:[S('Mega Greninja','超级甲贺忍蛙','🥷',10294,'超级石 · 甲贺忍蛙超级进化',{mega:true})]
+};
+/* 把 MEGA 阶段接到对应进化链末端：普通单形态直接 push，双形态作为「多选一」分支阶 */
+Object.keys(MEGA).forEach(id=>{
+  const pk=POKEMON.find(p=>p.id===id);
+  if(!pk) return;
+  const add=MEGA[id];
+  if(isSequentialChain(pk) || pk.sequential){
+    // 顺序链：摊平成线性 MEGA 阶段（拉鲁拉丝 → 沙奈朵 → 艾路雷朵 → 超级沙奈朵 → 超级艾路雷朵）
+    add.forEach(f=>pk.stages.push(f));
+  }else if(Array.isArray(add[0])){
+    pk.stages.push(add[0]);   // 双形态：一个数组 = 一个多选一分支阶
+  }else{
+    add.forEach(f=>pk.stages.push(f));
+  }
+});
+function isMegaForm(f){ return !!(f && f.mega); }
 
 /* 取某一阶的形态（考虑分支） */
 function formOf(pk, stage, branch){
