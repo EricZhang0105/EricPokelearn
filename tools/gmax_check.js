@@ -56,20 +56,22 @@ Object.keys(EXPECT).forEach(id=>{
   const pk=POKEMON.find(p=>p.id===id);
   ok(!!pk, `${id} 链存在`);
   if(!pk) return;
-  const tail=pk.stages[pk.stages.length-1];          // G-Max 恒为末阶（无分支）
+  // v107 起 pikachu / meowth 的 G-Max 之后追加了阿罗拉形态，故按 gmax:true 定位、不假设末阶
+  const gi=pk.stages.findIndex(s=>s && !Array.isArray(s) && s.gmax===true);
+  const tail=gi>=0 ? pk.stages[gi] : pk.stages[pk.stages.length-1];
   const [en,cn,imgId]=EXPECT[id];
-  ok(!Array.isArray(tail) && tail.name===en, `${id} 末阶 = ${en}（实际 ${tail.name}）`);
+  ok(gi>=0 && tail.name===en, `${id} 含 G-Max 阶段 = ${en}（实际 ${tail.name}）`);
   ok(tail.cn===cn, `${id} 中文名 = ${cn}`);
   ok(tail.gmax===true && isGmaxForm(tail), `${id} 形态带 gmax:true`);
   ok(!tail.mega, `${id} G-Max 不是 MEGA 形态`);
   ok(tail.imgId===imgId, `${id} 使用官方 G-Max 立绘 imgId=${imgId}`);
   ok(/极巨化/.test(tail.evo||''), `${id} 说明含极巨化条件`);
   if(DUAL_MEGA.has(id)){
-    // v105 起 MEGA X/Y 是连续两阶（stage3=X、stage4=Y），G-Max 接在 Y 之后为 stage5
+    // v105 起 MEGA X/Y 是连续两阶（stage3=X、stage4=Y），G-Max 接在 Y 之后
     const mi=pk.stages.findIndex(s=>s && !Array.isArray(s) && s.mega===true);
     ok(mi>=0 && pk.stages[mi+1] && pk.stages[mi+1].mega===true && / X$/.test(pk.stages[mi].name) && / Y$/.test(pk.stages[mi+1].name),
        `${id} MEGA X→Y 连续两阶`);
-    ok(mi>=0 && mi+2===pk.stages.length-1, `${id} G-Max 接在 MEGA Y 之后`);
+    ok(mi>=0 && mi+2===gi, `${id} G-Max 接在 MEGA Y 之后`);
   }
 });
 
@@ -83,7 +85,8 @@ ok(ee.stages[9].gmax===true && ee.stages[9].name==='G-Max Eevee', '伊布 G-Max 
 console.log('\n== 3. G-MAX 立绘文件 ==');
 let imgCount=0, imgBad=[];
 Object.keys(EXPECT).forEach(id=>{
-  const f=POKEMON.find(p=>p.id===id).stages.slice(-1)[0];
+  const stages=POKEMON.find(p=>p.id===id).stages;
+  const f=stages.find(s=>s && !Array.isArray(s) && s.gmax===true) || stages.slice(-1)[0];
   imgCount++;
   const fp=path.join(R,'img/pokemon',f.imgId+'.webp');
   if(!fs.existsSync(fp)) imgBad.push(`${id}:${f.imgId}`);

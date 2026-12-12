@@ -483,6 +483,10 @@ body.kb-open #screen-lesson{padding-bottom:250px;}   /* 键盘约 220px，留出
 .gmax-wrap .poke-img{filter:drop-shadow(0 0 5px rgba(0,180,220,.9)) drop-shadow(0 3px 0 rgba(0,0,0,.1));}
 .gmax-badge{background:linear-gradient(135deg,#00BCD4,#7B1FA2);}
 .fam-card .gmax-badge,.poke-opt .gmax-badge{font-size:10px;right:-14px;}
+/* ALOLA 阿罗拉地区形态角标：热带青绿渐变，与 MEGA 金橙 / G-MAX 紫青区分 */
+.alola-wrap .poke-img{filter:drop-shadow(0 0 5px rgba(0,200,150,.9)) drop-shadow(0 3px 0 rgba(0,0,0,.1));}
+.alola-badge{background:linear-gradient(135deg,#26C6A2,#00897B);letter-spacing:.5px;}
+.fam-card .alola-badge,.poke-opt .alola-badge{font-size:10px;right:-16px;}
 .poke-chip .face{height:42px;display:flex;align-items:center;justify-content:center;}
 .poke-chip .poke-img{width:42px;height:42px;font-size:34px;}
 .poke-opt .face{height:52px;display:flex;align-items:center;justify-content:center;}

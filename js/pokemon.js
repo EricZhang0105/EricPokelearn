@@ -117,6 +117,13 @@ const POKEMON = [
     S('Togepi','波克比','🥚',175), S('Togetic','波克基古','🌟',176), S('Togekiss','波克基斯','💫',468)]),
   C('happiny','Happiny','小福蛋','#F6B6C8','🥚',[
     S('Happiny','小福蛋','🥚',440), S('Chansey','吉利蛋','💗',113), S('Blissey','幸福蛋','🤍',242)]),
+  /* v107 · 阿罗拉地区形态涉及的关都宝可梦：补齐基础链（下面再追加阿罗拉形态） */
+  C('grimer','Grimer','臭泥','#8FBF6B','🟢',[
+    S('Grimer','臭泥','🟢',88), S('Muk','臭臭泥','🟣',89)]),
+  C('exeggcute','Exeggcute','蛋蛋','#C9DB74','🥚',[
+    S('Exeggcute','蛋蛋','🥚',102), S('Exeggutor','椰蛋树','🌴',103)]),
+  C('cubone','Cubone','卡拉卡拉','#B89A72','🦴',[
+    S('Cubone','卡拉卡拉','🦴',104), S('Marowak','嘎啦嘎啦','🔥',105)]),
 
   /* ---------- 城都 Johto ---------- */
   C('chikorita','Chikorita','菊草叶','#8DC65A','🍃',[
@@ -272,6 +279,53 @@ Object.keys(GMAX).forEach(id=>{
   GMAX[id].forEach(f=>pk.stages.push(f));
 });
 function isGmaxForm(f){ return !!(f && f.gmax); }
+
+/* =========================================================
+   ALOLA 阿罗拉地区形态 · 官方确认（v107）
+   - 第七世代《太阳/月亮》共 18 种地区形态；同一物种在阿罗拉
+     因气候 / 饮食 / 环境演化出的样子，属性与外形都不同
+   - 按 MEGA / G-MAX 同样的规则：在链尾按顺序追加新阶段，孩子
+     攒满能量就能一路进化体验（如 拉达 → 阿罗拉拉达）
+   - 形态带 alola:true 标记，evo 写官方地区进化条件，imgId 指向
+     官方立绘（PokeAPI pokemon 端点 id → img/pokemon/<id>.webp）
+   资料：Bulbapedia Alolan form / pokemon-france Alolan Forms（18 种）
+   ========================================================= */
+const ALOLA = {
+  rattata:[
+    S('Alolan Rattata','阿罗拉小拉达','🐭',10091,'阿罗拉地区 · 夜晚活动',{alola:true}),
+    S('Alolan Raticate','阿罗拉拉达','🐀',10092,'阿罗拉地区 · 夜晚升级',{alola:true})],
+  pikachu:[
+    S('Alolan Raichu','阿罗拉雷丘','🛹',10100,'阿罗拉地区 · 雷之石',{alola:true})],
+  sandshrew:[
+    S('Alolan Sandshrew','阿罗拉穿山鼠','❄️',10101,'阿罗拉地区 · 冰之石',{alola:true}),
+    S('Alolan Sandslash','阿罗拉穿山王','🛡️',10102,'阿罗拉地区 · 冰之石',{alola:true})],
+  vulpix:[
+    S('Alolan Vulpix','阿罗拉六尾','❄️',10103,'阿罗拉地区 · 冰之石',{alola:true}),
+    S('Alolan Ninetales','阿罗拉九尾','🦊',10104,'阿罗拉地区 · 冰之石',{alola:true})],
+  diglett:[
+    S('Alolan Diglett','阿罗拉地鼠','🕳️',10105,'阿罗拉地区 · 等级 26',{alola:true}),
+    S('Alolan Dugtrio','阿罗拉三地鼠','🕳️',10106,'阿罗拉地区 · 等级 26',{alola:true})],
+  meowth:[
+    S('Alolan Meowth','阿罗拉喵喵','🐱',10107,'阿罗拉地区 · 高亲密度',{alola:true}),
+    S('Alolan Persian','阿罗拉猫老大','💰',10108,'阿罗拉地区 · 高亲密度',{alola:true})],
+  geodude:[
+    S('Alolan Geodude','阿罗拉小拳石','🪨',10109,'阿罗拉地区 · 等级 25',{alola:true}),
+    S('Alolan Graveler','阿罗拉隆隆石','⛰️',10110,'阿罗拉地区 · 通信交换',{alola:true}),
+    S('Alolan Golem','阿罗拉隆隆岩','🗿',10111,'阿罗拉地区 · 通信交换',{alola:true})],
+  grimer:[
+    S('Alolan Grimer','阿罗拉臭泥','🟢',10112,'阿罗拉地区 · 等级 38',{alola:true}),
+    S('Alolan Muk','阿罗拉臭臭泥','🟣',10113,'阿罗拉地区 · 等级 38',{alola:true})],
+  exeggcute:[
+    S('Alolan Exeggutor','阿罗拉椰蛋树','🌴',10114,'阿罗拉地区 · 叶之石',{alola:true})],
+  cubone:[
+    S('Alolan Marowak','阿罗拉嘎啦嘎啦','🔥',10115,'阿罗拉地区 · 夜晚升级',{alola:true})]
+};
+Object.keys(ALOLA).forEach(id=>{
+  const pk=POKEMON.find(p=>p.id===id);
+  if(!pk) return;
+  ALOLA[id].forEach(f=>pk.stages.push(f));
+});
+function isAlolaForm(f){ return !!(f && f.alola); }
 
 
 /* 取某一阶的形态（考虑分支） */

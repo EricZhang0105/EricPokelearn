@@ -668,9 +668,10 @@ window.__onSaved = updateStorageUI;
 /* ---------- 宝可梦图像（官方图 + emoji 兜底） ---------- */
 function pokeImgTag(st, cls){
   const img=`<img class="poke-img ${cls||''}" src="${pokeImg(st.imgId)}" data-emoji="${st.emoji}" alt="${st.name}">`;
-  /* MEGA / G-MAX 特殊形态：统一加角标，家族图鉴 / 分支选择 / 进化动画 / 首页全部生效 */
+  /* MEGA / G-MAX / ALOLA 特殊形态：统一加角标，家族图鉴 / 分支选择 / 进化动画 / 首页全部生效 */
   if(st && st.mega) return `<span class="mega-wrap">${img}<b class="mega-badge">MEGA</b></span>`;
   if(st && st.gmax) return `<span class="mega-wrap gmax-wrap">${img}<b class="mega-badge gmax-badge">G-MAX</b></span>`;
+  if(st && st.alola) return `<span class="mega-wrap alola-wrap">${img}<b class="mega-badge alola-badge">ALOLA</b></span>`;
   return img;
 }
 function bindPokeImages(root){
