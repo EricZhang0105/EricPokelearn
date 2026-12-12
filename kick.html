@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+  <meta name="robots" content="noindex,nofollow" />
+  <title>PokeLearn · 正在更新</title>
+  <style>
+    body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#fff7ef;
+      color:#5a3a22;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;padding:24px;text-align:center}
+    .box{max-width:420px}
+    .spin{font-size:42px;animation:spin 1s linear infinite;display:inline-block}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    p{line-height:1.6}
+    small{color:#9a7d63}
+  </style>
+</head>
+<body>
+  <div class="box">
+    <div class="spin">🔄</div>
+    <h2>正在加载到最新版…</h2>
+    <p>正在清除这台设备上的旧缓存，马上就好。请不要关闭页面。</p>
+    <p id="msg"><small>如果一直停在这里，请点 <a href="./?sharecode=BC3RN7J6A4">这里</a> 手动进入。</small></p>
+  </div>
+  <script>
+  /* v106 · 缓存自救入口：本页不在旧 SW 的预缓存列表里，打开必定走网络拿新版文件。
+     它做的唯一一件事：清掉所有 Cache Storage + 注销所有 Service Worker，然后跳回干净主页。 */
+  (function(){
+    var CLEAN='./?sharecode=BC3RN7J6A4';
+    var steps=[];
+    function done(){ location.replace(CLEAN); }
+    try{
+      if(window.caches && caches.keys){
+        steps.push(caches.keys().then(function(ks){
+          return Promise.all(ks.map(function(k){ return caches.delete(k); }));
+        }).catch(function(){}));
+      }
+    }catch(e){}
+    try{
+      if(navigator.serviceWorker && navigator.serviceWorker.getRegistrations){
+        steps.push(navigator.serviceWorker.getRegistrations().then(function(rs){
+          return Promise.all(rs.map(function(r){ return r.unregister(); }));
+        }).catch(function(){}));
+      }
+    }catch(e){}
+    Promise.all(steps).then(done).catch(done);
+    setTimeout(done, 4000);  // 兜底：任何一步卡住也强制跳
+  })();
+  </script>
+</body>
+</html>

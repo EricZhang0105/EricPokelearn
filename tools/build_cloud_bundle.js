@@ -20,7 +20,7 @@ const ROOT = path.resolve(__dirname, '..');
 const OUT = path.resolve(process.argv[2] || path.join(ROOT, '..', 'PokeLearnCloud'));
 
 const FILES = [
-  'index.html', 'sw.js', 'manifest.webmanifest',
+  'index.html', 'kick.html', 'sw.js', 'manifest.webmanifest',
   'icon-180.png', 'icon-192.png', 'icon-512.png'
 ];
 const DIRS = ['css', 'js', 'img', 'audio'];
