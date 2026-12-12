@@ -120,7 +120,7 @@ console.log('\n=== 5. 接线静态断言 ===');
 const app=F('js/app.js'),idx=F('index.html'),sw=F('sw.js'),qe=F('js/question-engine.js');
 ok('index 加载 english-v2.js 且在 data.js 后',
   idx.indexOf('js/english-v2.js')>0 && idx.indexOf('js/english-v2.js')>idx.indexOf('js/data.js'));
-ok('sw 预缓存 english-v2.js',/\'\.\/js\/english-v2\.js\'/.test(sw));
+ok('sw 预缓存 english-v2.js',/'\.\/js\/english-v2\.js(\?v=\d+)?'/.test(sw));
 ok('引擎有 noPool 短路',/lesson\.noPool/.test(qe));
 ok('english-v2 合并进 ENGLISH',/ENGLISH\.push\(\.\.\.ENGLISH_V2\)/.test(F('js/english-v2.js')));
 ok('app 有 circle 渲染分支',/q\.type===\'circle\'/.test(app));

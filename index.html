@@ -11,7 +11,25 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="PokeLearn" />
   <link rel="icon" type="image/png" href="icon-192.png" />
-  <link rel="stylesheet" href="css/styles.css" />
+  <link rel="stylesheet" href="css/styles.css?v=106" />
+  <script>
+    /* v106 · 缓存自救：带 ?fresh=1 打开时，先清掉所有旧缓存 + 注销旧 Service Worker，
+       再跳回干净地址重新拉最新版。专门解决 iPad 主屏 PWA 卡在旧版 JS 的问题。 */
+    (function(){
+      try{
+        var u=new URL(location.href);
+        if(u.searchParams.get('fresh')!=='1' || sessionStorage.getItem('pl_fresh_done')==='1') return;
+        sessionStorage.setItem('pl_fresh_done','1');
+        var clean=new URL(location.href); clean.searchParams.delete('fresh');
+        var go=function(){ location.replace(clean.toString()); };
+        var jobs=[];
+        if(window.caches && caches.keys) jobs.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k);}));}).catch(function(){}));
+        if(navigator.serviceWorker && navigator.serviceWorker.getRegistrations) jobs.push(navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister();}));}).catch(function(){}));
+        Promise.all(jobs).then(go).catch(go);
+        setTimeout(go, 2500);
+      }catch(e){}
+    })();
+  </script>
 </head>
 <body>
   <!-- 存档不可用时的警告（用 file:// 直接打开会出现） -->
@@ -224,30 +242,30 @@
   <!-- 保存提示气泡 -->
   <div id="toast" class="toast hidden"></div>
 
-  <script src="js/pokemon.js"></script>
-  <script src="js/zh-phonics.js"></script>
-  <script src="js/phonics-sounds.js"></script>
-  <script src="js/ipa-audio-list.js"></script>
-  <script src="js/ref-pages.js"></script>
-  <script src="js/fact-family.js"></script>
-  <script src="js/math-v2.js"></script>
-  <script src="js/data.js"></script>
-  <script src="js/english-v2.js"></script>
-  <script src="js/audio-denoise.js"></script>
-  <script src="js/parent-blend.js"></script>
-  <script src="js/blend-cloud.js"></script>
-  <script src="js/question-bank.js"></script>
-  <script src="js/question-forge.js"></script>
-  <script src="js/read-passages.js"></script>
-  <script src="js/books.js"></script>
-  <script src="js/storage.js"></script>
-  <script src="js/audio-map.js"></script>
-  <script src="js/question-engine.js"></script>
-  <script src="js/moves.js"></script>
-  <script src="js/pencil-ink.js"></script>
-  <script src="js/app.js"></script>
-  <script src="js/cloud-config.js"></script>
-  <script src="js/cloud-sync.js"></script>
+  <script src="js/pokemon.js?v=106"></script>
+  <script src="js/zh-phonics.js?v=106"></script>
+  <script src="js/phonics-sounds.js?v=106"></script>
+  <script src="js/ipa-audio-list.js?v=106"></script>
+  <script src="js/ref-pages.js?v=106"></script>
+  <script src="js/fact-family.js?v=106"></script>
+  <script src="js/math-v2.js?v=106"></script>
+  <script src="js/data.js?v=106"></script>
+  <script src="js/english-v2.js?v=106"></script>
+  <script src="js/audio-denoise.js?v=106"></script>
+  <script src="js/parent-blend.js?v=106"></script>
+  <script src="js/blend-cloud.js?v=106"></script>
+  <script src="js/question-bank.js?v=106"></script>
+  <script src="js/question-forge.js?v=106"></script>
+  <script src="js/read-passages.js?v=106"></script>
+  <script src="js/books.js?v=106"></script>
+  <script src="js/storage.js?v=106"></script>
+  <script src="js/audio-map.js?v=106"></script>
+  <script src="js/question-engine.js?v=106"></script>
+  <script src="js/moves.js?v=106"></script>
+  <script src="js/pencil-ink.js?v=106"></script>
+  <script src="js/app.js?v=106"></script>
+  <script src="js/cloud-config.js?v=106"></script>
+  <script src="js/cloud-sync.js?v=106"></script>
   <script>
     /* 自动更新：同一个链接永远跑最新版
        · 回到前台 / 切回标签页就检查一次新版本

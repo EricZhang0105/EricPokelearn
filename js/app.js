@@ -2761,7 +2761,9 @@ function renderParent(){
 
     <div class="parent-block">
       <button class="btn-secondary" id="parentHomeBtn">← Back to Home</button>
+      <button class="btn-secondary" id="freshBtn">🔄 强制刷新到最新版</button>
       <button class="btn-danger" id="resetBtn">Reset all data</button>
+      <p class="muted" style="font-size:12px;margin:8px 0 0">如果升级后进化 / 题库还是旧的，点「强制刷新」清掉设备缓存重新加载，进度不会丢。</p>
     </div>
     <p class="muted" style="text-align:center;font-size:12px;margin:6px 0 18px">
       Build ${(typeof POKELEARN_BUILD!=='undefined')?POKELEARN_BUILD:'dev'}<br/>
@@ -2854,6 +2856,15 @@ function renderParent(){
       Store.resetAll();
       renderParent();
     }
+  };
+  // v106 · 家长端一键强制刷新：带 ?fresh=1 重新打开，index.html 会清缓存+注销旧 SW
+  const fb=$('#freshBtn');
+  if(fb) fb.onclick=()=>{
+    if(!confirm('清除本机缓存并重新加载最新版？学习进度不会丢失，只是重新下载页面。')) return;
+    try{ sessionStorage.removeItem('pl_fresh_done'); }catch(e){}
+    const u=new URL(location.href);
+    u.searchParams.set('fresh','1');
+    location.href=u.toString();
   };
 }
 

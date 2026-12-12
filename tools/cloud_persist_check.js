@@ -171,7 +171,7 @@ function makeCtx(seed){
   ok('usableSession 认 SDK 驼峰字段（v98 关键）', /s\.accessToken \|\| s\.refreshToken/.test(cs));
   ok('onVisibility 回前台补同步', /function onVisibility/.test(cs) && /await syncNow\(false\)/.test(cs));
   ok('push 成功清待同步标记', /lastSyncAt=Date\.now\(\); clearPending\(\)/.test(cs));
-  ok('sw 预缓存 cloud-sync.js', /'\.\/js\/cloud-sync\.js'/.test(sw));
+  ok('sw 预缓存 cloud-sync.js', /'\.\/js\/cloud-sync\.js(\?v=\d+)?'/.test(sw));
   ok('sw 缓存版本 v'+ver, new RegExp('pokelearn-v'+ver).test(sw));
   ok('cloud-config 版本 v'+ver, new RegExp('v'+ver+' · ').test(cc));
 

@@ -1,5 +1,8 @@
 /* PokeLearn service worker — offline-capable PWA
- * 缓存策略（v105）：
+ * 缓存策略（v106）：
+ * v106（2026-12-12）：静态资源引用统一加 ?v=106 破除 iPad 主屏 PWA 旧缓存锁死；
+ *   新增 ?fresh=1 自救参数：清全部缓存+注销旧 SW 后重载，家长端可一键强制刷新。
+ * v105（2026-12-11）：
  * v105（2026-12-11）：
  *   喷火龙/雷丘的 MEGA X·Y 从「二选一分支」改成伊布式顺序进化：
  *   喷火龙 → Mega X → 继续攒能量 → Mega Y → G-Max，两阶线性推进、答错不退化；
@@ -207,40 +210,40 @@
  * v40（2026-11-16 语音统一）：所有音频 URL 带 ?a=2 版本参数，旧缓存（Flo 时代发闷的
  *   录音 + 63 只宝可梦的多音色鼓励语）不会再被复用；鼓励语改为统一女声 TTS。
  */
-const CACHE = 'pokelearn-v105';
+const CACHE = 'pokelearn-v106';
 const SHELL = [
   './',
   './index.html',
-  './css/styles.css',
-  './js/pokemon.js',
-  './js/zh-phonics.js',
-  './js/phonics-sounds.js',
-  './js/ref-pages.js',
-  './js/fact-family.js',
-  './js/math-v2.js',
-  './js/data.js',
-  './js/english-v2.js',
-  './js/audio-denoise.js',
-  './js/parent-blend.js',
-  './js/blend-cloud.js',
-  './js/question-bank.js',
-  './js/question-forge.js',
-  './js/question-engine.js',
-  './js/read-passages.js',
-  './js/books.js',
-  './js/moves.js',
-  './js/storage.js',
-  './js/audio-map.js',
-  './js/zh-audio-list.js',
-  './js/ipa-audio-list.js',
-  './js/app.js',
-  './js/cloud-config.js',
-  './js/cloud-sync.js',
+  './css/styles.css?v=106',
+  './js/pokemon.js?v=106',
+  './js/zh-phonics.js?v=106',
+  './js/phonics-sounds.js?v=106',
+  './js/ref-pages.js?v=106',
+  './js/fact-family.js?v=106',
+  './js/math-v2.js?v=106',
+  './js/data.js?v=106',
+  './js/english-v2.js?v=106',
+  './js/audio-denoise.js?v=106',
+  './js/parent-blend.js?v=106',
+  './js/blend-cloud.js?v=106',
+  './js/question-bank.js?v=106',
+  './js/question-forge.js?v=106',
+  './js/question-engine.js?v=106',
+  './js/read-passages.js?v=106',
+  './js/books.js?v=106',
+  './js/moves.js?v=106',
+  './js/storage.js?v=106',
+  './js/audio-map.js?v=106',
+  './js/zh-audio-list.js?v=106',
+  './js/ipa-audio-list.js?v=106',
+  './js/app.js?v=106',
+  './js/cloud-config.js?v=106',
+  './js/cloud-sync.js?v=106',
   './audio/sfx/rocket_line.m4a',
   './manifest.webmanifest'
 ];
-try { importScripts('./js/zh-audio-list.js'); } catch (e) {}
-try { importScripts('./js/ipa-audio-list.js'); } catch (e) {}
+try { importScripts('./js/zh-audio-list.js?v=106'); } catch (e) {}
+try { importScripts('./js/ipa-audio-list.js?v=106'); } catch (e) {}
 const ZH_AUDIO_FILES = self.ZH_AUDIO_LIST || [];
 const IPA_AUDIO_FILES = self.IPA_AUDIO_LIST || [];
 const IMG_EXT = /\.(png|jpe?g|svg|webp|gif)$/i;

@@ -63,7 +63,7 @@ const BlendCloud=vm.runInContext('BlendCloud',ctx);
   ok('parent-blend 保存尊重 meta.ts', /ts:meta\.ts\|\|Date\.now\(\)/.test(pb));
   ok('index.html 加载 blend-cloud.js', /js\/blend-cloud\.js/.test(idx));
   ok('blend-cloud 在 parent-blend 之后加载', idx.indexOf('blend-cloud.js')>idx.indexOf('parent-blend.js'));
-  ok('sw.js 预缓存 blend-cloud.js', /'\.\/js\/blend-cloud\.js'/.test(sw));
+  ok('sw.js 预缓存 blend-cloud.js', /'\.\/js\/blend-cloud\.js(\?v=\d+)?'/.test(sw));
   // 版本号动态对齐 package.json，避免每次发版都要改测试脚本
   const pkg=JSON.parse(fs.readFileSync(path.join(__dirname,'..','package.json'),'utf8'));
   const ver=String(pkg.version).split('.')[0];
