@@ -1,4 +1,4 @@
-/* v114 · 触控笔手写模块（PencilInk）—— 题目页「整个视口」任意处可用 Apple Pencil 写画
+/* v115 · 触控笔手写模块（PencilInk）—— 题目页「整个视口」任意处可用 Apple Pencil 写画
  *
  * 设计要点：
  * 1. canvas 用 position:fixed 铺满整个视口（100vw × 100dvh），pointer-events:none
@@ -199,9 +199,14 @@ function onUp(e){
   if(e.pointerType==='pen'){
     if(drawing && e.pointerId===activePenId){
       e.preventDefault(); e.stopPropagation();
-      drawing=false; cur=null; activePenId=null;
+      drawing=false; activePenId=null;
+      cur=null;
       palmRejectUntil=performance.now()+PALM_GRACE_MS; // 抬笔后继续屏蔽手掌
       save();                                   // 一笔结束即落盘
+      // v115：把这一笔交给形状识别器（符号模式下命中会回删这组笔迹）
+      if(window.ScribbleText && typeof ScribbleText.onStrokeDone==='function'){
+        try{ ScribbleText.onStrokeDone(); }catch(err){}
+      }
     }
     return;
   }
@@ -320,7 +325,30 @@ function sync(subject, lessonId, q){
   fitSection(); resize(); redraw();
 }
 
-window.PencilInk={ init:init, sync:sync };
+/* ---------- 对外：笔迹数据接口（v115 形状识别用） ---------- */
+function strokeCount(){ return strokes.length; }
+function strokesSince(i){
+  var from=Math.max(0, i||0), out=[], k;
+  for(k=from;k<strokes.length;k++){
+    var s=strokes[k];
+    out.push({ pts:(s&&s.pts)?s.pts.slice():[] });
+  }
+  return out;
+}
+/* 抹掉第 i 笔及其后的所有笔迹（形状识别命中后调用） */
+function dropSince(i){
+  var from=Math.max(0, i||0);
+  if(from>=strokes.length) return 0;
+  var n=strokes.length-from;
+  strokes.splice(from, n);
+  save(); redraw();
+  return n;
+}
+
+window.PencilInk={
+  init:init, sync:sync,
+  strokeCount:strokeCount, strokesSince:strokesSince, dropSince:dropSince
+};
 if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',init);
 else init();
 })();

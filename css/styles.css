@@ -1287,7 +1287,7 @@ img.img-dead,img.result-dead{filter:grayscale(1) opacity(.6);}
    离开答题页/关手写即移除，其它页面滚动不受影响。 */
 html.ink-active,html.ink-active body{touch-action:none !important;}
 .ink-tools{position:fixed;left:50%;transform:translateX(-50%);
-  bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:60;
+  bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:62;   /* v115：高于转文字纸，工具栏原生可点 */
   background:rgba(255,255,255,.96);border:2px solid var(--line,#F0E4D0);
   border-radius:20px;padding:8px 11px;display:flex;gap:7px;align-items:center;
   flex-wrap:wrap;justify-content:center;max-width:96vw;
@@ -1332,14 +1332,23 @@ html.ink-active,html.ink-active body{touch-action:none !important;}
 .scribble-surface.hidden{display:none;}
 .sp-line{min-height:var(--scribble-line);line-height:1.45;outline:none;}
 .scribble-mini{position:fixed;right:12px;top:calc(62px + env(safe-area-inset-top,0px));
-  z-index:63;display:flex;align-items:center;gap:6px;
-  background:rgba(255,255,255,.94);border:2px solid var(--line,#F0E4D0);
-  border-radius:14px;padding:5px 8px;box-shadow:0 4px 14px rgba(0,0,0,.12);}
+  z-index:63;display:flex;flex-direction:column;gap:6px;
+  max-width:min(96vw,560px);
+  background:rgba(255,255,255,.96);border:2px solid var(--line,#F0E4D0);
+  border-radius:14px;padding:6px 8px;box-shadow:0 4px 14px rgba(0,0,0,.12);}
 .scribble-mini.hidden{display:none;}
-.scribble-mini span{font-size:13px;font-weight:800;color:#A9762E;white-space:nowrap;}
+.scribble-row{display:flex;align-items:center;gap:6px;}
+.scribble-tip{flex:1;font-size:12.5px;font-weight:800;color:#A9762E;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .scribble-mini button{border:2px solid var(--line,#F0E4D0);background:#fff;
   border-radius:10px;min-width:36px;height:32px;font-size:15px;font-weight:800;
   cursor:pointer;touch-action:manipulation;color:var(--ink,#34302B);}
+.scribble-mini button.on{background:var(--math,#FF8A3D);border-color:var(--math,#FF8A3D);color:#fff;}
+/* 符号面板：一键插入，不依赖系统识别（‖ 这类形状系统必定认错） */
+.scribble-syms{display:flex;gap:5px;overflow-x:auto;-webkit-overflow-scrolling:touch;
+  padding-bottom:2px;}
+.scribble-sym{min-width:38px;height:34px;font-size:19px;line-height:1;
+  font-family:var(--scribble-font);padding:0 6px;}
 .ink-scribble-toggle.standalone{position:fixed;right:12px;bottom:calc(80px + env(safe-area-inset-bottom,0px));
   z-index:62;}
 /* 转文字打开时解除整屏 touch-action:none，让 iPadOS 随手写拿到原生手势；
