@@ -71,6 +71,8 @@ section.appendChild=function(c){
 };
 
 const winL={};
+// 触发 window 捕获阶段监听（实现已把指针监听从 section 移到 window）
+const fireWin=(t,e)=>{ (winL[t]||[]).forEach(fn=>fn(e)); };
 const sandbox={
   console, Math, JSON, Date, Array, Object, String, Number, Boolean,
   performance:{now:()=>Date.now()},
@@ -104,6 +106,11 @@ ok('canvas 自注入答题页', !!canvas);
 ok('canvas 不挡按钮（CSS pointer-events:none）',
    !!(canvas && canvas.className==='pencil-ink-canvas') &&
    /\.pencil-ink-canvas\{[^}]*pointer-events:none/.test(F('css/styles.css')));
+// v110：canvas fixed 铺满整屏 + 监听挂 window → 黄色背景（section 外）也能写
+const canvasCss=(F('css/styles.css').match(/\.pencil-ink-canvas\{[^}]*\}/)||[''])[0];
+ok('canvas fixed 铺满整个视口', /position:fixed/.test(canvasCss) && /100vw/.test(canvasCss) && /100dvh/.test(canvasCss));
+ok('监听挂 window 捕获阶段（非 section，整屏可写）',
+   /window\.addEventListener\('pointerdown',onDown,true\)/.test(F('js/pencil-ink.js')));
 ok('工具栏自注入答题页', section.children.some(c=>c.className==='ink-tools'));
 ok('手写模式默认开 → section 禁滚', section.style.touchAction==='none');
 // v109：答题区撑满视口，露黄的 body 区域纳入 section → 整屏可写
@@ -116,16 +123,16 @@ const ev=(type,x,y,pressure)=>({pointerType:type,clientX:x,clientY:y,pressure:pr
   pointerId:1, preventDefault(){pd++;}, stopPropagation(){sd++;}});
 PI.sync('math','L1',{q:'3 + 4 = ?'});
 
-section._fire('pointerdown',ev('touch',50,100),true);
+fireWin('pointerdown',ev('touch',50,100),true);
 ok('手指落笔不写字（放行按钮）', pd===0 && sd===0);
-section._fire('pointermove',ev('touch',50,60),true);
+fireWin('pointermove',ev('touch',50,60),true);
 ok('手指滑动触发页面滚动', (sandbox._scroll||0)>0 && pd===0, 'scroll='+sandbox._scroll);
-section._fire('pointerup',ev('touch',50,60),true);
+fireWin('pointerup',ev('touch',50,60),true);
 
-section._fire('pointerdown',ev('pen',20,30,0.9),true);
+fireWin('pointerdown',ev('pen',20,30,0.9),true);
 ok('笔落笔写字并拦截按钮', pd>0 && sd>0);
-section._fire('pointermove',ev('pen',40,50,0.2),true);
-section._fire('pointerup',ev('pen',40,50),true);
+fireWin('pointermove',ev('pen',40,50,0.2),true);
+fireWin('pointerup',ev('pen',40,50),true);
 const k1=Object.keys(LS).find(k=>k.indexOf('pokelearn_ink_v1_')===0);
 ok('一笔结束写入 localStorage', !!k1 && LS[k1].indexOf('pts')>=0);
 const stroke1=k1?JSON.parse(LS[k1])[0]:null;
@@ -134,8 +141,8 @@ ok('笔迹含压感线宽与坐标', !!(stroke1 && stroke1.pts.length>=2 && stro
 
 /* ---------- 指纹隔离 / 还原 ---------- */
 PI.sync('math','L1',{q:'9 − 3 = ?'});
-section._fire('pointerdown',ev('pen',60,60),true);
-section._fire('pointerup',ev('pen',60,60),true);
+fireWin('pointerdown',ev('pen',60,60),true);
+fireWin('pointerup',ev('pen',60,60),true);
 const k2=Object.keys(LS).find(k=>k!==k1 && k.indexOf('pokelearn_ink_v1_')===0);
 ok('换题使用不同指纹（不串题）', !!k2);
 PI.sync('math','L1',{q:'3 + 4 = ?'});
@@ -145,13 +152,13 @@ ok('翻回原题还原笔迹（画布已按指纹重绘）', !!canvas && !!k1);
 keyMap['.ink-undo'].onclick();
 const afterUndo=JSON.parse(LS[k1]);
 ok('撤销移除最后一笔', Array.isArray(afterUndo) && afterUndo.length===0, JSON.stringify(afterUndo).slice(0,80));
-section._fire('pointerdown',ev('pen',10,10),true);
-section._fire('pointerup',ev('pen',10,10),true);
+fireWin('pointerdown',ev('pen',10,10),true);
+fireWin('pointerup',ev('pen',10,10),true);
 keyMap['.ink-clear'].onclick();
 ok('清空本题笔迹', JSON.parse(LS[k1]).length===0);
 keyMap['.ink-eraser'].onclick();
-section._fire('pointerdown',ev('pen',30,30),true);
-section._fire('pointerup',ev('pen',30,30),true);
+fireWin('pointerdown',ev('pen',30,30),true);
+fireWin('pointerup',ev('pen',30,30),true);
 const eraserStroke=JSON.parse(LS[k1])[0];
 ok('橡皮用背景色覆盖', !!eraserStroke && eraserStroke.color==='#FFFFFF');
 keyMap['.ink-mode'].onclick();
@@ -171,21 +178,21 @@ PI.sync('math','L2',{q:'palm rejection 1 + 1 = ?'});
 
 // 1) 笔落笔 → 开始书写
 const pd1=pd, sd1=sd;
-section._fire('pointerdown',ev('pen',100,100,0.8),true);
+fireWin('pointerdown',ev('pen',100,100,0.8),true);
 ok('笔落笔开始书写并拦截按钮', pd>pd1 && sd>sd1);
 
-// 2) 手掌按下 + 滑动：不滚动、不额外拦截（交给系统 palm rejection）
+// 2) 手掌按下 + 滑动：被明确拦截（preventDefault+stopPropagation），屏幕不滚动
 const pdA=pd, sdA=sd, scA=sandbox._scroll||0;
-section._fire('pointerdown',ev('touch',200,200),true);
-section._fire('pointermove',ev('touch',200,150),true);
+fireWin('pointerdown',ev('touch',200,200),true);
+fireWin('pointermove',ev('touch',200,150),true);
 ok('手掌按下/滑动不触发页面滚动', (sandbox._scroll||0)===scA, 'scroll='+sandbox._scroll);
-ok('手掌事件不被拦截（放行系统防误触）', pd===pdA && sd===sdA);
+ok('手掌事件被明确拦截（屏幕不因手掌移动）', pd>pdA && sd>sdA);
 
 // 3) 手掌抬起：绝不结束笔迹；随后笔继续移动仍写入同一笔
-section._fire('pointerup',ev('touch',200,150),true);
-section._fire('pointermove',ev('pen',120,120,0.6),true);
-section._fire('pointermove',ev('pen',140,140,0.4),true);
-section._fire('pointerup',ev('pen',140,140),true);
+fireWin('pointerup',ev('touch',200,150),true);
+fireWin('pointermove',ev('pen',120,120,0.6),true);
+fireWin('pointermove',ev('pen',140,140,0.4),true);
+fireWin('pointerup',ev('pen',140,140),true);
 const palmKey=Object.keys(LS).find(k=>!beforePalm.has(k));
 const palmStroke=palmKey?JSON.parse(LS[palmKey])[0]:null;
 // 若手掌 up 误结束了笔，后面两次笔 move 就不会写入 → 只剩 1 点；正常应保留 3 点
@@ -194,16 +201,16 @@ ok('手掌抬起未打断笔迹（仍是连续一笔）',
 
 // 4) 抬笔宽限期内：手掌 touch 仍被忽略（长按书写不被打断）
 const scB=sandbox._scroll||0;
-section._fire('pointerdown',ev('touch',300,300),true);
-section._fire('pointermove',ev('touch',300,250),true);
+fireWin('pointerdown',ev('touch',300,300),true);
+fireWin('pointermove',ev('touch',300,250),true);
 ok('抬笔宽限期内手掌不滚动', (sandbox._scroll||0)===scB);
-section._fire('pointerup',ev('touch',300,250),true);
+fireWin('pointerup',ev('touch',300,250),true);
 
 // 5) 另一支笔（不同 pointerId）不干扰当前笔
-section._fire('pointerdown',ev('pen',400,400),true);
+fireWin('pointerdown',ev('pen',400,400),true);
 const otherPen=Object.assign(ev('pen',410,410),{pointerId:2});
-section._fire('pointermove',otherPen,true);
-section._fire('pointerup',ev('pen',400,400),true);
+fireWin('pointermove',otherPen,true);
+fireWin('pointerup',ev('pen',400,400),true);
 const st2=JSON.parse(LS[palmKey]);
 ok('异支笔指针不写入当前笔迹', st2.length===2 && st2[1].pts.length===1,
    JSON.stringify(st2.map(s=>s.pts.length)));
@@ -211,10 +218,20 @@ ok('异支笔指针不写入当前笔迹', st2.length===2 && st2[1].pts.length==
 // 6) 宽限期过后：手指滑动恢复原生滚动
 fakeNow+=800;
 const scC=sandbox._scroll||0;
-section._fire('pointerdown',ev('touch',300,300),true);
-section._fire('pointermove',ev('touch',300,250),true);
+fireWin('pointerdown',ev('touch',300,300),true);
+fireWin('pointermove',ev('touch',300,250),true);
 ok('宽限期过后手指滑动恢复滚动', (sandbox._scroll||0)>scC, 'scroll='+sandbox._scroll);
-section._fire('pointerup',ev('touch',300,250),true);
+fireWin('pointerup',ev('touch',300,250),true);
+
+// 7) 非答题页（section 隐藏）：笔事件完全放行，不写字、不拦截
+const beforeHidden=new Set(Object.keys(LS));
+section.classList.add('hidden');
+const pdH=pd, sdH=sd;
+fireWin('pointerdown',ev('pen',500,500),true);
+fireWin('pointermove',ev('pen',520,520),true);
+fireWin('pointerup',ev('pen',520,520),true);
+ok('非答题页笔事件放行（不写不拦）', pd===pdH && sd===sdH && Object.keys(LS).length===beforeHidden.size);
+section.classList.remove('hidden');
 
 /* ---------- 静态接线 ---------- */
 const html=F('index.html'), app=F('js/app.js'), css=F('css/styles.css');

@@ -1272,11 +1272,12 @@ img.img-dead,img.result-dead{filter:grayscale(1) opacity(.6);}
 /* v94 · 成组计数 2s 陷阱：最后一组不满，描红提示 */
 .cg-group.cg-short .cg-items{outline:2px dashed #E0453B;outline-offset:2px;border-radius:10px;}
 
-/* ===== v96 · 触控笔手写（PencilInk）=====
-   canvas 铺满答题页，但 pointer-events:none —— 任何题目按钮的点击都穿透，
-   只有触控笔在捕获阶段被拦下才写字。工具栏放在 #screen-lesson 内，
+/* ===== v110 · 触控笔手写（PencilInk）=====
+   canvas fixed 铺满「整个视口」——题目界面任何角落（含 question-area 外的
+   黄色背景）都能落笔；pointer-events:none 保证所有按钮点击照常穿透。
+   z-index 低于工具栏(60)与顶栏，不遮挡交互。工具栏放在 #screen-lesson 内，
    随答题页显示/隐藏，不污染其它页面。 */
-.pencil-ink-canvas{position:absolute;inset:0;width:100%;height:100%;
+.pencil-ink-canvas{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;
   z-index:30;pointer-events:none;touch-action:none;}
 .ink-tools{position:fixed;left:50%;transform:translateX(-50%);
   bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:60;

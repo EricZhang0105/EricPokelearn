@@ -1,24 +1,19 @@
-/* v96 · 触控笔手写模块（PencilInk）—— 题目页任意空白处可用 Apple Pencil 写画
+/* v110 · 触控笔手写模块（PencilInk）—— 题目页「整个视口」任意处可用 Apple Pencil 写画
  *
- * 设计要点（来自 _pencil_sample.html 的 iPad 实测确认版）：
- * 1. canvas 覆盖整个 #screen-lesson，但 pointer-events:none —— 绝不挡住任何
- *    题目按钮（正式版交互元素极多：选项/连线/计数/输入/朗读…），手指点击、
- *    翻页、Check 全部走浏览器原生逻辑，零侵入。
- * 2. 在 section 的「捕获阶段」监听 pointerdown：只有 pointerType==='pen' 且
- *    手写模式开启时，才 preventDefault + stopPropagation 接管书写；其余指针
- *    一律放行。这样笔落在按钮上也写字（不误触发按钮），手指点按钮照常。
- * 3. touch-action:none 只在手写模式开时挂到 section（笔写不被系统识别成滚动
- *    而断笔）；因此手指滑动改由本模块手动滚动 + 松手惯性（方案B，Eric 已确认）。
- * 4. 笔迹按「科目|课程|题干」指纹存 localStorage：每题独立、翻页/重进保留，
- *    重开新课时题目不同 → 指纹不同 → 自动隔离，不会串题。
- * 5.（v108 防误触）Apple Pencil 书写时手掌必然同时贴屏，会产生 touch 指针。
- *    以前 touch 的 move 会触发滚动、touch 的 up 会误结束笔迹 → 笔写不出字。
- *    现在：笔在写时（drawing）或抬笔后的宽限期内，所有 touch/mouse 指针一律
- *    忽略（不滚动、不结束、不抢 capture）；只有当前这支笔自己的 up/cancel
- *    才结束一笔。penId 精确追踪，避免多指/多笔串扰。
+ * 设计要点：
+ * 1. canvas 用 position:fixed 铺满整个视口（100vw × 100dvh），pointer-events:none
+ *    —— 绝不挡住任何按钮；题目卡片外的黄色背景（属于 body）也在覆盖范围内。
+ * 2. 监听挂在 window 的「捕获阶段」，而非 section —— 这是关键：笔落在 section
+ *    之外的任何元素（黄色背景、反馈区、其它层）都能被捕获到。只有处于答题页
+ *    （section 可见）且 pointerType==='pen' 时才 preventDefault 接管书写。
+ * 3. 笔优先 + 防误触：笔在写（drawing）或抬笔后宽限期内，所有 touch 指针一律
+ *    preventDefault + stopPropagation（屏幕绝不因手掌碰触而滚动/点按）；只有
+ *    当前这支笔自己的 up/cancel 才结束一笔（penId 精确追踪）。
+ * 4. 抬笔宽限期结束后：手指滑动恢复原生滚动逻辑（本模块手动 scrollBy + 惯性），
+ *    手指点按钮 click 照常。
+ * 5. 笔迹按「科目|课程|题干」指纹存 localStorage：每题独立、翻页/重进保留、隔离。
  *
- * 对外 API：PencilInk.sync(subject, lessonId, qObj) —— app.js 在 renderQuestion
- * 的每个分支调用，切换当前题目指纹并还原笔迹。
+ * 对外 API：PencilInk.sync(subject, lessonId, qObj)。
  */
 (function(){
 'use strict';
@@ -33,6 +28,10 @@ var scrollState=null, inertiaRaf=null;
 var activePenId=null, palmRejectUntil=0;
 var PALM_GRACE_MS=700;   // 抬笔后 700ms 内的 touch 仍视为手掌（可长按书写不被打断）
 function palmActive(){ return drawing || (performance.now()<palmRejectUntil); }
+/* 只在大写模式的答题页接管；section 未显示时完全放行其它页面 */
+function inLesson(){
+  return !!(section && !section.classList.contains('hidden') && writeMode);
+}
 
 function hash(s){
   var h=5381, i;
@@ -64,9 +63,12 @@ function fitSection(){
 }
 function resize(){
   if(!canvas||!section) return;
-  fitSection();
-  var r=section.getBoundingClientRect(), dpr=window.devicePixelRatio||1;
-  var w=Math.max(1,Math.round(r.width*dpr)), h=Math.max(1,Math.round(r.height*dpr));
+  var dpr=window.devicePixelRatio||1;
+  // canvas fixed 铺满视口 → 用视口尺寸，而非 section 尺寸（section 只到内容高度）
+  var de=document.documentElement;
+  var vw=window.innerWidth||(de&&de.clientWidth)||1;
+  var vh=window.innerHeight||(de&&de.clientHeight)||1;
+  var w=Math.max(1,Math.round(vw*dpr)), h=Math.max(1,Math.round(vh*dpr));
   if(canvas.width!==w||canvas.height!==h){ canvas.width=w; canvas.height=h; }
   ctx.setTransform(dpr,0,0,dpr,0,0);
   ctx.lineCap='round'; ctx.lineJoin='round';
@@ -100,17 +102,18 @@ function applyMode(){
   if(m) m.textContent = writeMode ? '✏️ 手写：开' : '✋ 手写：关';
 }
 
-/* ---------- 指针：笔写 / 手指滚动 ---------- */
+/* ---------- 指针：笔写（最高优先级）/ 手掌屏蔽 / 手指滚动 ---------- */
 function onDown(e){
-  if(!writeMode) return;                       // 手写关：完全放行，等于没这个模块
+  if(!inLesson()) return;                      // 手写关 / 非答题页：完全放行
   if(e.pointerType==='pen'){
-    e.preventDefault(); e.stopPropagation();   // 笔：拦下，不让按钮收到（落笔即写）
+    e.preventDefault(); e.stopPropagation();   // 笔：最高优先级，落笔即写，不触发按钮
     if(inertiaRaf){ cancelAnimationFrame(inertiaRaf); inertiaRaf=null; }
     scrollState=null;                            // 停掉手指滚动惯性
     palmRejectUntil=0;                           // 新的一笔开始，清掉旧宽限期
     drawing=true;
     activePenId=e.pointerId;                     // 精确记住这支笔
-    try{ section.setPointerCapture(e.pointerId); }catch(_){}
+    // 不依赖 setPointerCapture：window 捕获阶段已能收到整屏事件，capture 反而在
+    // 部分 iPadOS 上导致后续 move 丢失。这里只做 best-effort，失败也无所谓。
     var p=pos(e);
     cur={ color: tool==='eraser' ? '#FFFFFF' : color,
           size: tool==='eraser' ? 26 : size, pts:[p] };
@@ -118,18 +121,21 @@ function onDown(e){
     drawStroke(cur);
     return;
   }
-  // 非笔（touch/mouse）：笔正在写 或 抬笔宽限期内 → 判为手掌，完全忽略
+  // 非笔（touch/mouse）：笔在写 或 抬笔宽限期内 → 判为手掌
+  // 关键：必须 preventDefault + stopPropagation，屏幕才不会因手掌碰触而滚动/点按
   if(palmActive()){
-    scrollState=null;                            // 丢弃可能残留的滚动状态
+    e.preventDefault(); e.stopPropagation();
+    scrollState=null;
     return;
   }
   if(e.pointerType==='touch' || e.pointerType==='mouse'){
-    // 手指：不拦、不 capture —— 按钮 click 照常。只记录滚动起点。
+    // 手指：不拦 —— 按钮 click 照常。只记录滚动起点。
     if(inertiaRaf){ cancelAnimationFrame(inertiaRaf); inertiaRaf=null; }
     scrollState={ y:e.clientY, t:performance.now(), vy:0 };
   }
 }
 function onMove(e){
+  if(!inLesson()) return;
   // 笔：只认当前正在书写的那支笔；别的笔/指针一律不碰
   if(e.pointerType==='pen'){
     if(drawing && e.pointerId===activePenId){
@@ -140,8 +146,8 @@ function onMove(e){
     }
     return;
   }
-  // 手掌：笔在写 或 宽限期内 → 忽略，不滚动、不影响笔迹
-  if(palmActive()){ scrollState=null; return; }
+  // 手掌：笔在写 或 宽限期内 → 拦截，屏幕不动
+  if(palmActive()){ e.preventDefault(); e.stopPropagation(); scrollState=null; return; }
   if(scrollState && (e.pointerType==='touch'||e.pointerType==='mouse')){
     var now=performance.now();
     var dy=scrollState.y-e.clientY;
@@ -152,6 +158,7 @@ function onMove(e){
   }
 }
 function onUp(e){
+  if(!inLesson()) return;
   // 笔：只有当前这支笔抬起/取消才结束一笔（手掌 up 绝不结束笔迹）
   if(e.pointerType==='pen'){
     if(drawing && e.pointerId===activePenId){
@@ -162,8 +169,8 @@ function onUp(e){
     }
     return;
   }
-  // 手掌抬起：忽略，既不结束笔也不触发滚动惯性
-  if(palmActive()){ scrollState=null; return; }
+  // 手掌抬起：拦截，既不结束笔也不触发滚动惯性
+  if(palmActive()){ e.preventDefault(); e.stopPropagation(); scrollState=null; return; }
   if(scrollState){
     var v=scrollState.vy; scrollState=null;
     var vel=v;
@@ -239,11 +246,12 @@ function init(){
   applyMode();
   fitSection(); resize(); redraw();   // 首屏立即铺满视口，等不到 sync 也不露黄
 
-  // 捕获阶段：抢在题目按钮之前判断是不是笔
-  section.addEventListener('pointerdown',onDown,true);
-  section.addEventListener('pointermove',onMove,true);
-  section.addEventListener('pointerup',onUp,true);
-  section.addEventListener('pointercancel',onUp,true);
+  // window 捕获阶段：抢在页面任何元素/按钮之前判断。挂 window 而非 section，
+  // 这样笔落在 section 之外（黄色背景/反馈区/任何层）也能被捕获 → 整屏可写。
+  window.addEventListener('pointerdown',onDown,true);
+  window.addEventListener('pointermove',onMove,true);
+  window.addEventListener('pointerup',onUp,true);
+  window.addEventListener('pointercancel',onUp,true);
   window.addEventListener('resize',function(){ resize(); redraw(); });
   window.addEventListener('orientationchange',function(){
     setTimeout(function(){ resize(); redraw(); },250);
