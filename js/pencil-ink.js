@@ -1,4 +1,4 @@
-/* v113 · 触控笔手写模块（PencilInk）—— 题目页「整个视口」任意处可用 Apple Pencil 写画
+/* v114 · 触控笔手写模块（PencilInk）—— 题目页「整个视口」任意处可用 Apple Pencil 写画
  *
  * 设计要点：
  * 1. canvas 用 position:fixed 铺满整个视口（100vw × 100dvh），pointer-events:none
@@ -39,13 +39,16 @@ function palmActive(){ return drawing || (performance.now()<palmRejectUntil); }
 function inLesson(){
   return !!(section && !section.classList.contains('hidden') && writeMode);
 }
-/* v113 · 写转文字输入框（ScribbleText）放行：事件target落在 .scribble-box 内时，
- * 本模块绝不 preventDefault/stopPropagation——否则 iPadOS「随手写」拿不到笔事件，
- * 输入框里就写不出字、更不会自动转文字。canvas 其它区域仍整屏拦截照旧。 */
+/* v114 · 全屏随手写输入面（ScribbleText）放行：事件 target 落在 .scribble-surface
+ * （全屏透明 textarea）内时，本模块绝不 preventDefault/stopPropagation——否则
+ * iPadOS「随手写」拿不到笔事件，屏幕上就写不出字、更不会就地转文字。
+ * 保留旧 .scribble-box/.scribble-input 判断以兼容旧存档；canvas 其它区域照旧拦截。 */
 function inScribble(e){
   var t=e && e.target;
   while(t){
-    if(t.classList && (t.classList.contains('scribble-box') || t.classList.contains('scribble-input'))) return true;
+    if(t.classList && (t.classList.contains('scribble-surface') ||
+                       t.classList.contains('scribble-box') ||
+                       t.classList.contains('scribble-input'))) return true;
     t=t.parentNode;
   }
   return false;
