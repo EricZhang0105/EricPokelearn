@@ -1,23 +1,21 @@
-/* v115 · 手写转文字（ScribbleText）—— 转出内容落右侧空白列 + 形状识别
+/* v116 · 手写转文字（ScribbleText）—— 随手写转成系统字体，长在笔尖原位
  *
- * 用户诉求（2026-12-13）：
- *  1. 转出来的字放到右边空白处，别压到题目中间；
- *  2. 手写「‖ // × + − = ○」这类形状/标点，系统随手写会认成乱码 → 需要按形状识别；
- *  3. 转文字开关默认打开。
+ * 用户诉求（2026-12-13 第三轮）：
+ *  1. 手写内容在哪个位置，转出来的文字/符号就在哪个位置（例：在 7 下面画斜杠，
+ *     符号就出现在 7 下面，不能跑到第二行开头）；
+ *  2. 字号再加大 5 号（基准 20px + 7 号 = 48px）；
+ *  3. 「往后退 / 往前」撤销重做放到符号栏上，别藏在手写开关那边。
  *
- * 技术边界（不可绕过）：iPadOS「随手写 Scribble」只作用于真实可编辑文本容器，
- * 永远不会识别 canvas 笔迹；它也只做「文字/数字」识别，没有形状/标点模式，
- * 所以「‖」被认成乱码是系统行为，网页无法配置。
- * 因此三重方案：
- *   A. 文字（字母/数字/中文）→ 全屏可编辑纸 + Scribble 就地转系统字体，
- *      转出的内容统一落到【右侧空白列】，不压题目。
- *   B. 形状/标点 → 自带几何识别器：点「✒️ 形状」后笔迹走 canvas，抬笔按几何
- *      特征判定（竖线/斜杠/双斜杠/叉/加/减/等号/圆圈），命中就把符号插入右侧列
- *      并抹掉这组笔迹；未命中则笔迹原样保留（不乱改）。
- *   C. 符号面板：‖ | × ÷ + − = / ○ 一键插入，100% 准确，不依赖识别。
+ * 实现要点（v116 从「按行网格」改为「任意位置文字块」）：
+ *  - 整屏仍是一张看不见的可编辑纸：Scribble 只认真实文本容器，画布笔迹它永不识别；
+ *  - 笔一落下，就在笔尖处新建绝对定位文字块 .sp-blob，插入符放进去 →
+ *    iPadOS 随手写转出的文字就长在笔尖原位，2D 任意位置，不再受行限制；
+ *  - 形状识别（‖ // × + − = ○）命中时按笔迹包围盒落位，同样精确；
+ *  - 撤销/重做：整份文字块快照栈（打字 350ms 合并一步），按钮放符号栏；
+ *  - 文字按「科目|课程|题干」指纹存 localStorage：每题独立、换题隔离。
  *
- * 对外 API：ScribbleText.init()、sync(fp)、setOpen(v)、setShapeMode(v)、
- *           insertSymbol(s)、placeCaret(x,y)、onStrokeDone()、classify(list)。
+ * 对外 API：init、sync、setOpen、setShapeMode、insertSymbol、placeCaret、
+ *           onStrokeDone、classify、undo、redo、serialize、paper。
  */
 (function(){
 'use strict';
@@ -25,13 +23,16 @@ if(window.ScribbleText) return;
 
 var KEY='pokelearn_scribble_v1_';
 var ZW='\u200b';
-var COL_FRAC=0.32, COL_MAX=300, COL_GAP=16;   /* 右侧空白列：占比上限与右边距 */
+var FONT=48;                    /* 与 CSS --scribble-font-size 一致 */
+var LINE=Math.round(FONT*1.45);
+var TOP_OFF=Math.round(FONT*0.62);   /* 笔尖 y → 文字块 top 的偏移，让字压在笔迹上 */
 
-var section=null, paper=null, mini=null, toggleBtn=null, shapeBtn=null;
-var fp='', open=true;                          /* v115：默认打开 */
+var section=null, paper=null, mini=null, toggleBtn=null, shapeBtn=null, undoBtn=null, redoBtn=null;
+var fp='', open=true;
 var shapeMode=false;
 var pendingTap=null, lastTouchY=null;
 var syBuf=[], syBase=-1, syTimer=null;
+var hist=[], hi=-1, hTimer=null;
 
 function hash(s){
   var h=5381,i;
@@ -39,101 +40,167 @@ function hash(s){
   return (h>>>0).toString(36);
 }
 function keyFor(f){ return KEY+hash(f); }
+function textOf(el){
+  if(!el) return '';
+  return String(el.textContent||'').split(ZW).join('').replace(/\s+$/,'');
+}
+function blobs(){
+  var out=[], kids=(paper&&paper.children)||[];
+  for(var i=0;i<kids.length;i++){
+    if(kids[i].classList && kids[i].classList.contains('sp-blob')) out.push(kids[i]);
+  }
+  return out;
+}
+function lastBlob(){
+  var list=blobs();
+  return list.length?list[list.length-1]:null;
+}
 
-function lineHeightPx(){
+/* ---------- 任意位置文字块 ---------- */
+function pruneEmpty(){
+  var list=blobs();
+  for(var i=0;i<list.length;i++){
+    if(!textOf(list[i]) && list[i].parentNode){
+      try{ list[i].parentNode.removeChild(list[i]); }catch(e){}
+    }
+  }
+}
+function newBlob(x,y){
+  var b=document.createElement('div');
+  b.className='sp-blob';
+  b.setAttribute('spellcheck','false');
+  b.textContent=ZW;
   try{
-    var lh=window.getComputedStyle ? window.getComputedStyle(paper).lineHeight : '';
-    var n=parseFloat(lh);
-    if(n>8) return n;
+    b.style.left=Math.max(0,Math.round((typeof x==='number'?x:40)-4))+'px';
+    b.style.top=Math.max(0,Math.round((typeof y==='number'?y:140)-TOP_OFF))+'px';
   }catch(e){}
-  return 41;
+  paper.appendChild(b);
+  return b;
 }
-function lineEl(i){
-  var kids=paper?paper.children:null;
-  return kids && kids[i] ? kids[i] : null;
-}
-function lineCount(){ return paper&&paper.children ? paper.children.length : 0; }
-function textOf(line){
-  if(!line) return '';
-  return String(line.textContent||'').split(ZW).join('').replace(/\s+$/,'');
-}
-function padOf(line){
-  var n=parseFloat((line&&line.style&&line.style.paddingLeft)||'');
-  return n>0?n:0;
-}
-function makeLine(){
-  var el=document.createElement('div');
-  el.className='sp-line';
-  el.textContent=ZW;                 /* 零宽字符：空行也有文本节点，插入符可落位 */
-  return el;
-}
-
-/* 右侧空白列的左边界（px）：转出的字都从这里起排，可用宽度即列宽 */
-function columnLeft(){
-  var w=0;
-  try{ w=paper.clientWidth || (window.innerWidth||0); }catch(e){}
-  if(!w) return 0;
-  var col=Math.min(w*COL_FRAC, COL_MAX);
-  return Math.max(0, Math.round(w - col - COL_GAP));
-}
-
-function ensureLines(){
-  if(!paper || !paper.appendChild) return;
-  var lh=lineHeightPx();
-  var h=paper.clientHeight || ((window.innerHeight||800) - 160);
-  var need=Math.max(8, Math.ceil(h/lh)+1);
-  for(var i=lineCount(); i<need; i++) paper.appendChild(makeLine());
-}
-
-/* ---------- 文字落点：行跟笔尖，横向固定右侧空白列 ---------- */
-function nearestLine(y){
-  var n=lineCount(), best=null, bestD=1e9;
-  for(var i=0;i<n;i++){
-    var el=lineEl(i), r=null;
-    try{ r=el.getBoundingClientRect(); }catch(e){ continue; }
-    if(!r) continue;
-    var d = y<r.top ? (r.top-y) : (y>r.bottom ? (y-r.bottom) : 0);
-    if(d<bestD){ bestD=d; best=el; if(d===0) break; }
-  }
-  return best;
-}
-function placeCaret(x,y){
-  if(!paper) return false;
-  var line=nearestLine(y);
-  if(!line) return false;
-  if(!textOf(line)){
-    try{ line.style.paddingLeft=columnLeft()+'px'; }catch(e){}
-  }
+function caretInto(b){
   try{
     var rng=document.createRange();
-    rng.selectNodeContents(line);
+    rng.selectNodeContents(b);
     rng.collapse(false);
     var sel=window.getSelection && window.getSelection();
     if(sel){ sel.removeAllRanges(); sel.addRange(rng); }
-  }catch(e2){ return false; }
-  try{ paper.focus({preventScroll:true}); }catch(e3){ try{ paper.focus(); }catch(e4){} }
-  return true;
-}
-
-/* 追加位置：已写好的最后一行之后 */
-function nextFreeLine(){
-  var n=lineCount(), last=-1;
-  for(var i=0;i<n;i++) if(textOf(lineEl(i))) last=i;
-  return lineEl(Math.min(n-1, last+1));
-}
-function insertSymbol(sym){
-  if(!paper || !sym) return false;
-  var line=nextFreeLine();
-  if(!line) return false;
-  try{
-    if(!textOf(line)) line.style.paddingLeft=columnLeft()+'px';
-    line.textContent=ZW+textOf(line)+sym;
   }catch(e){ return false; }
-  save();
+  try{ paper.focus({preventScroll:true}); }catch(e2){ try{ paper.focus(); }catch(e3){} }
+  return true;
+}
+/* 笔尖处新建文字块 → 随手写转出的内容就落在笔尖原位 */
+function placeCaret(x,y){
+  if(!paper) return false;
+  pruneEmpty();
+  var b=newBlob(x,y);
+  if(!caretInto(b)) return false;
+  try{ b.scrollIntoView({block:'nearest'}); }catch(e){}
   return true;
 }
 
-/* ---------- 形状识别：纯几何判定，不依赖系统识别 ---------- */
+/* ---------- 存档 ---------- */
+function serialize(){
+  var list=blobs(), out=[];
+  for(var i=0;i<list.length;i++){
+    var t=textOf(list[i]);
+    if(!t) continue;
+    out.push({ x:Math.round(parseFloat(list[i].style.left)||0),
+               y:Math.round(parseFloat(list[i].style.top)||0),
+               t:t });
+  }
+  return JSON.stringify(out);
+}
+function clearPaper(){
+  var list=blobs();
+  for(var i=0;i<list.length;i++){
+    try{ list[i].parentNode.removeChild(list[i]); }catch(e){}
+  }
+}
+function applyDoc(json){
+  if(!paper) return;
+  var data=[];
+  try{ data=JSON.parse(json||'[]')||[]; }catch(e){ data=[]; }
+  clearPaper();
+  var i, fallbackY=140;
+  for(i=0;i<data.length;i++){
+    var o=data[i]||{};
+    if(o.t===undefined) continue;                 /* 兼容 v115 的 {i,t,p} */
+    var hasXY=(o.x!==undefined || o.y!==undefined);
+    var x=hasXY?(Number(o.x)||0):40;
+    var y=hasXY?(Number(o.y)||0):fallbackY;
+    if(!hasXY) fallbackY+=LINE;
+    var b=newBlob(x+4, y+TOP_OFF);
+    b.textContent=ZW+String(o.t);
+  }
+}
+function save(){
+  if(!paper) return;
+  try{ localStorage.setItem(keyFor(fp), serialize()); }catch(e){}
+}
+function load(){
+  if(!paper) return;
+  var raw='';
+  try{ raw=localStorage.getItem(keyFor(fp))||''; }catch(e){}
+  if(raw && raw.charAt(0)!=='[' && raw.charAt(0)!=='{'){        /* v113 纯文本 */
+    raw=JSON.stringify(String(raw).split('\n').filter(Boolean).map(function(t,k){
+      return { x:40, y:140+k*LINE, t:t };
+    }));
+  }
+  applyDoc(raw);
+  hist=[serialize()]; hi=0; markUndo();
+}
+
+/* ---------- 撤销 / 重做（整份文字块快照） ---------- */
+function commitNow(){
+  var st=serialize();
+  if(hi>=0 && hist[hi]===st){ markUndo(); return; }
+  hist=hist.slice(0,hi+1);
+  hist.push(st);
+  hi=hist.length-1;
+  markUndo();
+}
+function commit(){
+  save();
+  if(hTimer) clearTimeout(hTimer);
+  hTimer=setTimeout(function(){ hTimer=null; commitNow(); },350);
+}
+function flushCommit(){
+  if(hTimer){ clearTimeout(hTimer); hTimer=null; }
+  commitNow();
+}
+function undo(){
+  flushCommit();
+  if(hi>0){ hi--; applyDoc(hist[hi]); save(); }
+  markUndo();
+}
+function redo(){
+  flushCommit();
+  if(hi<hist.length-1){ hi++; applyDoc(hist[hi]); save(); }
+  markUndo();
+}
+function markUndo(){
+  if(undoBtn) undoBtn.disabled=(hi<=0);
+  if(redoBtn) redoBtn.disabled=(hi>=hist.length-1);
+}
+
+/* ---------- 插入符号（形状识别 / 符号面板） ---------- */
+function insertSymbol(sym, box){
+  if(!paper || !sym) return false;
+  if(box && typeof box.left==='number'){
+    pruneEmpty();
+    var b=newBlob(box.left, (typeof box.top==='number'?box.top:0)+TOP_OFF);
+    b.textContent=ZW+sym;
+    try{ caretInto(b); }catch(e){}
+  }else{
+    var last=lastBlob();
+    if(last){ last.textContent=ZW+textOf(last)+sym; }
+    else{ newBlob(40,140).textContent=ZW+sym; }
+  }
+  save(); commit();
+  return true;
+}
+
+/* ---------- 形状识别：纯几何判定 ---------- */
 function dist2line(p,a,b){
   var dx=b.x-a.x, dy=b.y-a.y;
   var L=Math.sqrt(dx*dx+dy*dy)||1;
@@ -156,10 +223,10 @@ function geom(s){
   var dev=0;
   for(i=0;i<p.length;i++){ var d=dist2line(p[i],a,b); if(d>dev) dev=d; }
   var w=maxx-minx, h=maxy-miny, span=Math.max(w,h)||1;
-  var straight = chord>4 && (len?chord/len:0)>0.72 && dev/span<0.30;
-  var closed = chord<Math.max(10,0.4*span) && len>2.2*span;
   return { w:w,h:h,dx:dx,dy:dy,chord:chord,dev:dev,span:span,
-           straight:straight, closed:closed };
+           minx:minx,miny:miny,
+           straight: chord>4 && (len?chord/len:0)>0.72 && dev/span<0.30,
+           closed: chord<Math.max(10,0.4*span) && len>2.2*span };
 }
 function classify(list){
   var g=[], i, s;
@@ -188,6 +255,17 @@ function classify(list){
   if(diag===1) return slash===1 ? '/' : '\\';
   return '';
 }
+function groupBox(list){
+  var minx=1e9, miny=1e9;
+  for(var i=0;i<(list||[]).length;i++){
+    var g=geom(list[i]);
+    if(!g) continue;
+    if(g.minx<minx) minx=g.minx;
+    if(g.miny<miny) miny=g.miny;
+  }
+  if(minx===1e9) return null;
+  return { left:minx, top:miny };
+}
 /* 笔迹分组：600ms 内、大小相近的笔画算同一个符号 */
 function strokeNear(a,b){
   var A=geom(a), B=geom(b);
@@ -199,12 +277,12 @@ function flushShape(){
   var sym='';
   try{ sym=classify(syBuf); }catch(e){ sym=''; }
   if(sym){
-    insertSymbol(sym);
+    insertSymbol(sym, groupBox(syBuf));   /* 按笔迹包围盒落位：写在 7 下面就在 7 下面 */
     if(window.PencilInk && PencilInk.dropSince){
-      try{ PencilInk.dropSince(syBase); }catch(e){}   /* 命中：抹掉这组手画笔迹 */
+      try{ PencilInk.dropSince(syBase); }catch(e){}   /* 命中：抹掉这组手绘图 */
     }
   }
-  syBuf=[]; syBase=-1;                               /* 未命中：笔迹原样保留，不乱改 */
+  syBuf=[]; syBase=-1;
 }
 function shapeStroke(stroke){
   if(!shapeMode || !stroke) return;
@@ -218,45 +296,7 @@ function shapeStroke(stroke){
   syTimer=setTimeout(flushShape,600);
 }
 
-/* ---------- 存档：逐行文字 + 横向偏移 ---------- */
-function snapshot(){
-  var out=[], i, n=lineCount();
-  for(i=0;i<n;i++){
-    var t=textOf(lineEl(i));
-    if(t) out.push({i:i,t:t,p:padOf(lineEl(i))});
-  }
-  return JSON.stringify(out);
-}
-function restore(json){
-  var i, n=lineCount(), data=[];
-  try{ data=JSON.parse(json||'[]')||[]; }catch(e){ data=[]; }
-  if(!data.length && json){                 /* 兼容 v113 的纯文本存档 */
-    String(json).split('\n').forEach(function(line,k){
-      if(line) data.push({i:k,t:line,p:0});
-    });
-  }
-  for(i=0;i<n;i++){
-    var el=lineEl(i), rec=null;
-    for(var k=0;k<data.length;k++) if(Number(data[k].i)===i){ rec=data[k]; break; }
-    try{
-      el.style.paddingLeft=(rec && rec.p)?(Number(rec.p)+'px'):'';
-      el.textContent=ZW+((rec&&rec.t)?rec.t:'');
-    }catch(e){}
-  }
-}
-function load(){
-  if(!paper) return;
-  ensureLines();
-  var raw='';
-  try{ raw=localStorage.getItem(keyFor(fp))||''; }catch(e){}
-  restore(raw);
-}
-function save(){
-  if(!paper) return;
-  try{ localStorage.setItem(keyFor(fp), snapshot()); }catch(e){}
-}
-
-/* ---------- 开关状态：默认打开；只有答题页才真正生效 ---------- */
+/* ---------- 开关状态：默认打开；只在答题页生效 ---------- */
 function lessonVisible(){
   return !!(section && !section.classList.contains('hidden'));
 }
@@ -266,9 +306,7 @@ function syncScope(on){
     if(document.documentElement) document.documentElement.classList.toggle('scribble-open',on);
     if(document.body) document.body.classList.toggle('scribble-open',on);
   }catch(e){}
-  try{
-    if(paper) paper.style.pointerEvents = (on && shapeMode) ? 'none' : '';
-  }catch(e){}
+  try{ if(paper) paper.style.pointerEvents=(on && shapeMode)?'none':''; }catch(e){}
 }
 function markToggle(){
   if(toggleBtn){
@@ -279,8 +317,9 @@ function markToggle(){
     shapeBtn.classList.toggle('on',shapeMode);
     shapeBtn.textContent=shapeMode?'✒️ 形状：开':'✒️ 形状';
   }
+  markUndo();
 }
-function applyState(){
+function refresh(){
   var on=isOn();
   if(paper) paper.classList.toggle('hidden',!on);
   if(mini) mini.classList.toggle('hidden',!on);
@@ -289,7 +328,7 @@ function applyState(){
 }
 function setOpen(v){
   open=!!v;
-  applyState();
+  refresh();
   if(isOn()) load();
   else{ save(); pendingTap=null; lastTouchY=null; try{ paper.blur(); }catch(e){} }
 }
@@ -297,20 +336,16 @@ function setShapeMode(v){
   shapeMode=!!v;
   syBuf=[]; syBase=-1;
   if(syTimer){ clearTimeout(syTimer); syTimer=null; }
-  if(shapeMode){ open=true; applyState(); try{ paper.blur(); }catch(e){} }
-  else applyState();
+  if(shapeMode){ open=true; refresh(); try{ paper.blur(); }catch(e){} }
+  else refresh();
   markToggle();
 }
 
-/* ---------- 触摸/鼠标透传：底层按钮照常可点 ---------- */
+/* ---------- 触摸/鼠标透传 ---------- */
 function hitUnder(x,y){
   if(!paper || !document.elementFromPoint) return null;
-  var old=paper.style.pointerEvents;
-  var el=null;
-  try{
-    paper.style.pointerEvents='none';
-    el=document.elementFromPoint(x,y);
-  }catch(e){}
+  var old=paper.style.pointerEvents, el=null;
+  try{ paper.style.pointerEvents='none'; el=document.elementFromPoint(x,y); }catch(e){}
   try{ paper.style.pointerEvents=old; }catch(e){}
   if(el===paper || (paper.contains && paper.contains(el))) return null;
   return el;
@@ -325,11 +360,11 @@ function dispatchClick(el){
   }catch(e){}
 }
 function onPaperDown(e){
-  if(shapeMode) return;                       /* 形状模式：纸不接笔，交给 canvas */
+  if(shapeMode) return;
   if(e.pointerType==='pen'){
     pendingTap=null;
     if(typeof e.clientX==='number') placeCaret(e.clientX,e.clientY);
-    else { try{ paper.focus({preventScroll:true}); }catch(err){} }
+    else caretInto(newBlob(40,140));
     return;
   }
   lastTouchY=(e.pointerType==='touch' && typeof e.clientY==='number')?e.clientY:null;
@@ -358,7 +393,17 @@ function onTouchMove(e){
   }
   lastTouchY=y;
 }
-/* 形状模式：canvas 收笔后由 pencil-ink 回调，把这一笔交给识别器 */
+function onInput(){
+  save();
+  var list=blobs();
+  for(var i=0;i<list.length;i++){
+    if(!textOf(list[i])){                       /* 擦空就丢弃，不留空块 */
+      try{ list[i].parentNode.removeChild(list[i]); }catch(e){}
+      break;
+    }
+  }
+  commit();
+}
 function onStrokeDone(){
   if(!shapeMode || !window.PencilInk) return;
   var list=[];
@@ -389,7 +434,7 @@ function buildPaper(){
   paper.setAttribute('aria-label','手写转文字区');
   section.appendChild(paper);
 
-  paper.addEventListener('input',save);
+  paper.addEventListener('input',onInput);
   paper.addEventListener('blur',save);
   paper.addEventListener('pointerdown',onPaperDown,true);
   paper.addEventListener('pointerup',onPaperUp,true);
@@ -400,7 +445,9 @@ function buildPaper(){
   mini.className='scribble-mini hidden';
   mini.innerHTML=
     '<div class="scribble-row">'+
-      '<span class="scribble-tip">✍️ 直接写 → 右侧空白处变系统字体</span>'+
+      '<button type="button" class="scribble-undo" title="往后退一步">↶</button>'+
+      '<button type="button" class="scribble-redo" title="往前一步">↷</button>'+
+      '<span class="scribble-tip">✍️ 写在哪，字就长在哪</span>'+
       '<button type="button" class="scribble-shape" title="形状识别：写 ‖ × + 这类符号">✒️ 形状</button>'+
       '<button type="button" class="scribble-clear" title="清空文字">🗑️</button>'+
       '<button type="button" class="scribble-close" title="关闭转文字">×</button>'+
@@ -410,24 +457,18 @@ function buildPaper(){
     }).join('')+'</div>';
   section.appendChild(mini);
 
-  var clear=mini.querySelector?mini.querySelector('.scribble-clear'):null;
-  var close=mini.querySelector?mini.querySelector('.scribble-close'):null;
-  var shape=mini.querySelector?mini.querySelector('.scribble-shape'):null;
-  if(clear) clear.onclick=function(){ clearAll(); save(); };
+  var q=function(sel){ return mini.querySelector?mini.querySelector(sel):null; };
+  var clear=q('.scribble-clear'), close=q('.scribble-close'), shape=q('.scribble-shape');
+  undoBtn=q('.scribble-undo'); redoBtn=q('.scribble-redo');
+  if(clear) clear.onclick=function(){ clearPaper(); save(); commitNow(); markUndo(); };
   if(close) close.onclick=function(){ setOpen(false); };
   if(shape){ shapeBtn=shape; shape.onclick=function(){ setShapeMode(!shapeMode); }; }
+  if(undoBtn) undoBtn.onclick=function(){ undo(); };
+  if(redoBtn) redoBtn.onclick=function(){ redo(); };
   var syms=mini.querySelectorAll?mini.querySelectorAll('.scribble-sym'):[];
   Array.prototype.forEach.call(syms,function(b){
     b.onclick=function(){ insertSymbol(b.getAttribute('data-s')); };
   });
-}
-
-function clearAll(){
-  var n=lineCount();
-  for(var i=0;i<n;i++){
-    var el=lineEl(i);
-    try{ el.style.paddingLeft=''; el.textContent=ZW; }catch(e){}
-  }
 }
 
 function buildToggle(){
@@ -452,13 +493,10 @@ function init(){
   if(!paper) buildPaper();
   if(!paper) return;
   if(!toggleBtn) buildToggle();
-  ensureLines();
-  applyState();
-  try{ window.addEventListener('resize',function(){ if(isOn()) ensureLines(); }); }catch(e){}
-  /* 进出答题页（section.hidden 增删）自动开关：默认打开即自动生效 */
+  refresh();
   if(window.MutationObserver){
     try{
-      new window.MutationObserver(function(){ applyState(); })
+      new window.MutationObserver(function(){ refresh(); })
         .observe(section,{attributes:true,attributeFilter:['class']});
     }catch(e){}
   }
@@ -467,23 +505,24 @@ function init(){
       if(toggleBtn.parentNode) toggleBtn.parentNode.removeChild(toggleBtn);
       toggleBtn=null; buildToggle();
     }
-    applyState();
+    refresh(); markUndo();
   },0);
 }
 
 function sync(nextFp){
   nextFp=nextFp||'empty';
-  if(nextFp===fp){ applyState(); return; }
+  if(nextFp===fp){ refresh(); return; }
   save();
   fp=nextFp;
   load();
-  applyState();
+  refresh();
 }
 
 window.ScribbleText={
   init:init, sync:sync, setOpen:setOpen, setShapeMode:setShapeMode,
   insertSymbol:insertSymbol, placeCaret:placeCaret, onStrokeDone:onStrokeDone,
-  classify:classify, paper:function(){ return paper; }
+  classify:classify, undo:undo, redo:redo, serialize:serialize,
+  paper:function(){ return paper; }
 };
 if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',init);
 else init();
