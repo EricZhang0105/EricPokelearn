@@ -1,4 +1,4 @@
-/* v115 · 触控笔手写模块（PencilInk）—— 题目页「整个视口」任意处可用 Apple Pencil 写画
+/* v117 · 触控笔手写模块（PencilInk）—— 题目页「整个视口」任意处可用 Apple Pencil 写画
  *
  * 设计要点：
  * 1. canvas 用 position:fixed 铺满整个视口（100vw × 100dvh），pointer-events:none
@@ -265,7 +265,7 @@ function makeBar(){
     };
   });
   bar.querySelector('.ink-undo').onclick=function(){ strokes.pop(); save(); redraw(); };
-  bar.querySelector('.ink-clear').onclick=function(){ strokes=[]; save(); redraw(); };
+  bar.querySelector('.ink-clear').onclick=function(){ clearStrokes(); };
 }
 
 /* ---------- 初始化（幂等） ---------- */
@@ -335,6 +335,12 @@ function strokesSince(i){
   }
   return out;
 }
+/* v117：清空本题全部笔迹（转文字栏的 🗑️ 一并清掉旧版遗留笔迹） */
+function clearStrokes(){
+  strokes=[];
+  save(); redraw();
+  return true;
+}
 /* 抹掉第 i 笔及其后的所有笔迹（形状识别命中后调用） */
 function dropSince(i){
   var from=Math.max(0, i||0);
@@ -347,7 +353,8 @@ function dropSince(i){
 
 window.PencilInk={
   init:init, sync:sync,
-  strokeCount:strokeCount, strokesSince:strokesSince, dropSince:dropSince
+  strokeCount:strokeCount, strokesSince:strokesSince, dropSince:dropSince,
+  clearStrokes:clearStrokes
 };
 if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',init);
 else init();

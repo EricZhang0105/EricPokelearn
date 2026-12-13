@@ -1310,14 +1310,14 @@ html.ink-active,html.ink-active body{touch-action:none !important;}
 
 /* ===== v114 · 全屏随手写转文字（ScribbleText）=====
    iPadOS 随手写只作用于真实可编辑文本；把整个答题视口做成一张【看不见的可编辑纸】：
-   笔落在哪一行，就在那一行、那个 x 位置把笔迹就地转成系统字体文字。
+   笔落在哪，就在哪把笔迹就地转成系统字体文字（v117 任意位置文字块）。
    视觉上没有任何新增输入框：背景透明、无边框、无占位提示。
-   字体系统字体栈，字号 28px（基准 20px + 2 号）。 */
+   字体系统字体栈；v117 字号 96px。 */
 :root{
   --scribble-font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC",
                    "Hiragino Sans GB", "Helvetica Neue", "Microsoft YaHei", sans-serif;
-  --scribble-font-size: 48px;     /* v116：再加大 5 号（基准 20px + 7 号 ≈ 48px） */
-  --scribble-line: 70px;          /* = 48 × 1.45 */
+  --scribble-font-size: 96px;     /* v117：字号再放大一倍（48 → 96） */
+  --scribble-line: 139px;         /* = 96 × 1.45 */
 }
 .scribble-surface{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;
   z-index:61;margin:0;border:0;outline:0;background:transparent;
@@ -1332,29 +1332,38 @@ html.ink-active,html.ink-active body{touch-action:none !important;}
 .sp-line{min-height:var(--scribble-line);line-height:1.45;outline:none;}
 /* v116：任意位置文字块——笔尖在哪，转出的字就绝对定位在哪（含 7 下面这种位置） */
 .sp-blob{position:absolute;left:0;top:0;white-space:pre-wrap;word-break:break-word;
-  max-width:min(72vw,560px);line-height:1.45;outline:none;
+  max-width:min(92vw,860px);line-height:1.45;outline:none;
   caret-color:rgba(255,138,61,.85);
-  -webkit-user-select:text;user-select:text;}
+  -webkit-user-select:text;user-select:text;
+  contain:layout style;}
 .scribble-mini{position:fixed;right:12px;top:calc(62px + env(safe-area-inset-top,0px));
   z-index:63;display:flex;flex-direction:column;gap:6px;
-  max-width:min(96vw,560px);
+  max-width:min(97vw,660px);
   background:rgba(255,255,255,.96);border:2px solid var(--line,#F0E4D0);
   border-radius:14px;padding:6px 8px;box-shadow:0 4px 14px rgba(0,0,0,.12);}
 .scribble-mini.hidden{display:none;}
-.scribble-row{display:flex;align-items:center;gap:6px;}
-.scribble-tip{flex:1;font-size:12.5px;font-weight:800;color:#A9762E;
+.scribble-row{display:flex;align-items:center;gap:8px;flex-wrap:nowrap;}
+.scribble-tip{flex:1 1 auto;min-width:0;font-size:12.5px;font-weight:800;color:#A9762E;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .scribble-mini button{border:2px solid var(--line,#F0E4D0);background:#fff;
-  border-radius:10px;min-width:36px;height:32px;font-size:15px;font-weight:800;
+  border-radius:12px;min-width:46px;height:46px;font-size:17px;font-weight:800;
   cursor:pointer;touch-action:manipulation;color:var(--ink,#34302B);}
+/* v117：撤销 / 前进按钮放大（仍留在原来那一行，够手指点） */
+.scribble-mini .scribble-undo,.scribble-mini .scribble-redo{
+  min-width:74px;height:60px;font-size:34px;font-weight:900;line-height:1;
+  border-radius:16px;padding:0 4px;}
+.scribble-mini .scribble-undo:disabled,.scribble-mini .scribble-redo:disabled{
+  opacity:.35;}
 .scribble-mini button.on{background:var(--math,#FF8A3D);border-color:var(--math,#FF8A3D);color:#fff;}
 /* 符号面板：一键插入，不依赖系统识别（‖ 这类形状系统必定认错） */
 .scribble-syms{display:flex;gap:5px;overflow-x:auto;-webkit-overflow-scrolling:touch;
   padding-bottom:2px;}
-.scribble-sym{min-width:38px;height:34px;font-size:20px;line-height:1;
-  font-family:var(--scribble-font);padding:0 6px;}
+.scribble-sym{min-width:44px;height:42px;font-size:22px;line-height:1;
+  font-family:var(--scribble-font);padding:0 8px;}
 .ink-scribble-toggle.standalone{position:fixed;right:12px;bottom:calc(80px + env(safe-area-inset-bottom,0px));
   z-index:62;}
 /* 转文字打开时解除整屏 touch-action:none，让 iPadOS 随手写拿到原生手势；
    关闭即恢复整屏手写。 */
 html.ink-active.scribble-open,html.ink-active.scribble-open body{touch-action:auto !important;}
+/* v117：书写期间页面不许滚（滚动手势不链到 document，避免笔尖带着页面跑） */
+html.scribble-open,html.scribble-open body{overscroll-behavior:none;}
