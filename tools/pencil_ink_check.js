@@ -71,8 +71,13 @@ section.appendChild=function(c){
 };
 
 const winL={};
+const moCbs=[];   // v111：MutationObserver 回调集合（section class 变化 → 同步 touch-action 作用域）
 // 触发 window 捕获阶段监听（实现已把指针监听从 section 移到 window）
 const fireWin=(t,e)=>{ (winL[t]||[]).forEach(fn=>fn(e)); };
+const fireMutations=()=>{ moCbs.forEach(fn=>fn()); };
+// v111：html/body 的 classList，用于验证整屏 touch-action 作用域开关
+const htmlEl=makeEl('html'); htmlEl.clientHeight=1000;
+const bodyEl=makeEl('body');
 const sandbox={
   console, Math, JSON, Date, Array, Object, String, Number, Boolean,
   performance:{now:()=>Date.now()},
@@ -81,14 +86,16 @@ const sandbox={
   setTimeout, clearTimeout,
   document:{ readyState:'complete', addEventListener(t,fn){},
     getElementById:id=>id==='screen-lesson'?section:(id==='topbar'?topbar:null),
-    documentElement:{clientHeight:1000},
+    documentElement:htmlEl, body:bodyEl,
     createElement:tag=>makeEl(tag) },
   window:{
     devicePixelRatio:2,
     getComputedStyle:()=>({position:'static'}),
     addEventListener(t,fn){ (winL[t]||(winL[t]=[])).push(fn); },
     scrollBy(x,y){ sandbox._scroll=(sandbox._scroll||0)+y; },
-    ResizeObserver:null
+    ResizeObserver:null,
+    // v111：可控 MutationObserver，observe 时记录回调，测试里手动触发模拟进出答题页
+    MutationObserver:function(cb){ moCbs.push(cb); this.observe=function(){}; }
   }
 };
 sandbox.window.window=sandbox.window;
@@ -232,6 +239,23 @@ fireWin('pointermove',ev('pen',520,520),true);
 fireWin('pointerup',ev('pen',520,520),true);
 ok('非答题页笔事件放行（不写不拦）', pd===pdH && sd===sdH && Object.keys(LS).length===beforeHidden.size);
 section.classList.remove('hidden');
+
+/* ---------- v111 整屏 touch-action 作用域（根治跨区断笔） ---------- */
+// 进出答题页由 app.js 的 show() 增删 section.hidden → 触发 MutationObserver
+section.classList.remove('hidden'); fireMutations();
+ok('答题页手写开 → html/body 挂 ink-active（整屏禁手势）',
+   htmlEl.classList.contains('ink-active') && bodyEl.classList.contains('ink-active'));
+section.classList.add('hidden'); fireMutations();
+ok('离开答题页 → ink-active 移除（其它页面滚动正常）',
+   !htmlEl.classList.contains('ink-active') && !bodyEl.classList.contains('ink-active'));
+section.classList.remove('hidden'); fireMutations();
+keyMap['.ink-mode'].onclick();   // 关手写
+ok('关闭手写 → ink-active 移除', !htmlEl.classList.contains('ink-active'));
+keyMap['.ink-mode'].onclick();   // 重开手写，恢复后续接线
+fireMutations();
+ok('重开手写 → ink-active 恢复', htmlEl.classList.contains('ink-active'));
+ok('CSS 整屏 ink-active touch-action:none 规则存在',
+   /html\.ink-active[^{]*\{[^}]*touch-action:none\s*!important/.test(F('css/styles.css')));
 
 /* ---------- 静态接线 ---------- */
 const html=F('index.html'), app=F('js/app.js'), css=F('css/styles.css');

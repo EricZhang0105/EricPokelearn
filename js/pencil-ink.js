@@ -1,4 +1,4 @@
-/* v110 · 触控笔手写模块（PencilInk）—— 题目页「整个视口」任意处可用 Apple Pencil 写画
+/* v111 · 触控笔手写模块（PencilInk）—— 题目页「整个视口」任意处可用 Apple Pencil 写画
  *
  * 设计要点：
  * 1. canvas 用 position:fixed 铺满整个视口（100vw × 100dvh），pointer-events:none
@@ -6,12 +6,19 @@
  * 2. 监听挂在 window 的「捕获阶段」，而非 section —— 这是关键：笔落在 section
  *    之外的任何元素（黄色背景、反馈区、其它层）都能被捕获到。只有处于答题页
  *    （section 可见）且 pointerType==='pen' 时才 preventDefault 接管书写。
- * 3. 笔优先 + 防误触：笔在写（drawing）或抬笔后宽限期内，所有 touch 指针一律
+ * 3.（v111 根治跨区断笔）canvas fixed + window 监听只解决了「事件能收到」，但
+ *    touch-action:none 之前只挂在 section 上；iPad 宽屏时左右两侧的黄色背景属于
+ *    body（section 之外），那里 touch-action 是 auto → iOS 把笔势判成滚动手势 →
+ *    发 pointercancel → 正在写的一笔被中断（写「15」时 1 在白区能写、5 跨到黄区
+ *    就断）。根治：答题页手写开启时，给 html/body 整屏加 .ink-active（CSS 里
+ *    touch-action:none !important），让整屏任何落点都不触发系统手势/pointercancel。
+ *    离开答题页或关手写立刻移除，其它页面滚动不受影响。
+ * 4. 笔优先 + 防误触：笔在写（drawing）或抬笔后宽限期内，所有 touch 指针一律
  *    preventDefault + stopPropagation（屏幕绝不因手掌碰触而滚动/点按）；只有
  *    当前这支笔自己的 up/cancel 才结束一笔（penId 精确追踪）。
- * 4. 抬笔宽限期结束后：手指滑动恢复原生滚动逻辑（本模块手动 scrollBy + 惯性），
+ * 5. 抬笔宽限期结束后：手指滑动恢复原生滚动逻辑（本模块手动 scrollBy + 惯性），
  *    手指点按钮 click 照常。
- * 5. 笔迹按「科目|课程|题干」指纹存 localStorage：每题独立、翻页/重进保留、隔离。
+ * 6. 笔迹按「科目|课程|题干」指纹存 localStorage：每题独立、翻页/重进保留、隔离。
  *
  * 对外 API：PencilInk.sync(subject, lessonId, qObj)。
  */
@@ -31,6 +38,17 @@ function palmActive(){ return drawing || (performance.now()<palmRejectUntil); }
 /* 只在大写模式的答题页接管；section 未显示时完全放行其它页面 */
 function inLesson(){
   return !!(section && !section.classList.contains('hidden') && writeMode);
+}
+/* v111 根治跨区断笔：答题页手写开启时，给 html/body 整屏挂 .ink-active，
+ * CSS 里对该 class 设 touch-action:none !important。这样连 section 之外的
+ * 黄色背景（body）也不会被 iOS 判成滚动手势而发 pointercancel 打断笔迹。
+ * 离开答题页/关手写立刻移除，其它页面的原生滚动完全不受影响。 */
+function syncInkScope(){
+  var on=inLesson();
+  try{
+    if(document.documentElement) document.documentElement.classList.toggle('ink-active',on);
+    if(document.body) document.body.classList.toggle('ink-active',on);
+  }catch(e){}
 }
 
 function hash(s){
@@ -100,6 +118,7 @@ function applyMode(){
   if(bar) bar.classList.toggle('ink-off', !writeMode);
   var m=bar && bar.querySelector('.ink-mode');
   if(m) m.textContent = writeMode ? '✏️ 手写：开' : '✋ 手写：关';
+  syncInkScope();
 }
 
 /* ---------- 指针：笔写（最高优先级）/ 手掌屏蔽 / 手指滚动 ---------- */
@@ -260,6 +279,11 @@ function init(){
   if(window.ResizeObserver){
     try{ new ResizeObserver(function(){ resize(); redraw(); }).observe(section); }catch(e){}
   }
+  // v111：进出答题页由 app.js 的 show() 增删 section.hidden 控制，不经过 sync；
+  // 监听 class 变化，确保整屏 touch-action 作用域随答题页显示/隐藏精确开关。
+  if(window.MutationObserver){
+    try{ new window.MutationObserver(function(){ syncInkScope(); }).observe(section,{attributes:true,attributeFilter:['class']}); }catch(e){}
+  }
 }
 
 /* ---------- 对外：切换题目指纹并还原笔迹 ---------- */
@@ -273,7 +297,8 @@ function sync(subject, lessonId, q){
     fp=next;
     load();
   }
-  resize(); redraw();
+  syncInkScope();          // v111：切到答题页时确保整屏 touch-action 生效
+  fitSection(); resize(); redraw();
 }
 
 window.PencilInk={ init:init, sync:sync };

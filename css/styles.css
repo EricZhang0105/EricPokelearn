@@ -1279,6 +1279,13 @@ img.img-dead,img.result-dead{filter:grayscale(1) opacity(.6);}
    随答题页显示/隐藏，不污染其它页面。 */
 .pencil-ink-canvas{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;
   z-index:30;pointer-events:none;touch-action:none;}
+/* v111 · 根治跨区断笔：答题页手写开启时整屏禁用系统手势。
+   只给 canvas/section 设 touch-action:none 不够——iPad 宽屏下左右黄色背景属于
+   body（section 之外），那里 touch-action:auto 会把笔势判成滚动手势并发
+   pointercancel，正在写的一笔被中断（跨白区→黄区就断笔）。这里在 html/body
+   整屏设 none，配合 pencil-ink.js 的 .ink-active 开关，只在答题页手写时生效，
+   离开答题页/关手写即移除，其它页面滚动不受影响。 */
+html.ink-active,html.ink-active body{touch-action:none !important;}
 .ink-tools{position:fixed;left:50%;transform:translateX(-50%);
   bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:60;
   background:rgba(255,255,255,.96);border:2px solid var(--line,#F0E4D0);
