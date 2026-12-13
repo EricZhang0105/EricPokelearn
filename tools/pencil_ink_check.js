@@ -149,6 +149,65 @@ ok('橡皮用背景色覆盖', !!eraserStroke && eraserStroke.color==='#FFFFFF')
 keyMap['.ink-mode'].onclick();
 ok('关闭手写模式 → 恢复原生滚动', section.style.touchAction==='' && keyMap['.ink-mode'].textContent==='✋ 手写：关');
 
+/* ---------- v108 防误触：笔优先，手掌不打断 ---------- */
+// 上一节把模式关了，这里重新打开
+if(keyMap['.ink-mode'].textContent.indexOf('关')>=0) keyMap['.ink-mode'].onclick();
+ok('防误触测试前置：手写模式已开', section.style.touchAction==='none');
+
+// 可控时钟：模块内部用 performance.now() 计算抬笔宽限期
+let fakeNow=100000;
+sandbox.performance.now=()=>fakeNow;
+
+const beforePalm=new Set(Object.keys(LS));
+PI.sync('math','L2',{q:'palm rejection 1 + 1 = ?'});
+
+// 1) 笔落笔 → 开始书写
+const pd1=pd, sd1=sd;
+section._fire('pointerdown',ev('pen',100,100,0.8),true);
+ok('笔落笔开始书写并拦截按钮', pd>pd1 && sd>sd1);
+
+// 2) 手掌按下 + 滑动：不滚动、不额外拦截（交给系统 palm rejection）
+const pdA=pd, sdA=sd, scA=sandbox._scroll||0;
+section._fire('pointerdown',ev('touch',200,200),true);
+section._fire('pointermove',ev('touch',200,150),true);
+ok('手掌按下/滑动不触发页面滚动', (sandbox._scroll||0)===scA, 'scroll='+sandbox._scroll);
+ok('手掌事件不被拦截（放行系统防误触）', pd===pdA && sd===sdA);
+
+// 3) 手掌抬起：绝不结束笔迹；随后笔继续移动仍写入同一笔
+section._fire('pointerup',ev('touch',200,150),true);
+section._fire('pointermove',ev('pen',120,120,0.6),true);
+section._fire('pointermove',ev('pen',140,140,0.4),true);
+section._fire('pointerup',ev('pen',140,140),true);
+const palmKey=Object.keys(LS).find(k=>!beforePalm.has(k));
+const palmStroke=palmKey?JSON.parse(LS[palmKey])[0]:null;
+// 若手掌 up 误结束了笔，后面两次笔 move 就不会写入 → 只剩 1 点；正常应保留 3 点
+ok('手掌抬起未打断笔迹（仍是连续一笔）',
+   !!palmStroke && palmStroke.pts.length===3, palmStroke&&('points='+palmStroke.pts.length));
+
+// 4) 抬笔宽限期内：手掌 touch 仍被忽略（长按书写不被打断）
+const scB=sandbox._scroll||0;
+section._fire('pointerdown',ev('touch',300,300),true);
+section._fire('pointermove',ev('touch',300,250),true);
+ok('抬笔宽限期内手掌不滚动', (sandbox._scroll||0)===scB);
+section._fire('pointerup',ev('touch',300,250),true);
+
+// 5) 另一支笔（不同 pointerId）不干扰当前笔
+section._fire('pointerdown',ev('pen',400,400),true);
+const otherPen=Object.assign(ev('pen',410,410),{pointerId:2});
+section._fire('pointermove',otherPen,true);
+section._fire('pointerup',ev('pen',400,400),true);
+const st2=JSON.parse(LS[palmKey]);
+ok('异支笔指针不写入当前笔迹', st2.length===2 && st2[1].pts.length===1,
+   JSON.stringify(st2.map(s=>s.pts.length)));
+
+// 6) 宽限期过后：手指滑动恢复原生滚动
+fakeNow+=800;
+const scC=sandbox._scroll||0;
+section._fire('pointerdown',ev('touch',300,300),true);
+section._fire('pointermove',ev('touch',300,250),true);
+ok('宽限期过后手指滑动恢复滚动', (sandbox._scroll||0)>scC, 'scroll='+sandbox._scroll);
+section._fire('pointerup',ev('touch',300,250),true);
+
 /* ---------- 静态接线 ---------- */
 const html=F('index.html'), app=F('js/app.js'), css=F('css/styles.css');
 ok('index.html 加载 pencil-ink.js', html.indexOf('js/pencil-ink.js')>=0);

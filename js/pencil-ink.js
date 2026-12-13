@@ -11,6 +11,11 @@
  *    而断笔）；因此手指滑动改由本模块手动滚动 + 松手惯性（方案B，Eric 已确认）。
  * 4. 笔迹按「科目|课程|题干」指纹存 localStorage：每题独立、翻页/重进保留，
  *    重开新课时题目不同 → 指纹不同 → 自动隔离，不会串题。
+ * 5.（v108 防误触）Apple Pencil 书写时手掌必然同时贴屏，会产生 touch 指针。
+ *    以前 touch 的 move 会触发滚动、touch 的 up 会误结束笔迹 → 笔写不出字。
+ *    现在：笔在写时（drawing）或抬笔后的宽限期内，所有 touch/mouse 指针一律
+ *    忽略（不滚动、不结束、不抢 capture）；只有当前这支笔自己的 up/cancel
+ *    才结束一笔。penId 精确追踪，避免多指/多笔串扰。
  *
  * 对外 API：PencilInk.sync(subject, lessonId, qObj) —— app.js 在 renderQuestion
  * 的每个分支调用，切换当前题目指纹并还原笔迹。
@@ -24,6 +29,10 @@ var section=null, canvas=null, ctx=null, bar=null;
 var writeMode=true, tool='pen', color='#34302B', size=4;
 var fp='', strokes=[], cur=null, drawing=false;
 var scrollState=null, inertiaRaf=null;
+/* 防误触状态：penId 精确追踪正在书写的笔；抬笔后给一段宽限期继续屏蔽手掌 */
+var activePenId=null, palmRejectUntil=0;
+var PALM_GRACE_MS=700;   // 抬笔后 700ms 内的 touch 仍视为手掌（可长按书写不被打断）
+function palmActive(){ return drawing || (performance.now()<palmRejectUntil); }
 
 function hash(s){
   var h=5381, i;
@@ -82,14 +91,21 @@ function onDown(e){
   if(e.pointerType==='pen'){
     e.preventDefault(); e.stopPropagation();   // 笔：拦下，不让按钮收到（落笔即写）
     if(inertiaRaf){ cancelAnimationFrame(inertiaRaf); inertiaRaf=null; }
-    scrollState=null;
+    scrollState=null;                            // 停掉手指滚动惯性
+    palmRejectUntil=0;                           // 新的一笔开始，清掉旧宽限期
     drawing=true;
+    activePenId=e.pointerId;                     // 精确记住这支笔
     try{ section.setPointerCapture(e.pointerId); }catch(_){}
     var p=pos(e);
     cur={ color: tool==='eraser' ? '#FFFFFF' : color,
           size: tool==='eraser' ? 26 : size, pts:[p] };
     strokes.push(cur);
     drawStroke(cur);
+    return;
+  }
+  // 非笔（touch/mouse）：笔正在写 或 抬笔宽限期内 → 判为手掌，完全忽略
+  if(palmActive()){
+    scrollState=null;                            // 丢弃可能残留的滚动状态
     return;
   }
   if(e.pointerType==='touch' || e.pointerType==='mouse'){
@@ -99,13 +115,18 @@ function onDown(e){
   }
 }
 function onMove(e){
-  if(drawing && e.pointerType==='pen'){
-    e.preventDefault(); e.stopPropagation();
-    var p=pos(e);
-    if(tool==='pen') cur.size=Math.max(2,Math.min(9,size*(0.5+p.p))); // 压感线宽
-    cur.pts.push(p); drawStroke(cur);
+  // 笔：只认当前正在书写的那支笔；别的笔/指针一律不碰
+  if(e.pointerType==='pen'){
+    if(drawing && e.pointerId===activePenId){
+      e.preventDefault(); e.stopPropagation();
+      var p=pos(e);
+      if(tool==='pen') cur.size=Math.max(2,Math.min(9,size*(0.5+p.p))); // 压感线宽
+      cur.pts.push(p); drawStroke(cur);
+    }
     return;
   }
+  // 手掌：笔在写 或 宽限期内 → 忽略，不滚动、不影响笔迹
+  if(palmActive()){ scrollState=null; return; }
   if(scrollState && (e.pointerType==='touch'||e.pointerType==='mouse')){
     var now=performance.now();
     var dy=scrollState.y-e.clientY;
@@ -116,11 +137,18 @@ function onMove(e){
   }
 }
 function onUp(e){
-  if(drawing){
-    drawing=false; cur=null;
-    save();                                     // 一笔结束即落盘
+  // 笔：只有当前这支笔抬起/取消才结束一笔（手掌 up 绝不结束笔迹）
+  if(e.pointerType==='pen'){
+    if(drawing && e.pointerId===activePenId){
+      e.preventDefault(); e.stopPropagation();
+      drawing=false; cur=null; activePenId=null;
+      palmRejectUntil=performance.now()+PALM_GRACE_MS; // 抬笔后继续屏蔽手掌
+      save();                                   // 一笔结束即落盘
+    }
     return;
   }
+  // 手掌抬起：忽略，既不结束笔也不触发滚动惯性
+  if(palmActive()){ scrollState=null; return; }
   if(scrollState){
     var v=scrollState.vy; scrollState=null;
     var vel=v;
