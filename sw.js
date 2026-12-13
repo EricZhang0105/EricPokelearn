@@ -1,9 +1,10 @@
 /* PokeLearn service worker — offline-capable PWA
- * 缓存策略（v108）：
+ * 缓存策略（v109）：
+ * v109（2026-12-13）：答题区 section 撑满视口，黄色背景空白纳入手写 canvas，整屏可写。
  * v108（2026-12-13）：手写防误触——笔书写期间/抬笔宽限期内忽略手掌 touch，
  *   只有当前笔自身抬起才结束笔迹，解决手掌贴屏时写不出字的问题。
  * v107（2026-12-12）：新增 18 种阿罗拉地区形态 + ALOLA 角标；补齐臭泥/蛋蛋/卡拉卡拉链。
- * v106（2026-12-12）：静态资源引用统一加 ?v=108 破除 iPad 主屏 PWA 旧缓存锁死；
+ * v106（2026-12-12）：静态资源引用统一加 ?v=109 破除 iPad 主屏 PWA 旧缓存锁死；
  *   新增 ?fresh=1 自救参数：清全部缓存+注销旧 SW 后重载，家长端可一键强制刷新。
  * v105（2026-12-11）：
  *   喷火龙/雷丘的 MEGA X·Y 从「二选一分支」改成伊布式顺序进化：
@@ -212,40 +213,40 @@
  * v40（2026-11-16 语音统一）：所有音频 URL 带 ?a=2 版本参数，旧缓存（Flo 时代发闷的
  *   录音 + 63 只宝可梦的多音色鼓励语）不会再被复用；鼓励语改为统一女声 TTS。
  */
-const CACHE = 'pokelearn-v108';
+const CACHE = 'pokelearn-v109';
 const SHELL = [
   './',
   './index.html',
-  './css/styles.css?v=108',
-  './js/pokemon.js?v=108',
-  './js/zh-phonics.js?v=108',
-  './js/phonics-sounds.js?v=108',
-  './js/ref-pages.js?v=108',
-  './js/fact-family.js?v=108',
-  './js/math-v2.js?v=108',
-  './js/data.js?v=108',
-  './js/english-v2.js?v=108',
-  './js/audio-denoise.js?v=108',
-  './js/parent-blend.js?v=108',
-  './js/blend-cloud.js?v=108',
-  './js/question-bank.js?v=108',
-  './js/question-forge.js?v=108',
-  './js/question-engine.js?v=108',
-  './js/read-passages.js?v=108',
-  './js/books.js?v=108',
-  './js/moves.js?v=108',
-  './js/storage.js?v=108',
-  './js/audio-map.js?v=108',
-  './js/zh-audio-list.js?v=108',
-  './js/ipa-audio-list.js?v=108',
-  './js/app.js?v=108',
-  './js/cloud-config.js?v=108',
-  './js/cloud-sync.js?v=108',
+  './css/styles.css?v=109',
+  './js/pokemon.js?v=109',
+  './js/zh-phonics.js?v=109',
+  './js/phonics-sounds.js?v=109',
+  './js/ref-pages.js?v=109',
+  './js/fact-family.js?v=109',
+  './js/math-v2.js?v=109',
+  './js/data.js?v=109',
+  './js/english-v2.js?v=109',
+  './js/audio-denoise.js?v=109',
+  './js/parent-blend.js?v=109',
+  './js/blend-cloud.js?v=109',
+  './js/question-bank.js?v=109',
+  './js/question-forge.js?v=109',
+  './js/question-engine.js?v=109',
+  './js/read-passages.js?v=109',
+  './js/books.js?v=109',
+  './js/moves.js?v=109',
+  './js/storage.js?v=109',
+  './js/audio-map.js?v=109',
+  './js/zh-audio-list.js?v=109',
+  './js/ipa-audio-list.js?v=109',
+  './js/app.js?v=109',
+  './js/cloud-config.js?v=109',
+  './js/cloud-sync.js?v=109',
   './audio/sfx/rocket_line.m4a',
   './manifest.webmanifest'
 ];
-try { importScripts('./js/zh-audio-list.js?v=108'); } catch (e) {}
-try { importScripts('./js/ipa-audio-list.js?v=108'); } catch (e) {}
+try { importScripts('./js/zh-audio-list.js?v=109'); } catch (e) {}
+try { importScripts('./js/ipa-audio-list.js?v=109'); } catch (e) {}
 const ZH_AUDIO_FILES = self.ZH_AUDIO_LIST || [];
 const IPA_AUDIO_FILES = self.IPA_AUDIO_LIST || [];
 const IMG_EXT = /\.(png|jpe?g|svg|webp|gif)$/i;

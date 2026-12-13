@@ -48,8 +48,23 @@ function load(){
 function save(){
   try{ localStorage.setItem(keyFor(fp), JSON.stringify(strokes)); }catch(e){}
 }
+/* v109：让答题区 section 至少铺满 topbar 以下的整个视口。
+ * 这样题目内容不满一屏时露出的黄色背景（原本属于 body、写不了）也纳入 section，
+ * canvas（absolute inset:0）随之铺满、事件监听仍在 section 上 → 整屏可写。
+ * 用 min-height 不会压缩内容；内容超过一屏时自然高度生效，笔迹仍随内容滚动。 */
+function fitSection(){
+  if(!section) return;
+  var de=document.documentElement;
+  var vh=(de&&de.clientHeight)||window.innerHeight||0;
+  if(!vh) return;
+  var tb=document.getElementById('topbar');
+  var topH=(tb&&tb.getBoundingClientRect)?tb.getBoundingClientRect().height:0;
+  var mh=Math.max(0,Math.round(vh-topH))+'px';
+  if(section.style.minHeight!==mh) section.style.minHeight=mh;  // 值不变则不触发重排/观察回调
+}
 function resize(){
   if(!canvas||!section) return;
+  fitSection();
   var r=section.getBoundingClientRect(), dpr=window.devicePixelRatio||1;
   var w=Math.max(1,Math.round(r.width*dpr)), h=Math.max(1,Math.round(r.height*dpr));
   if(canvas.width!==w||canvas.height!==h){ canvas.width=w; canvas.height=h; }
@@ -222,6 +237,7 @@ function init(){
 
   makeBar();
   applyMode();
+  fitSection(); resize(); redraw();   // 首屏立即铺满视口，等不到 sync 也不露黄
 
   // 捕获阶段：抢在题目按钮之前判断是不是笔
   section.addEventListener('pointerdown',onDown,true);

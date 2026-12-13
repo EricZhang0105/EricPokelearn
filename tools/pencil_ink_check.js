@@ -49,6 +49,9 @@ const ctx2d={
 const LS={};
 const section=makeEl('section');
 section.id='screen-lesson';
+// topbar：sticky 顶栏，占位 60px，用于验证 section 撑满视口剩余高度
+const topbar=makeEl('header');
+topbar.getBoundingClientRect=()=>({left:0,top:0,width:400,height:60});
 const keyMap={
   '.ink-mode':makeEl('button'), '.ink-pen':makeEl('button'), '.ink-eraser':makeEl('button'),
   '.ink-undo':makeEl('button'), '.ink-clear':makeEl('button')
@@ -74,7 +77,9 @@ const sandbox={
   localStorage:{ getItem:k=>(k in LS?LS[k]:null), setItem:(k,v)=>{LS[k]=String(v)}, removeItem:k=>{delete LS[k]} },
   requestAnimationFrame(fn){ return 1; }, cancelAnimationFrame(){},
   setTimeout, clearTimeout,
-  document:{ readyState:'complete', addEventListener(t,fn){}, getElementById:id=>id==='screen-lesson'?section:null,
+  document:{ readyState:'complete', addEventListener(t,fn){},
+    getElementById:id=>id==='screen-lesson'?section:(id==='topbar'?topbar:null),
+    documentElement:{clientHeight:1000},
     createElement:tag=>makeEl(tag) },
   window:{
     devicePixelRatio:2,
@@ -101,6 +106,9 @@ ok('canvas 不挡按钮（CSS pointer-events:none）',
    /\.pencil-ink-canvas\{[^}]*pointer-events:none/.test(F('css/styles.css')));
 ok('工具栏自注入答题页', section.children.some(c=>c.className==='ink-tools'));
 ok('手写模式默认开 → section 禁滚', section.style.touchAction==='none');
+// v109：答题区撑满视口，露黄的 body 区域纳入 section → 整屏可写
+ok('答题区 section 撑满视口剩余高度（min-height = 视口 - topbar）',
+   section.style.minHeight==='940px', 'minHeight='+section.style.minHeight);
 
 /* ---------- 指针事件 ---------- */
 let pd=0,sd=0;
