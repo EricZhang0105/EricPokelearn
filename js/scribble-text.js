@@ -53,6 +53,7 @@ var hist=[], hi=-1, hTimer=null;
 var lockX=0, lockY=null, lockT=null;
 /* v118：被动笔迹采集（不拦事件，随手写照常跑），用于 input 后纠错 */
 var capBuf=[], capCur=null, capId=null, capLastT=0;
+var prevBurstBox=null;            /* v120：上一组笔迹的包围盒（判断 8 的上下两圈） */
 
 function hash(s){
   var h=5381,i;
@@ -129,12 +130,18 @@ function guardScroll(){
 }
 
 /* ---------- 任意位置文字块 ---------- */
+/* v120：空块不能随便删。
+ * 写 8 是两笔：第一笔落下建了空块，系统还在攒笔迹、一个字都还没插入；
+ * 第二笔落下时若把空块删掉，系统待插入的目标节点就没了，整笔识别结果直接丢。
+ * 所以只清理「光标不在里面 + 已经过了 8 秒还没出字」的空块。 */
 function pruneEmpty(){
-  var list=blobs();
-  for(var i=0;i<list.length;i++){
-    if(!textOf(list[i]) && list[i].parentNode){
-      try{ list[i].parentNode.removeChild(list[i]); }catch(e){}
-    }
+  var list=blobs(), now=Date.now(), cur=caretBlob(), i, b;
+  for(i=0;i<list.length;i++){
+    b=list[i];
+    if(!b.parentNode || textOf(b)) continue;
+    if(b===cur) continue;                                     /* 光标在里面 = 正在写这个字 */
+    if(now-(typeof b.__born==='number'?b.__born:0)<8000) continue;   /* 太新，可能还在等插入 */
+    try{ b.parentNode.removeChild(b); }catch(e){}
   }
 }
 function blobBox(b){
@@ -163,6 +170,8 @@ function newBlob(px,py){
   if(p.h>0) top=Math.min(top,Math.max(0,Math.round(p.h-LINE)));
   try{ b.style.left=left+'px'; b.style.top=top+'px'; }catch(e){}
   b.__ax=ax; b.__ay=ay;
+  b.__born=Date.now();               /* v120：刚落笔的空块不能被 pruneEmpty 当垃圾清掉 */
+  b.__inkT=Date.now();               /* v120：这一块最近一次落笔时间（判断续笔） */
   b.__prev='';                       /* v118：纠错用的「上一次文本」基线 */
   paper.appendChild(b);
   return b;
@@ -221,8 +230,17 @@ function realign(b){
     try{ b.style.top=(Math.round(parseFloat(b.style.top||0)+dt))+'px'; }catch(e){}
   }
 }
-function caretBlob(){
-  try{
+/* v120：量不到真实盒子时，按锚点 + 字号估算这个字占的范围（判断「还算不算同一个字」） */
+function estBox(b){
+  var box=blobBox(b);
+  if(box) return box;
+  if(!b) return null;
+  var t=textOf(b), ax=b.__ax, ay=b.__ay;
+  if(typeof ax!=='number' || typeof ay!=='number') return null;
+  return { l:ax-INSET, t:ay-TOP_OFF,
+           w:Math.max(FONT*0.55, t.length*FONT*0.58), h:LINE };
+}
+function caretBlob(){  try{
     var sel=window.getSelection&&window.getSelection();
     if(!sel || !sel.rangeCount || !sel.getRangeAt) return null;
     var n=sel.getRangeAt(0).startContainer;
@@ -268,7 +286,31 @@ function placeCaret(cx,cy){
   var p=toLocal(cx,cy);
   pruneEmpty();
   var last=lastBlob();
-  if(last && reuseLast(last,p.x,p.y)) return caretInto(last);
+  if(last){
+    /* v120：上一笔还一个字都没出 → 这是同一个字的后半笔（8 的第二圈、4 的竖）
+       绝不换块、也不重设光标：换块等于把系统待插入的目标节点废掉，字就没了。 */
+    if(!textOf(last)){
+      var lb=estBox(last);
+      if(!lb || (p.x>lb.l-FONT*2.2 && p.x<lb.l+lb.w+FONT*2.2 &&
+                 p.y>lb.t-FONT*2.2 && p.y<lb.t+Math.max(lb.h,LINE)+FONT*2.2)){
+        if(caretBlob()===last) return true;
+        return caretInto(last);
+      }
+    }
+    /* v120：刚落笔 1.5 秒内、且笔尖还压在这个字身上 → 同一块里续写，多笔字不拆块 */
+    if(textOf(last) && last.__inkT && (Date.now()-last.__inkT)<1500){
+      var lb2=estBox(last);
+      if(lb2 && p.y<lb2.t+LINE*0.95 && p.y>lb2.t-LINE*0.35 &&
+         p.x>lb2.l-FONT*0.35 && p.x<lb2.l+lb2.w+FONT*0.35){
+        if(caretBlob()===last) return true;
+        return caretInto(last);
+      }
+    }
+    if(reuseLast(last,p.x,p.y)){
+      if(caretBlob()===last) return true;
+      return caretInto(last);
+    }
+  }
   var nb=newBlob(p.x,p.y);
   return caretInto(nb);
 }
@@ -416,6 +458,7 @@ function insertSymbol(sym, box){
 /* 清空当前题：文字 + 画布笔迹（旧版笔迹也能一次删干净） */
 function clearAll(){
   clearPaper();
+  capBuf=[]; prevBurstBox=null;
   try{ if(window.PencilInk && window.PencilInk.clearStrokes) window.PencilInk.clearStrokes(); }catch(e){}
   try{ localStorage.removeItem(keyFor(fp)); }catch(e){}
   save(); commitNow(); markUndo();
@@ -636,6 +679,42 @@ function commonSuffix(a,b,minPrefix){
   return Math.max(0,i);
 }
 function isMathFp(){ return String(fp).indexOf('math|')===0; }
+/* v120：单笔笔迹的包围盒（判断「上下两个圈」用） */
+function strokeBox(st){
+  var pts=(st&&st.pts)||[], i, q, minx=1e9, miny=1e9, maxx=-1e9, maxy=-1e9;
+  for(i=0;i<pts.length;i++){
+    q=pts[i]; if(!q) continue;
+    if(q.x<minx) minx=q.x;
+    if(q.x>maxx) maxx=q.x;
+    if(q.y<miny) miny=q.y;
+    if(q.y>maxy) maxy=q.y;
+  }
+  if(minx===1e9) return null;
+  return { l:minx, t:miny, w:Math.max(1,maxx-minx), h:Math.max(1,maxy-miny) };
+}
+/* A 在上、B 在下：横向基本对齐、纵向上下叠着（并排的 00 不算） */
+function stacked(A,B){
+  if(!A || !B) return false;
+  var ov=Math.min(A.l+A.w,B.l+B.w)-Math.max(A.l,B.l);
+  if(ov < 0.50*Math.min(A.w,B.w)) return false;
+  if(Math.abs((A.l+A.w/2)-(B.l+B.w/2)) > 0.55*Math.max(A.w,B.w)) return false;
+  var dy=(B.t+B.h/2)-(A.t+A.h/2);
+  return (dy >= A.h*0.40 && dy <= A.h*2.1);
+}
+/* v120：8 写成上下两个圈时，系统会分两次各给一个 0/o（偶尔一次给 "00"）。
+ * 只有数学语境、且笔迹确实是「上下叠」才合成 8 —— 并排的两个 0 绝不动。 */
+function loopMerge(cur, inserted, A, B, buf){
+  if(!isMathFp()) return '';
+  if(inserted!=='0' && inserted!=='o' && inserted!=='00' && inserted!=='oo') return '';
+  if(cur.length<2) return '';
+  var c1=cur.charAt(cur.length-2), c2=cur.charAt(cur.length-1);
+  if(c1!==c2 || (c1!=='0' && c1!=='o')) return '';
+  if(inserted.length===2){
+    var s2=(buf && buf.length>=2) ? strokeBox(buf[buf.length-2]) : null;
+    if(!(s2 && B && stacked(s2,B))) return '';
+  }else if(!(A && B && stacked(A,B))) return '';
+  return '8';
+}
 /* 比对「这次新增了哪几个字」，用笔迹几何判断系统给的对不对；不对就当场改掉。
  * 返回被改正后的字符（没改则 null）。 */
 function applyFix(b, prev, cur){
@@ -646,6 +725,19 @@ function applyFix(b, prev, cur){
   if(!inserted || inserted.length>2) return null;
 
   var fix=null, opt={ math:isMathFp() };
+  var thisBox=strokeBox(capBuf[capBuf.length-1]);
+
+  /* v120：8 = 上下两个圈 → 系统分两次各给一个 0，这里当场合成 8 */
+  var merged=loopMerge(cur, inserted, prevBurstBox, thisBox, capBuf);
+  if(merged){
+    var mtext=cur.slice(0,cur.length-2)+merged;
+    try{ b.textContent=ZW+mtext; }catch(e){ return null; }
+    b.__prev=mtext;
+    caretInto(b);
+    capBuf=[]; prevBurstBox=thisBox;
+    return merged;
+  }
+
   var fresh = capBuf.length && (Date.now()-capLastT)<3000;
   if(fresh){
     try{
@@ -662,6 +754,7 @@ function applyFix(b, prev, cur){
     }catch(e){ fix=null; }
   }
   if(fresh) capBuf=[];
+  prevBurstBox=thisBox;                                  /* v120：留给下一次「上下叠」判断 */
   if(!fix || fix===inserted) return null;
 
   var next=cur.slice(0,pre)+fix+cur.slice(cur.length-suf);
@@ -677,6 +770,8 @@ function onPaperDown(e){
     capDown(e);                                          /* v118：只记录，不拦截 */
     if(typeof e.clientX==='number') placeCaret(e.clientX,e.clientY);
     else caretInto(newBlob(40,140));
+    var cb=caretBlob();
+    if(cb) cb.__inkT=Date.now();                          /* v120：这一块刚被写，续笔判断用 */
     return;
   }
   lastTouchY=(e.pointerType==='touch' && typeof e.clientY==='number')?e.clientY:null;
@@ -715,13 +810,7 @@ function onInput(){
   if(b) b.__prev=textOf(b);
 
   save();
-  var list=blobs();
-  for(var i=0;i<list.length;i++){
-    if(!textOf(list[i])){                        /* 擦空就丢弃，不留空块 */
-      try{ list[i].parentNode.removeChild(list[i]); }catch(e){}
-      break;
-    }
-  }
+  pruneEmpty();                                  /* v120：只清确实废掉的空块，别删正在等插入的 */
   var cur2=caretBlob()||lastBlob();
   if(cur2) realign(cur2);
   commit();
