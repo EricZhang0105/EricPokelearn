@@ -864,14 +864,16 @@ function byDifficulty(bank,level){
     return {q,score};
   }).sort((a,b)=>a.score-b.score).map(x=>x.q);
 }
-/* v102 · 困难变体白名单：结构固定的专项课（凑十/破十/找不同/找规律/空间/
-   成组计数/倍数/连线/fact family 图解）题目形态锁死、数字本就在 10 以内，
-   强行换档只会重摇同难度题，故 hard 模式对它们保持不变（走原来的自动档）。
-   只有普通计算类 + 词汇类课程才吃显式困难档。 */
+/* 困难变体白名单：只有下列课程吃结果页 Hard 按钮的显式困难档（forceLevel=4）。
+   v112 · 凑十/破十加入：困难档撤掉方框拆分(fill)与图解脚手架，直接出口算式题，
+   教学数字范围不变（仍是 20 以内进位/退位）；简单档行为完全不变。
+   其余结构固定专项课（找不同/找规律/空间/成组计数/倍数/连线/fact family 图解）
+   题目形态锁死，hard 模式对它们仍保持不变（走原来的自动档）。 */
 const HARD_VARIANT_LESSONS={
   'm-count':1,'m-word':1,'m-combo':1,          // 普通计算/应用/综合
   'e-sight':1,'e-spell':1,'e-build':1,'e-grammar':1,  // 英文词汇/拼写/造句
-  'c-word':1                                   // 中文词语
+  'c-word':1,                                  // 中文词语
+  'm-cpa-add':1,'m-cpa-sub':1                  // v112 凑十/破十：困难档去方框直接出题
 };
 function supportsHardVariant(lessonId){ return !!(lessonId && HARD_VARIANT_LESSONS[lessonId]); }
 

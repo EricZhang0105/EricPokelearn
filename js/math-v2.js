@@ -203,6 +203,10 @@ function genCpaAdd(n,opts){
      题库去重后不够时引擎传 spread≥1，放宽到全部 20 以内进位加法
      （a∈2..9，b 仍在凑十后有余数），共 36 道合法新题，教学逻辑不变。 */
   const spread=Math.max(0,Number(opts&&opts.spread)||0);
+  /* v112 · 困难模式：level≥4 时不再做方框拆分解题（去掉 fill），直接出算式口算题。
+     数字仍保持 20 以内进位加（凑十法教学范围不变），只是撤掉所有脚手架。 */
+  const level=Math.max(1,Number(opts&&opts.level)||1);
+  const hard=level>=4;
   const out=[];
   /* v93 · 同一道凑十事实配 4 种全新问法；spread≥2 再把 a 放宽到 1。
      36 道核心事实 → 144/180 道「本质不同」的题，而不是刷完就见底。 */
@@ -217,6 +221,15 @@ function genCpaAdd(n,opts){
     const need=10-a, hiB=spread>=1?9:8;
     const extra=ri(1,Math.max(1,hiB-need)), b=need+extra;
     const ans=a+b, pet=mathPet();
+    if(hard){
+      /* 困难档：直接算式题，无 fill 方框拆分、无十格框图解脚手架。 */
+      out.push({type:'choice',prompt:'Add',sub:`${a} + ${b} = ?`,
+        speak:{text:a+' plus '+b+' equals what?',lang:'en-US'},
+        options:numOptions(ans,10,20), answer:String(ans),
+        explain:mathTip('+',a,b,ans), answerSpeak:mathTipSpeak(mathTip('+',a,b,ans)),
+        tag:'cpa-hard'});
+      continue;
+    }
     const form=FORMS[(i+spread)%FORMS.length];
     const visual='<div class="cpa-wrap">'
       +'<div class="cpa-label">① See it · ten-frame</div>'
@@ -265,6 +278,10 @@ function subtractSolution(a,take){
 /* ---------------- 题目生成：CPA 减法（Think-addition / 退位） ---------------- */
 function genCpaSub(n,opts){
   const spread=Math.max(0,Number(opts&&opts.spread)||0);
+  /* v112 · 困难模式：level≥4 时去掉 fill 方框拆分与十格框图解，直接出算式口算题。
+     数字仍保持 20 以内退位减（破十法教学范围不变）。 */
+  const level=Math.max(1,Number(opts&&opts.level)||1);
+  const hard=level>=4;
   const out=[];
   const FORMS=[
     ['Subtract · back through 10',(a,b)=>`Break 10, take ${b}, then add ${a-10}.`],
@@ -277,6 +294,15 @@ function genCpaSub(n,opts){
     // 保证 b>back（需要退位过十），b<=9 且 <a
     const bb=Math.max(b,back+1);
     const take=Math.min(9,bb), ans=a-take, pet=mathPet();
+    if(hard){
+      /* 困难档：直接算式题，无 fill 方框拆分、无十格框图解脚手架。 */
+      out.push({type:'choice',prompt:'Subtract',sub:`${a} − ${take} = ?`,
+        speak:{text:a+' minus '+take+' equals what?',lang:'en-US'},
+        options:numOptions(ans,1,18), answer:String(ans),
+        explain:mathTip('-',a,take,ans), answerSpeak:mathTipSpeak(mathTip('-',a,take,ans)),
+        tag:'cpa-hard'});
+      continue;
+    }
     const form=FORMS[(i+spread)%FORMS.length];
     const visual='<div class="cpa-wrap">'
       +'<div class="cpa-label">① See it · two ten-frames</div>'

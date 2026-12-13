@@ -83,15 +83,17 @@ function probeLevelFor(id,force){
   try{ QEngine.freshQuestions(lesson,id,10,o); }catch(e){}
   return lesson.got;
 }
-['m-count','m-word','m-combo','e-sight','e-spell','e-build','e-grammar','c-word'].forEach(id=>{
+['m-count','m-word','m-combo','e-sight','e-spell','e-build','e-grammar','c-word',
+ 'm-cpa-add','m-cpa-sub'].forEach(id=>{
   ok('困难变体课 '+id+' 吃 4 档', probeLevelFor(id,4)===4);
 });
-['m-focus','m-cpa-add','m-cpa-sub','m-doubles','m-think','m-row-column','m-count-groups','m-family-easy','m-family-hard'].forEach(id=>{
+['m-focus','m-doubles','m-think','m-row-column','m-count-groups','m-family-easy','m-family-hard'].forEach(id=>{
   ok('结构固定专项课 '+id+' 忽略强制档（保持自动档）', probeLevelFor(id,4)===1);
 });
 ok('supportsHardVariant 已导出', typeof QEngine.supportsHardVariant==='function');
 ok('白名单判定 m-count=true', QEngine.supportsHardVariant('m-count')===true);
-ok('白名单判定 m-cpa-add=false', QEngine.supportsHardVariant('m-cpa-add')===false);
+ok('白名单判定 m-cpa-add=true（v112 困难档去方框直接出题）', QEngine.supportsHardVariant('m-cpa-add')===true);
+ok('白名单判定 m-cpa-sub=true（v112）', QEngine.supportsHardVariant('m-cpa-sub')===true);
 
 /* ---- ②c v102 词汇类困难档真实出进阶词 ---- */
 function answerWords(id,level){

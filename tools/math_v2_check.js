@@ -453,5 +453,42 @@ ok('m-focus 真能混出多题型（choice + circle + match）', (()=>{
   return qs.length>=18 && t.has('choice') && t.has('circle') && t.has('match');
 })());
 
+console.log('\n=== 9. v112 · 凑十/破十困难模式（去方框直接出题）===');
+ok('简单档凑十仍有 fill 方框拆分 + 图解', (()=>{
+  const a=gen.genCpaAdd(8,{level:1}), s=gen.genCpaSub(8,{level:1});
+  return a.every(q=>q.fill&&q.fill.html&&q.visual&&q.tag==='cpa')
+      && s.every(q=>q.fill&&q.fill.html&&q.visual&&q.tag==='cpa');
+})());
+ok('困难档凑十/破十去掉 fill 方框拆分（直接是题目）', (()=>{
+  const a=gen.genCpaAdd(10,{level:4}), s=gen.genCpaSub(10,{level:4});
+  return a.every(q=>!q.fill&&!q.visual) && s.every(q=>!q.fill&&!q.visual);
+})());
+ok('困难档走 choice 选择题 + tag=cpa-hard', (()=>{
+  const all=gen.genCpaAdd(10,{level:4}).concat(gen.genCpaSub(10,{level:4}));
+  return all.every(q=>q.type==='choice'&&q.tag==='cpa-hard'&&q.options.includes(String(q.answer)));
+})());
+ok('困难档直接算式题干（无拆数提示文字）', (()=>{
+  const all=gen.genCpaAdd(12,{level:4}).concat(gen.genCpaSub(12,{level:4}));
+  return all.every(q=>/^\d+ [+−] \d+ = \?$/.test(q.sub))
+      && all.every(q=>!/Break|ten-frame|Fill|make 10|Take .* from 10/i.test(q.sub));
+})());
+ok('困难档数字仍在 20 以内（凑十/破十教学范围）', (()=>{
+  const all=gen.genCpaAdd(30,{level:4}).concat(gen.genCpaSub(30,{level:4}));
+  return all.every(q=>{
+    const nums=(q.sub.match(/\d+/g)||[]).map(Number);
+    return nums.every(n=>n<=20) && Number(q.answer)<=20;
+  });
+})());
+ok('困难档语音只念题目不念答案', (()=>{
+  const all=gen.genCpaAdd(12,{level:4}).concat(gen.genCpaSub(12,{level:4}));
+  return all.every(q=>q.speak&&/equals what\?$/.test(q.speak.text)
+      && !new RegExp('equals '+q.answer,'i').test(q.speak.text));
+})());
+ok('level 未传/简单值时不触发困难分支', (()=>{
+  const a=gen.genCpaAdd(6,{}), b=gen.genCpaAdd(6,{level:3});
+  return a.every(q=>!!q.fill) && b.every(q=>!!q.fill);
+})());
+ok('源文件含 opts.level 读取与 hard 分支', /const level=Math\.max\(1,Number\(opts&&opts\.level\)/.test(v2src) && /const hard=level>=4/.test(v2src));
+
 console.log('\n========== 结果: '+pass+' PASS / '+fail+' FAIL ==========');
 process.exit(fail?1:0);
