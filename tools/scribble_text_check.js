@@ -1,4 +1,4 @@
-/* v117 回归：手写转文字（纸面局部坐标 / 书写时页面不动 / 旧存档清除 / 字号 96 / 大按钮）
+/* v118 回归：手写转文字（几何纠错 / 部首字形居中定位 / 页面不动 / 旧存档清除 / 字号 96 / 大按钮）
  *   node tools/scribble_text_check.js
  *
  * 覆盖：
@@ -12,6 +12,7 @@
  *  ⑧ 形状识别 classify()：竖线/双竖/斜杠/叉/加/减/等号/圆圈/不成形
  *  ⑨ 撤销 / 重做快照栈
  *  ⑩ 默认打开且只在答题页生效；形状模式纸不接笔
+ *  ⑪ 随手写认错时就地纠正：写 3 得到 z → 改回 3；写 7 得到 > → 改回 7
  */
 const fs=require('fs'), vm=require('vm'), path=require('path');
 const ROOT=path.join(__dirname,'..');
@@ -130,6 +131,8 @@ const fireWin=t=>{ (winL[t]||[]).slice().forEach(fn=>fn({type:t})); };
 const setScroll=y=>{ win.scrollY=y; win.pageYOffset=y; };
 
 console.log('=== v117 手写转文字回归（定位/页面不动/旧存档/字号/大按钮）===');
+try{ vm.runInContext(F('js/glyph-recognizer.js'),sandbox,{filename:'glyph-recognizer.js'}); }
+catch(e){ ok('几何识别器加载',false,e.message); }
 try{ vm.runInContext(F('js/scribble-text.js'),sandbox,{filename:'scribble-text.js'}); }
 catch(e){ ok('模块加载执行',false,e.message); }
 
@@ -275,6 +278,59 @@ ok('圆圈 → ○', (function(){
   return ST.classify([{pts:pts}])==='○';
 })());
 ok('不成形不硬认 → 空', ST.classify([P(10,10,200,30,40,200,220,210)])==='');
+
+
+/* ⑪ v118：随手写认错 → 就地纠正 */
+function strokePath(list, per){
+  per=per||6;
+  const pts=[];
+  for(let i=0;i<list.length-1;i++){
+    const a=list[i], b=list[i+1];
+    for(let k=0;k<per;k++) pts.push([a[0]+(b[0]-a[0])*k/per, a[1]+(b[1]-a[1])*k/per]);
+  }
+  const last=list[list.length-1]; pts.push([last[0],last[1]]);
+  return pts;
+}
+function arcPath(cx,cy,r,a0,a1,n){
+  const p=[];
+  for(let i=0;i<=n;i++){
+    const t=(a0+(a1-a0)*i/n)*Math.PI/180;
+    p.push([cx+r*Math.cos(t), cy+r*Math.sin(t)]);
+  }
+  return p;
+}
+function penGlyph(pts){
+  paperEl._fire('pointerdown',{pointerType:'pen',pointerId:9,clientX:pts[0][0],clientY:pts[0][1],target:paperEl});
+  for(let i=1;i<pts.length;i++){
+    paperEl._fire('pointermove',{pointerType:'pen',pointerId:9,clientX:pts[i][0],clientY:pts[i][1],target:paperEl});
+  }
+  const e=pts[pts.length-1];
+  paperEl._fire('pointerup',{pointerType:'pen',pointerId:9,clientX:e[0],clientY:e[1],target:paperEl});
+}
+const lastBlobText=()=>{ const bs=blobs(); return bs.length?bs[bs.length-1].textContent:''; };
+
+clearEl.click();
+const threePts=arcPath(300,320,45,250,470,45).concat(arcPath(300,415,45,250,470,45).slice(1));
+penGlyph(threePts);
+let gb=blobs(); gb=gb[gb.length-1];
+gb.textContent='\u200bz';
+paperEl._fire('input'); flushTimers();
+ok('写 3 被随手写认成 z → 就地改成 3', lastBlobText()==='3', lastBlobText());
+
+clearEl.click();
+penGlyph(strokePath([[300,300],[400,305],[350,440]]));
+gb=blobs(); gb=gb[gb.length-1];
+gb.textContent='\u200b>';
+paperEl._fire('input'); flushTimers();
+ok('写 7 被随手写认成 > → 就地改成 7', lastBlobText()==='7', lastBlobText());
+
+clearEl.click();
+penGlyph(strokePath([[300,300],[340,360]]));
+gb=blobs(); gb=gb[gb.length-1];
+gb.textContent='\u200b1';
+paperEl._fire('input'); flushTimers();
+ok('本来就对的字不会被乱改（1 保持 1）', lastBlobText()==='1', lastBlobText());
+clearEl.click();
 
 /* ⑩ 形状模式 / 关闭 / 离开 */
 ST.setShapeMode(true);
