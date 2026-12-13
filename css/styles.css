@@ -1307,3 +1307,36 @@ html.ink-active,html.ink-active body{touch-action:none !important;}
 .ink-sw.on{outline:3px solid #34302B;outline-offset:1px;}
 /* 给底部工具栏留位，避免遮住「下一题 / Check」（键盘打开时由 kb-open 规则覆盖） */
 #screen-lesson{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px));}
+
+/* ===== v113 · 手写转文字（ScribbleText）=====
+   借 iPadOS 自带「随手写」：真实 textarea 获焦后，用笔在框内写，系统实时转成文字。
+   字体用 iPad 系统字体栈（San Francisco / 苹方），字号比应用基准 20px 再大 2 号 = 28px。 */
+:root{
+  --scribble-font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC",
+                   "Hiragino Sans GB", "Helvetica Neue", "Microsoft YaHei", sans-serif;
+  --scribble-font-size: 28px;   /* 基准 20px + 2 号（每号约 4px） */
+}
+.scribble-box{position:fixed;left:50%;transform:translateX(-50%);bottom:78px;
+  width:min(92vw,720px);z-index:62;
+  background:rgba(255,255,255,.98);border:2px solid var(--math,#FF8A3D);
+  border-radius:18px;padding:10px 12px 12px;
+  box-shadow:0 8px 26px rgba(0,0,0,.18);touch-action:auto !important;}
+.scribble-head{display:flex;align-items:center;gap:8px;margin:0 0 8px;}
+.scribble-tip{flex:1;font-size:14px;font-weight:800;color:#A9762E;letter-spacing:.2px;}
+.scribble-head button{border:2px solid var(--line,#F0E4D0);background:#fff;
+  border-radius:10px;min-width:40px;height:36px;font-size:17px;font-weight:800;
+  cursor:pointer;touch-action:manipulation;color:var(--ink,#34302B);}
+.scribble-input{display:block;width:100%;min-height:104px;max-height:34vh;
+  font-family:var(--scribble-font);font-size:var(--scribble-font-size);
+  line-height:1.35;color:var(--ink);background:#FFFDF6;
+  border:2px dashed #F0C48A;border-radius:12px;padding:8px 12px;
+  resize:vertical;touch-action:auto !important;-webkit-user-select:text;user-select:text;
+  -webkit-touch-callout:default;}
+.scribble-input::placeholder{color:#C9BBA6;font-size:18px;}
+.scribble-input:focus{outline:none;border-style:solid;border-color:var(--math,#FF8A3D);
+  box-shadow:0 0 0 3px rgba(255,138,61,.18);}
+.ink-scribble-toggle.standalone{position:fixed;right:12px;bottom:calc(80px + env(safe-area-inset-bottom,0px));
+  z-index:62;}
+/* 转文字框打开时，解除整屏 touch-action:none，让 iPadOS 随手写拿到原生手势。
+   置于 ink-active 规则之后、且特异性更高，覆盖之；关闭即恢复整屏手写。 */
+html.ink-active.scribble-open,html.ink-active.scribble-open body{touch-action:auto !important;}

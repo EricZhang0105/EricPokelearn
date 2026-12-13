@@ -1,4 +1,4 @@
-/* v111 · 触控笔手写模块（PencilInk）—— 题目页「整个视口」任意处可用 Apple Pencil 写画
+/* v113 · 触控笔手写模块（PencilInk）—— 题目页「整个视口」任意处可用 Apple Pencil 写画
  *
  * 设计要点：
  * 1. canvas 用 position:fixed 铺满整个视口（100vw × 100dvh），pointer-events:none
@@ -38,6 +38,17 @@ function palmActive(){ return drawing || (performance.now()<palmRejectUntil); }
 /* 只在大写模式的答题页接管；section 未显示时完全放行其它页面 */
 function inLesson(){
   return !!(section && !section.classList.contains('hidden') && writeMode);
+}
+/* v113 · 写转文字输入框（ScribbleText）放行：事件target落在 .scribble-box 内时，
+ * 本模块绝不 preventDefault/stopPropagation——否则 iPadOS「随手写」拿不到笔事件，
+ * 输入框里就写不出字、更不会自动转文字。canvas 其它区域仍整屏拦截照旧。 */
+function inScribble(e){
+  var t=e && e.target;
+  while(t){
+    if(t.classList && (t.classList.contains('scribble-box') || t.classList.contains('scribble-input'))) return true;
+    t=t.parentNode;
+  }
+  return false;
 }
 /* v111 根治跨区断笔：答题页手写开启时，给 html/body 整屏挂 .ink-active，
  * CSS 里对该 class 设 touch-action:none !important。这样连 section 之外的
@@ -124,6 +135,7 @@ function applyMode(){
 /* ---------- 指针：笔写（最高优先级）/ 手掌屏蔽 / 手指滚动 ---------- */
 function onDown(e){
   if(!inLesson()) return;                      // 手写关 / 非答题页：完全放行
+  if(inScribble(e)) return;                    // v113：转文字输入框内交给 iPadOS 随手写
   if(e.pointerType==='pen'){
     e.preventDefault(); e.stopPropagation();   // 笔：最高优先级，落笔即写，不触发按钮
     if(inertiaRaf){ cancelAnimationFrame(inertiaRaf); inertiaRaf=null; }
@@ -155,6 +167,7 @@ function onDown(e){
 }
 function onMove(e){
   if(!inLesson()) return;
+  if(inScribble(e)) return;                    // v113：输入框内不拦截，随手写正常工作
   // 笔：只认当前正在书写的那支笔；别的笔/指针一律不碰
   if(e.pointerType==='pen'){
     if(drawing && e.pointerId===activePenId){
@@ -178,6 +191,7 @@ function onMove(e){
 }
 function onUp(e){
   if(!inLesson()) return;
+  if(inScribble(e)) return;                    // v113：输入框内不拦截
   // 笔：只有当前这支笔抬起/取消才结束一笔（手掌 up 绝不结束笔迹）
   if(e.pointerType==='pen'){
     if(drawing && e.pointerId===activePenId){
@@ -296,6 +310,8 @@ function sync(subject, lessonId, q){
   if(next!==fp){
     fp=next;
     load();
+    // v113：同一指纹同步切换写转文字输入框的文字（旧题落盘、新题载入）
+    if(window.ScribbleText && typeof window.ScribbleText.sync==='function') window.ScribbleText.sync(next);
   }
   syncInkScope();          // v111：切到答题页时确保整屏 touch-action 生效
   fitSection(); resize(); redraw();
