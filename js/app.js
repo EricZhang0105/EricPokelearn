@@ -1074,7 +1074,18 @@ function beginSession(subject,lessonId,mode){
   /* v87 · 只复习「同一节课」上一局的错题。
      旧实现取 lastSession 的全部错题，不带课 ID：孩子从别的题库退出来再进
      凑十法，上一课的错题就被垫到本套题里，看起来像「题库串了别的题型」。 */
-  const mistakes=Store.lastSessionMistakes().filter(m=>m.lessonId===lessonId && m.subject===subject);
+  /* v133 · 错题库里同一条题可能被记过多次（同一局答错两道、旧存档重复记录…），
+     取「上一局错题」时先按内容去重，否则同一句会在复习区出现两遍 —— 看起来就是重复题。
+     去重后再算 slots，保证总题数仍是 QUESTIONS_PER_SET。 */
+  const qsig=(q)=>{
+    if(!q) return '';
+    if(typeof QEngine!=='undefined' && QEngine.contentKey){ try{ return 'c:'+QEngine.contentKey(q); }catch(e){} }
+    return 'r:'+(q.type||'')+'|'+(q.prompt||'')+'|'+(q.answer||'')+'|'+((q.tiles||[]).slice().sort().join(' '));
+  };
+  const seenM=new Set();
+  const mistakes=Store.lastSessionMistakes()
+    .filter(m=>m.lessonId===lessonId && m.subject===subject)
+    .filter(m=>{ const k=qsig(m.q); if(!k||seenM.has(k)) return false; seenM.add(k); return true; });
   Store.rotateSession();
 
   const lesson=CURRICULUM[subject].lessons.find(l=>l.id===lessonId);
@@ -1098,7 +1109,42 @@ function beginSession(subject,lessonId,mode){
   // 新题放不满（比如阅读要整篇放，剩余名额不够一篇）时用复习题补足到 10。
   const pool=mistakes.map(m=>({q:m.q,ref:m,isReview:true}));
   const review=pool.slice(0, Math.max(0, QUESTIONS_PER_SET-fresh.length));
-  state.questions=[...fresh,...review].filter(it=>it && it.q);  // v89 防御：绝不把空项带进答题页
+  /* v133 · 一套题里同一句话只能出现一次：
+     新题与复习题撞车（同一句既被当成新题、又在上局错题里）时只保留新的那条。
+     这是「造句困难模式重复题」的兜底，任何题库来源都绕不过去。 */
+  /* 造句题还有一层「看起来重复」的去重：同一主语 + 同一宾语名词只出一次。
+     困难档过去一屏里常有「I washed a shirt last week. / I wash a shirt and feed a cat.」，
+     两句换了时态、宾语却一模一样，家长看到就是重复题。 */
+  const bkey=(q)=>{
+    if(!q || q.type!=='build') return '';
+    const w=String(q.answer||'').replace(/\s*\.\s*$/,'').trim().toLowerCase().split(/\s+/);
+    const i=w.findIndex(x=>/^(a|an|the)$/.test(x));
+    const noun=i>=0?(w[i+1]||''):'';
+    return noun?((w[0]||'')+'|'+noun):'';
+  };
+  const seenQ=new Set(), seenB=new Set();
+  const keep=(q)=>{
+    const k=qsig(q);
+    if(k && seenQ.has(k)) return false;
+    const b=bkey(q);
+    if(b && seenB.has(b)) return false;
+    if(k) seenQ.add(k);
+    if(b) seenB.add(b);
+    return true;
+  };
+  state.questions=[...fresh,...review].filter(it=>{
+    if(!it || !it.q) return false;                    // v89 防御：绝不把空项带进答题页
+    return keep(it.q);
+  });
+  /* 去重后如果不足一套（新题与复习撞车被剔掉），再补一批新题，别让孩子做半套。 */
+  for(let r=0;r<2 && state.questions.length<QUESTIONS_PER_SET;r++){
+    build(QUESTIONS_PER_SET).forEach(it=>{
+      const q=it && it.q;
+      if(state.questions.length>=QUESTIONS_PER_SET || !q) return;
+      if(!keep(q)) return;
+      state.questions.push({q,ref:it.ref,isReview:!!it.isReview});
+    });
+  }
   state.idx=0; state.correct=0;
   state.total=state.questions.length;
   state.subject=subject; state.lessonId=lessonId; state.reviewDone=false;
@@ -1247,7 +1293,8 @@ function renderQuestion(){
       h+='<div class="ff-card'+(q.family&&q.family.level==='hard'?' ff-hard':'')+'" data-fi="'+i+'">';
       h+='<div class="ff-card-hd"><span class="ff-kind '+(it.kind==='add'?'ff-add':'ff-sub')+'">'+(it.kind==='add'?'ADD':'SUB')+'</span>'
         +'<span class="ff-badge">'+it.badge+'</span></div>';
-      h+='<div class="ff-q">'+it.txt+' <span class="ff-op">=</span> ?</div>';
+      /* 缺数题题面自带等号（2 + □ = 6），不能再补一个「= ?」 */
+      h+='<div class="ff-q">'+it.txt+(/□/.test(String(it.txt))?'':' <span class="ff-op">=</span> ?')+'</div>';
       if(it.visual) h+='<div class="ff-viz">'+it.visual+'</div>';
       h+='<div class="ff-opts" data-fi="'+i+'">';
       it.options.forEach(o=>{ h+='<button class="ff-opt option-btn" type="button" data-v="'+o+'">'+o+'</button>'; });
@@ -1537,15 +1584,20 @@ function bindFamily(q,item){
   setTimeout(doneCheck,120);
 }
 function ffMiniSol(it,ok){
+  /* v133 · 缺数题（2 + □ = 6）的完整算式在 it.sol 里，
+     直接拿 it.txt+' = '+answer 会拼成「2 + □ = 6 = 4」。 */
+  const full=it.sol || (it.txt+' = '+it.answer);
   let body='';
-  if(it.kind==='add'){
+  if(/□/.test(String(it.txt||''))){
+    body='The missing number is <b>'+it.answer+'</b> — <b>'+full+'</b>.';
+  }else if(it.kind==='add'){
     const big=Math.max(it.a,it.b), small=Math.min(it.a,it.b);
-    if(small===0) body='Adding 0 changes nothing: <b>'+it.txt+' = '+it.answer+'</b>.';
-    else body='From '+big+', count '+small+' more → <b>'+it.txt+' = '+it.answer+'</b>.';
+    if(small===0) body='Adding 0 changes nothing: <b>'+full+'</b>.';
+    else body='From '+big+', count '+small+' more → <b>'+full+'</b>.';
   }else{
-    if(it.b===0) body='Subtracting 0 changes nothing: <b>'+it.txt+' = '+it.answer+'</b>.';
-    else if(it.b===it.a) body='Take all away → <b>'+it.txt+' = 0</b>.';
-    else body='From '+it.a+', count back '+it.b+' → <b>'+it.txt+' = '+it.answer+'</b>.';
+    if(it.b===0) body='Subtracting 0 changes nothing: <b>'+full+'</b>.';
+    else if(it.b===it.a) body='Take all away → <b>'+full+'</b>.';
+    else body='From '+it.a+', count back '+it.b+' → <b>'+full+'</b>.';
   }
   return '<div class="ff-mini-card'+(ok?'':' ff-mini-wrong')+'">'+body+'</div>';
 }
@@ -1554,7 +1606,7 @@ function ffSummaryHtml(q,results){
   let h='<div class="ff-sum-card"><div class="ff-sum-title">This family: '+f.n+'</div><div class="ff-sum-grid">';
   (q.items||[]).forEach((it,i)=>{
     h+='<div class="ff-sum-item '+(it.kind==='add'?'ff-add':'ff-sub')+(results[i]?'':' ff-sum-miss')+'">'
-      +it.txt+' = '+it.answer+'</div>';
+      +(it.sol||(it.txt+' = '+it.answer))+'</div>';
   });
   h+='</div><div class="ff-sum-note">'+f.total+' facts in the '+f.n+' family · addition and subtraction go together</div></div>';
   return h;
@@ -3034,22 +3086,33 @@ function readBookPage(b, force){
   const i = reader.page;
   const url = bookAudioUrl(b, i);
   if(!url){
-    /* 没有预生成音频：老路（TTS），至少不至于没声音 */
+    /* 只有「没有预生成音频」的书才走系统 TTS（新书/云端书）。
+       有神经语音的书绝不回退 TTS —— 那就是孩子听到的机器人女声。 */
     sayText(b.pages[i].t, b.lang==='zh'?'zh-CN':'en-US');
     return;
   }
   stopBookVoice();
   const a = new Audio();
+  let retried = false;
+  /* v133 · 播放失败不再退回系统 TTS：
+     设备上可能缓存着旧版/残缺的 p01（换缓存版本前下载的），
+     加一个一次性 cache-buster 重新取线上文件；仍失败就等孩子点 🔊，不出机器音。 */
+  const fail = ()=>{
+    if(_bookVoice===a) _bookVoice=null;
+    if(retried) return;
+    retried = true;
+    try{ a.onerror = null; a.src = url + '&r=' + Date.now(); }catch(_){ return; }
+    _bookVoice = a;
+    const p2 = a.play();
+    if(p2 && p2.catch) p2.catch(()=>{ if(_bookVoice===a) _bookVoice=null; });
+  };
   a.preload = 'auto';
+  a.onerror = fail;
+  a.onended = ()=>{ if(_bookVoice===a) _bookVoice=null; };
   a.src = url;
   _bookVoice = a;
-  a.onended = ()=>{ if(_bookVoice===a) _bookVoice=null; };
   const p = a.play();
-  if(p && p.catch) p.catch(()=>{
-    /* 自动播放被拦（第一次进阅读器时手势已用过）：不弹错，等孩子点 🔊 再播 */
-    if(_bookVoice===a) _bookVoice=null;
-    if(force) sayText(b.pages[i].t, b.lang==='zh'?'zh-CN':'en-US');
-  });
+  if(p && p.catch) p.catch(fail);
   preloadBookPages(b, i+1, 2);
 }
 
@@ -3423,6 +3486,15 @@ function rareEsc(s){
   return String(s==null?'':s).replace(/[&<>"']/g,c=>
     ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
+/* v133 · 中文拼音的唯一出口：词典缺条目时用绘本拼音表兜底。
+   以前直接读 RARE_ZH_DICT[key].py，词条漏收就显示「拼音 —」、
+   测试题的标准答案还是空串 —— 孩子怎么拼都判错（「守」就是这样）。 */
+function rareZhPy(key){
+  const d=(typeof RARE_ZH_DICT!=='undefined'?RARE_ZH_DICT:{})[String(key||'')]||{};
+  const py=String(d.py||'').trim();
+  if(py) return py;
+  return (typeof ZH_CHAR_PINYIN!=='undefined' && ZH_CHAR_PINYIN[key])||'';
+}
 function openRareWords(){
   setTopTitle('🔤 生僻词库');
   rareIdx=0;                       /* 每次进来从最新圈到的那个词开始 */
@@ -3475,7 +3547,7 @@ function renderRareWords(){
   box.innerHTML=list.map((item,i)=>{
     const d=dict[item.key]||{};
     const head=rareLang==='en'?rareEsc(item.key):rareEsc(item.key);
-    const pronoun=rareLang==='en'?(d.ipa||'—'):(d.py||'—');
+    const pronoun=rareLang==='en'?(d.ipa||'—'):(rareZhPy(item.key)||'—');
     const def=rareEsc(d.def||'')||'暂无解释';
     const ex=rareEsc(d.ex||'')||'';
     /* 英文词条有「英文解释 + 中文翻译」两行；中文字条只有解释，不要显示假的「中文：暂无翻译」 */
@@ -3760,7 +3832,7 @@ function checkRareQuiz(val){
   const key=rareQuizKey;
   const zh = rareLang!=='en';
   const d = zh ? ((typeof RARE_ZH_DICT!=='undefined'?RARE_ZH_DICT:{})[key]||{}) : {};
-  const answer = zh ? (d.py||'') : key;
+  const answer = zh ? rareZhPy(key) : key;
   const right = zh ? rareNormPy(val)===rareNormPy(answer)
                    : rareEnAccept(key, val);
   const fb=$('#rqFeedback');

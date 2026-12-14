@@ -68,8 +68,8 @@ ok('凑十法题全英文题干', cpa.items.every(it=>!/[\u3400-\u9fff]/.test(St
 /* ---- 4. beginSession 错题过滤：只保留同一 subject/lessonId ---- */
 const appSrc=F('js/app.js');
 /* v101 · beginSession 新增 mode 参数（难度档），签名放宽到可含第三参数 */
-ok('beginSession 错题过滤带 lessonId', /beginSession\(subject,lessonId(?:,mode)?\)\s*\{[\s\S]{0,600}?lastSessionMistakes\(\)\.filter\([^)]*lessonId/.test(appSrc));
-ok('beginSession 错题过滤带 subject', /lastSessionMistakes\(\)\.filter\([^)]*subject/.test(appSrc));
+ok('beginSession 错题过滤带 lessonId', /beginSession\(subject,lessonId(?:,mode)?\)\s*\{[\s\S]{0,1600}?lastSessionMistakes\(\)\s*\.filter\([^)]*lessonId/.test(appSrc));
+ok('beginSession 错题过滤带 subject', /lastSessionMistakes\(\)\s*\.filter\([^)]*subject/.test(appSrc));
 /* 错题本「Practice again」刻意跨课，不能被误改 */
 ok('错题本 Practice again 仍跨课复习（未被误改）', /startPractice[\s\S]{0,300}?Store\.allMistakes\(\)/.test(appSrc));
 

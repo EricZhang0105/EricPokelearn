@@ -1,5 +1,21 @@
 /* PokeLearn service worker — offline-capable PWA
- * 缓存策略（v132）：
+ * 缓存策略（v133）：
+ * v133（2026-12-14）：四个真机问题的修复——
+ *   ① 生词库「圈了字却没有拼音」：词典覆盖检查过去整批豁免云周更 / 宝可梦故事书，
+ *      这 14 个字（守、鬼、斯、察 …）没进 RARE_ZH_DICT → 卡片「拼音 —」、
+ *      测试标准答案还是空串（怎么拼都判错）。补录 tools/rare_dict_extend_v133.js，
+ *      并加 rareZhPy() 兜底（词典缺条目仍能从绘本拼音表取到拼音）。
+ *   ② 十以内加法 Speed 模式整页 1+0 / 2+0：速算档只有 29 组四式，两套题见底，
+ *      引擎又绝不重做旧题 → 只剩最不起眼的零组。现在速算只出 5–10 家族、不含 0 组，
+ *      并新增「缺数版」（2 + □ = 6）把库容翻倍；lesson.allowRepeat 让速算课在刷穿后
+ *      重做已练过的四式（fluency drill），不再拿凑数题填空。
+ *   ③ Sentence Building 困难模式重复题：错题库同一条被记多次时，复习区会把同一句
+ *      塞进来两遍；另外「同主语 + 同宾语换个时态」也像重复。beginSession 现在按内容
+ *      去重（复习池 + 最终题单），造句题再加一层「同主语同宾语只出一次」。
+ *   ④ 绘本第 1 页仍是机器音：SW 对 audio/books/* 用 ignoreSearch 命中缓存，
+ *      版本号 ?b=N 形同虚设 → 设备里的旧 p01 一直生效；播放失败还会回退系统 TTS。
+ *      现在缓存 key 带版本（b=1 → b=2 真能顶掉旧文件），失败只做一次 cache-buster
+ *      重试，绝不回退机器音。
  * v132（2026-12-14）：英文生词测试不再把单词写在题面上——
  *   ① 英文题（#screen-rare-quiz）只播发音 + 给音标，单词由孩子自己拼；
  *      题面大字区（#rqWord）隐藏，改为 #rqIpa（音标 / 🎧 只听发音）。
@@ -102,7 +118,7 @@
  * v108（2026-12-13）：手写防误触——笔书写期间/抬笔宽限期内忽略手掌 touch，
  *   只有当前笔自身抬起才结束笔迹，解决手掌贴屏时写不出字的问题。
  * v107（2026-12-12）：新增 18 种阿罗拉地区形态 + ALOLA 角标；补齐臭泥/蛋蛋/卡拉卡拉链。
- * v106（2026-12-12）：静态资源引用统一加 ?v=132 破除 iPad 主屏 PWA 旧缓存锁死；
+ * v106（2026-12-12）：静态资源引用统一加 ?v=133 破除 iPad 主屏 PWA 旧缓存锁死；
  *   新增 ?fresh=1 自救参数：清全部缓存+注销旧 SW 后重载，家长端可一键强制刷新。
  * v105（2026-12-11）：
  *   喷火龙/雷丘的 MEGA X·Y 从「二选一分支」改成伊布式顺序进化：
@@ -311,45 +327,45 @@
  * v40（2026-11-16 语音统一）：所有音频 URL 带 ?a=2 版本参数，旧缓存（Flo 时代发闷的
  *   录音 + 63 只宝可梦的多音色鼓励语）不会再被复用；鼓励语改为统一女声 TTS。
  */
-const CACHE = 'pokelearn-v132';
+const CACHE = 'pokelearn-v133';
 const SHELL = [
   './',
   './index.html',
-  './css/styles.css?v=132',
-  './js/pokemon.js?v=132',
-  './js/zh-phonics.js?v=132',
-  './js/phonics-sounds.js?v=132',
-  './js/ref-pages.js?v=132',
-  './js/fact-family.js?v=132',
-  './js/math-v2.js?v=132',
-  './js/data.js?v=132',
-  './js/english-v2.js?v=132',
-  './js/audio-denoise.js?v=132',
-  './js/parent-blend.js?v=132',
-  './js/blend-cloud.js?v=132',
-  './js/question-bank.js?v=132',
-  './js/question-forge.js?v=132',
-  './js/question-engine.js?v=132',
-  './js/read-passages.js?v=132',
-  './js/books.js?v=132',
-  './js/book-pinyin.js?v=132',
-  './js/book-audio.js?v=132',
-  './js/moves.js?v=132',
-  './js/pencil-ink.js?v=132',
-  './js/glyph-recognizer.js?v=132',
-  './js/scribble-text.js?v=132',
-  './js/storage.js?v=132',
-  './js/audio-map.js?v=132',
-  './js/zh-audio-list.js?v=132',
-  './js/ipa-audio-list.js?v=132',
-  './js/app.js?v=132',
-  './js/cloud-config.js?v=132',
-  './js/cloud-sync.js?v=132',
+  './css/styles.css?v=133',
+  './js/pokemon.js?v=133',
+  './js/zh-phonics.js?v=133',
+  './js/phonics-sounds.js?v=133',
+  './js/ref-pages.js?v=133',
+  './js/fact-family.js?v=133',
+  './js/math-v2.js?v=133',
+  './js/data.js?v=133',
+  './js/english-v2.js?v=133',
+  './js/audio-denoise.js?v=133',
+  './js/parent-blend.js?v=133',
+  './js/blend-cloud.js?v=133',
+  './js/question-bank.js?v=133',
+  './js/question-forge.js?v=133',
+  './js/question-engine.js?v=133',
+  './js/read-passages.js?v=133',
+  './js/books.js?v=133',
+  './js/book-pinyin.js?v=133',
+  './js/book-audio.js?v=133',
+  './js/moves.js?v=133',
+  './js/pencil-ink.js?v=133',
+  './js/glyph-recognizer.js?v=133',
+  './js/scribble-text.js?v=133',
+  './js/storage.js?v=133',
+  './js/audio-map.js?v=133',
+  './js/zh-audio-list.js?v=133',
+  './js/ipa-audio-list.js?v=133',
+  './js/app.js?v=133',
+  './js/cloud-config.js?v=133',
+  './js/cloud-sync.js?v=133',
   './audio/sfx/rocket_line.m4a',
   './manifest.webmanifest'
 ];
-try { importScripts('./js/zh-audio-list.js?v=132'); } catch (e) {}
-try { importScripts('./js/ipa-audio-list.js?v=132'); } catch (e) {}
+try { importScripts('./js/zh-audio-list.js?v=133'); } catch (e) {}
+try { importScripts('./js/ipa-audio-list.js?v=133'); } catch (e) {}
 const ZH_AUDIO_FILES = self.ZH_AUDIO_LIST || [];
 const IPA_AUDIO_FILES = self.IPA_AUDIO_LIST || [];
 const IMG_EXT = /\.(png|jpe?g|svg|webp|gif)$/i;
@@ -396,8 +412,11 @@ self.addEventListener('fetch', e => {
   }
 
   // 绘本逐页朗读音频：缓存优先（同一页内容永不变，翻回上一页要秒出、断网也要能读）
+  /* v133 · 命中的 key 必须带上 ?b=N：
+     旧版用 ignoreSearch 只按路径匹配，改了录音把 b=1 升到 b=2 也照样返回设备里的老文件，
+     于是「这一页还是机器音、下一页正常」。版本参数现在真的能顶掉缓存。 */
   if (/^\/audio\/books\//.test(url.pathname)) {
-    const hit = req => caches.match(req, { ignoreSearch: true });
+    const hit = req => caches.match(req);
     e.respondWith(
       hit(req).then(r => r || fetch(req).then(res => {
         // 音频可能返回 206 分片，只有完整 200 才写缓存，否则存进去是坏文件

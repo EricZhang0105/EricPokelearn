@@ -51,7 +51,10 @@ ok('show(screen-lesson) 先清空 #questionArea',
   /if\(id==='screen-lesson'\)[\s\S]{0,600}?\$\('#questionArea'\)[\s\S]{0,80}?innerHTML=''/.test(appSrc));
 ok('renderQuestion 对空 item 有保护', /if\(!item \|\| !item\.q\)\{/.test(appSrc));
 ok('空题兜底文案不会抛 undefined', /这一课暂时没有可用题目/.test(appSrc));
-ok('beginSession 过滤空项', /\.\.\.review\]\.filter\(it=>it && it\.q\)/.test(appSrc));
+/* v133：题单去重后过滤条件变成块语句，空项保护挪进 keep 前的 if —— 两版都认 */
+ok('beginSession 过滤空项',
+  /\.\.\.review\]\.filter\(it=>\{\s*if\(!it \|\| !it\.q\) return false;/.test(appSrc)
+  || /\.\.\.review\]\.filter\(it=>it && it\.q\)/.test(appSrc));
 ok('引擎已彻底移除重做旧题兜底', !/allowSeen/.test(F('js/question-engine.js').replace(/彻底删除 allowSeen[^\n]*/,'')));
 
 console.log('【2】家长录音池耗尽：只重做本课录音，不空、不混合成音');

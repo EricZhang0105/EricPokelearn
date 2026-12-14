@@ -67,9 +67,10 @@ ok(X.ZH_CHAR_PINYIN['猫'] === 'māo' && X.ZH_CHAR_PINYIN['小'] === 'xiǎo', '�
 
 console.log('== 生僻词典覆盖 ==');
 const zhChars = new Set(), enWords = new Set();
-let cloudOnly = 0; // 云周更书：词典为构建期生成，周更走内联拼音 + 设备兜底，豁免静态词典覆盖
+/* v133：不再豁免云周更 / 宝可梦故事书。
+   这些书孩子一样能圈词，词典漏收就会「拼音 —」、标准答案为空（守 = 怎么拼都判错）。
+   词典由 tools/rare_dict_extend*.js 静态补录，书在库里就必须覆盖。 */
 for (const b of X.BOOKS) {
-  if (/-[ab]-.*w\d\d-\d+$/.test(b.id)) { cloudOnly++; continue; }
   for (const p of b.pages) {
     if (b.lang === 'zh') Array.from(p.t).forEach(c => { if (/[\u3400-\u9fff]/.test(c)) zhChars.add(c); });
     else p.t.toLowerCase().replace(/[^a-z'\- ]/g, ' ').split(/\s+/).forEach(w => { if (/^[a-z]/.test(w)) enWords.add(w); });
@@ -77,8 +78,9 @@ for (const b of X.BOOKS) {
 }
 const missZh = Array.from(zhChars).filter(c => !X.RARE_ZH_DICT[c]);
 const missEn = Array.from(enWords).filter(w => !X.RARE_EN_DICT[w]);
-ok(missZh.length === 0, `中文 ${zhChars.size} 字全覆盖（缺 ${missZh.length}；云周更书 ${cloudOnly} 本豁免）`);
-ok(missEn.length === 0, `英文 ${enWords.size} 词全覆盖（缺 ${missEn.length}；云周更书 ${cloudOnly} 本豁免）`);
+ok(missZh.length === 0, `中文 ${zhChars.size} 字全覆盖（缺 ${missZh.length}）`);
+ok(missEn.length === 0, `英文 ${enWords.size} 词全覆盖（缺 ${missEn.length}）`);
+ok(Object.values(X.RARE_ZH_DICT).every(v => String(v.py || '').trim()), '中文词典每条都有拼音（无空值）');
 const enVals = Object.values(X.RARE_EN_DICT);
 ok(enVals.filter(v => /^\/.*\/$/.test(v.ipa)).length / enVals.length > 0.98, '英文 IPA 格式合法（>98%）');
 ok(enVals.filter(v => v.def && v.zh && v.ex).length / enVals.length > 0.9, '英文释义/翻译/例句齐全（>90%）');

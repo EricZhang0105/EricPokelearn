@@ -877,6 +877,38 @@ const HARD_VARIANT_LESSONS={
 };
 function supportsHardVariant(lessonId){ return !!(lessonId && HARD_VARIANT_LESSONS[lessonId]); }
 
+/* ---------------- v133 · 造句题「同句式刷屏」的均衡 ----------------
+   e-build 的语料按句型生成（基础 / 加地点 / 加形容词 / 过去时+时间 / Every day / 并列动作），
+   困难档又优先取 tier 4-5，于是一套题里常有 8 句都是「I saw a … yesterday」。
+   孩子看到的不是同一句，但读起来就是重复。这里按句型分桶后轮流取，
+   保持难度顺序的同时让每套题的句式自然错开。 */
+function buildFrame(q){
+  const s=String((q&&q.answer)||'').toLowerCase();
+  if(/\band\b/.test(s)) return 'link';
+  if(/yesterday|last |this morning|after school/.test(s)) return 'past';
+  if(/^every day/.test(s)) return 'every';
+  if(/ in the | at school| at home| on the bus/.test(s)) return 'place';
+  if(/\ba (big|small|little|red|blue|green|yellow)\b/.test(s)) return 'adj';
+  return 'core';
+}
+function diversifyBuild(list){
+  if(!Array.isArray(list) || list.length<3) return list;
+  const buckets={}, order=[];
+  list.forEach(q=>{
+    const f=buildFrame(q);
+    if(!buckets[f]){ buckets[f]=[]; order.push(f); }
+    buckets[f].push(q);
+  });
+  if(order.length<2) return list;
+  const out=[];
+  let any=true;
+  while(any && out.length<list.length){
+    any=false;
+    order.forEach(f=>{ if(buckets[f].length){ out.push(buckets[f].shift()); any=true; } });
+  }
+  return out;
+}
+
 function freshQuestions(lesson,lessonId,slots,opts){
   /* v101 · 显式难度档：opts.forceLevel 可覆盖自动升级档。
      简单库=1 档（数字≤20、基础词），困难库=4 档（数字≤50、进阶词）。
@@ -940,6 +972,31 @@ function freshQuestions(lesson,lessonId,slots,opts){
     return n;
   };
 
+  /* v133 · 「小语料速算课」兜底（lesson.allowRepeat）：
+     事实族 10 以内只有 9 个家族、二十来组，两三套题就见底；
+     见底后旧逻辑只能从剩下的 1+0 / 2+0 里挑，孩子整页都是零组。
+     速算是 fluency drill，重做旧题比拿凑数题端上来更合适 ——
+     但同一套里仍然不重复，且只有课程显式声明才走这条路。 */
+  const repeatFill=()=>{
+    if(!lesson.allowRepeat || picked.length>=slots) return 0;
+    const cand=[], once=new Set();
+    const collect=(arr)=>(arr||[]).forEach(q=>{
+      if(!q || q.type==='passage') return;
+      normalizeQid(q,lessonId);
+      const k=qKey(q), nr=contentKey(q);
+      if(!k || local.has(k) || once.has(k) || localNorm.has(nr)) return;
+      once.add(k); cand.push({q,nr});
+    });
+    for(let s=0;s<8 && cand.length<slots*4;s++)
+      collect(lesson.make(slots*4,Object.assign({},opts,{spread:s})));
+    let n=0;
+    cand.forEach(x=>{
+      if(picked.length>=slots) return;
+      local.add(qKey(x.q)); localNorm.add(x.nr); picked.push(x.q); n++;
+    });
+    return n;
+  };
+
   // 第一轮：保留手写题库的精选题（摇 3 次）
   for(let i=0;i<3 && picked.length<slots;i++) take(lesson.make(slots,opts));
 
@@ -956,8 +1013,11 @@ function freshQuestions(lesson,lessonId,slots,opts){
       const wide=Object.assign({},opts,{spread});
       for(let i=0;i<8 && picked.length<slots;i++) take(lesson.make(batch,wide));
     }
-    /* v90 · 题库全部见过时不再重做旧题：自动出题工厂现场造新题。 */
+    /* v90 · 题库全部见过时不再重做旧题：自动出题工厂现场造新题。
+       v133 · 小语料速算课（事实族）先按 allowRepeat 补足，宁可重做已刷过的四式，
+       也不拿 1+0 / 2+0 凑数。 */
     const forged=forgeFill();
+    repeatFill();
     return {items:picked.slice(0,slots).map(q=>({q,isReview:false})),
             level, grown:forged, bankSize:picked.length};
   }
@@ -990,7 +1050,9 @@ function freshQuestions(lesson,lessonId,slots,opts){
     }else if(typeof Bank!=='undefined' && Bank.build){
       bank=Bank.build(lessonId,level,round);
     }
-    const n=take(byDifficulty(bank,level));
+    /* 造句题在难度排序后再按句型轮流取，避免一套里 8 句同一个句式 */
+    const ordered=(lessonId==='e-build')?diversifyBuild(byDifficulty(bank,level)):byDifficulty(bank,level);
+    const n=take(ordered);
     if(n){
       grown+=n;
       const d=D(); if(d) d.qGrown[lessonId]=(Number(d.qGrown[lessonId])||0)+1;
@@ -1052,6 +1114,7 @@ function freshQuestions(lesson,lessonId,slots,opts){
     const n=forgeFill();
     if(n) grown+=n;
   }
+  repeatFill();
   if(grown && typeof toastMsg==='function'){
     const zhLesson=/^c-/.test(String(lessonId||''));
     toastMsg(zhLesson
@@ -1079,7 +1142,7 @@ function stats(lessonId){
            bank, extraPassages:(d&&d.extraPassages.length)||0 };
 }
 
-global.QEngine={ qKey,markShown,markMastered,isSeen,isSeenQ,normalizeQid,seenKeys,
+global.QEngine={ qKey,contentKey,markShown,markMastered,isSeen,isSeenQ,normalizeQid,seenKeys,
                  difficultyFor,difficultyLabel:DIFF_LABEL,difficultyLabelEn:DIFF_LABEL_EN,freshQuestions,stats,
                  /* v101 · 简单/困难两档：显式难度档常量，app 组题与回归共用 */
                  MODE_LEVEL:{easy:1,hard:4},

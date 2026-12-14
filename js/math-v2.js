@@ -1278,11 +1278,11 @@ const MATH_V2 = [
   /* v94 · Fact Family 事实族题库：四式同屏，取代 m-bonds10 / m-sub10。
      初级=蓝框图解，高级=纯数字速算；家族 1–9，含 0 组与相等组。 */
   { id:'m-family-easy', level:1, title:'Fact Family · with Pictures', emoji:'🧩',
-    desc:'Four facts, one family — count on / back with blue-box pictures', noPool:true,
+    desc:'Four facts, one family — count on / back with blue-box pictures', noPool:true, allowRepeat:true,
     make(slots,opts){ return (typeof FactFamily!=='undefined' && FactFamily.genFamily)
       ? FactFamily.genFamily(Math.max(10,slots||10),Object.assign({},opts,{level:1})) : []; } },
   { id:'m-family-hard', level:3, title:'Fact Family · Speed', emoji:'⚡',
-    desc:'Four facts, one family — pure number speed drill', noPool:true,
+    desc:'Four facts, one family — pure number speed drill', noPool:true, allowRepeat:true,
     make(slots,opts){ return (typeof FactFamily!=='undefined' && FactFamily.genFamily)
       ? FactFamily.genFamily(Math.max(10,slots||10),Object.assign({},opts,{level:4})) : []; } },
   { id:'m-cpa-add', level:1, title:'CPA · Add with Make-10', emoji:'🧮',
