@@ -1,5 +1,5 @@
 /* PokeLearn service worker — offline-capable PWA
- * 缓存策略（v125）：
+ * 缓存策略（v126）：
  * v118（2026-12-13）：识别准确度 + 定位 + 斜杠角度——
  *   新增 js/glyph-recognizer.js（RDP 分段 → 横/竖/斜结构 → 数字/符号）；答题纸被动
  *   采集笔迹，随手写给错（3→z、7→>、0→O、5→s）时在 input 里就地改正，只在数学题改
@@ -242,7 +242,7 @@
  * v40（2026-11-16 语音统一）：所有音频 URL 带 ?a=2 版本参数，旧缓存（Flo 时代发闷的
  *   录音 + 63 只宝可梦的多音色鼓励语）不会再被复用；鼓励语改为统一女声 TTS。
  */
-const CACHE = 'pokelearn-v125';
+const CACHE = 'pokelearn-v126';
 const SHELL = [
   './',
   './index.html',

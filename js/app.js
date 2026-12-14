@@ -2523,20 +2523,31 @@ function startPractice(startM){
    ========================================================= */
 let blendRecorder=null, blendStream=null, blendChunks=[], blendActiveSyl=null, blendTimer=null;
 
+/* v126：家长录音分「未录制 / 已录制」两库。录完自动进已录制库。 */
+let blendTab='todo';   /* 'todo'=未录制 / 'done'=已录制；默认引导先录未录的 */
 function renderBlendLib(){
   const stat=$('#blendStat'), lib=$('#blendLib');
   if(!stat || !lib) return;
   const pb=(typeof ParentBlendBank!=='undefined')?ParentBlendBank:null;
   if(!pb){ stat.textContent='录音组件未加载'; return; }
-  const done=pb.count(), total=(typeof ZH_BLENDS!=='undefined')?ZH_BLENDS.length:63;
+  const all=(typeof ZH_BLENDS!=='undefined')?ZH_BLENDS:[];
+  const doneList=all.filter(it=>pb.has(it.syl));
+  const todoList=all.filter(it=>!pb.has(it.syl));
+  const done=doneList.length, total=all.length;
   stat.innerHTML=`<div style="font-size:14px;margin:6px 0 12px">
     已录制 <b style="color:#1e8e5a">${done}</b> / ${total} 字　
     <span style="color:#888">${done===0?'（未录音时小朋友端沿用预录合成音）':pb.available?'':'⚠️ 本机存储不可用'}</span></div>
     <div style="height:8px;background:#e8edf3;border-radius:6px;overflow:hidden">
-      <div style="height:100%;width:${Math.round(done/total*100)}%;background:#1e8e5a"></div></div>`;
+      <div style="height:100%;width:${total?Math.round(done/total*100):0}%;background:#1e8e5a"></div></div>`;
 
-  lib.innerHTML=ZH_BLENDS.map(it=>{
-    const on=pb.has(it.syl);
+  /* 两个子库标签 */
+  const tabs=`<div class="blend-tabs" id="blendTabs">
+    <button class="blend-tab ${blendTab==='todo'?'active':''}" data-tab="todo">🎙️ 未录制 <span>${todoList.length}</span></button>
+    <button class="blend-tab ${blendTab==='done'?'active':''}" data-tab="done">✅ 已录制 <span>${done}</span></button>
+  </div>`;
+  const list=blendTab==='done'?doneList:todoList;
+  const cards=list.length?list.map(it=>{
+    const on=blendTab==='done';
     const p=zhToneMark(it.syl,it.tone);
     const hint=`${it.fin} → ${zhToneMark(it.fin,it.tone)} → ${it.ini}~${zhToneMark(it.fin,it.tone)} → ${p}`;
     return `<div class="blend-item ${on?'done':''}" data-syl="${it.syl}">
@@ -2549,8 +2560,14 @@ function renderBlendLib(){
       </div>
       <div class="blend-status"></div>
     </div>`;
-  }).join('');
+  }).join(''):`<div class="blend-empty">${blendTab==='done'?'还没有录过音。去「未录制」里挑一个字开始吧 🎙️':'全部字都录好啦，真棒！🎉'}</div>`;
 
+  stat.insertAdjacentHTML('beforeend',tabs);
+  lib.innerHTML=cards;
+
+  $$('#blendTabs .blend-tab').forEach(t=>{
+    t.onclick=()=>{ blendTab=t.dataset.tab; renderBlendLib(); };
+  });
   lib.querySelectorAll('.blend-btn').forEach(b=>{
     b.onclick=()=>{
       const syl=b.dataset.syl, act=b.dataset.act;

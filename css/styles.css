@@ -525,6 +525,15 @@ body.kb-open #screen-lesson{padding-bottom:250px;}   /* 键盘约 220px，留出
 
 /* 家长真人录音题库（🎙️ 拼读题库） */
 .blend-stat{margin:6px 0 12px;}
+/* v126 家长录音：未录制 / 已录制 两个子库标签 */
+.blend-tabs{display:flex;gap:10px;margin:12px 0 4px;}
+.blend-tab{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;
+  border:2px solid #EAD7A8;background:#FFFDF6;color:#8a6d33;border-radius:12px;
+  padding:9px;font-size:14px;font-weight:700;cursor:pointer;}
+.blend-tab span{font-size:12px;font-weight:700;background:#FFF0D2;color:#a85a12;border-radius:20px;padding:1px 8px;}
+.blend-tab.active{border-color:#FF8A3D;background:#fff;color:#C25B12;}
+.blend-tab.active span{background:#FFE6C7;color:#B5501A;}
+.blend-empty{grid-column:1/-1;text-align:center;color:#9AAEC0;font-size:14px;padding:28px 10px;}
 .blend-lib{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin-top:12px;}
 .blend-item{border:2px solid #EAD7A8;border-radius:14px;padding:10px;background:#FFFDF6;display:flex;flex-direction:column;gap:6px;}
 .blend-item.done{border-color:#7CCB9B;background:#F3FCF6;}
