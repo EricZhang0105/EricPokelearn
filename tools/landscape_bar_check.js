@@ -65,8 +65,8 @@ class CDP {
 const MEASURE = `(()=>{
   const rr=el=>{ if(!el) return null; const b=el.getBoundingClientRect();
     return {t:Math.round(b.top),b:Math.round(b.bottom),l:Math.round(b.left),r:Math.round(b.right),w:Math.round(b.width),h:Math.round(b.height)}; };
-  const barEl=document.querySelector('.ink-tools'), miniEl=document.querySelector('.scribble-mini');
-  const bar=rr(barEl), mini=miniEl&&!miniEl.classList.contains('hidden')?rr(miniEl):null;
+  const barEl=document.querySelector('.ink-tools'), symEl=document.querySelector('.ink-syms');
+  const bar=rr(barEl), mini=symEl&&!symEl.classList.contains('hidden')?rr(symEl):null;
   const bandTop=Math.min(bar?bar.t:1e9, mini?mini.t:1e9);
   const cards=[...document.querySelectorAll('#questionArea .ff-card')].map(rr);
   const ctrls=[...document.querySelectorAll('#questionArea .ff-opt,#questionArea .check-btn,#questionArea .option-btn')];
@@ -81,6 +81,7 @@ const MEASURE = `(()=>{
     covered:cards.map((c,i)=>[i,c]).filter(([i,c])=>c.b>bandTop&&c.t<innerHeight).map(([i,c])=>'card'+i+'(b='+c.b+')'),
     overCtrls:ctrls.filter(c=>{const b=c.getBoundingClientRect();return b.bottom>bandTop&&b.top<innerHeight;}).length,
     prompt:rr(document.querySelector('#questionArea .q-prompt')),
+    panelGone:!document.querySelector('.scribble-mini'),
     miniOverPrompt:(function(){ const p=rr(document.querySelector('#questionArea .q-prompt'));
       return !!(mini&&p&&mini.l<p.r&&p.l<mini.r&&mini.t<p.b&&p.t<mini.b); })(),
     slack:de.scrollHeight-de.clientHeight, scrollY:Math.round(scrollY)
@@ -134,7 +135,7 @@ const MEASURE = `(()=>{
     ok(h0.cardCount === 4, `四式同屏 4 张卡（${h0.cardCount}）`);
     ok(h0.covered.length === 0, `首屏 4 张卡都在工具带之上（带沿 ${h0.bandTop}，末排 b=${h0.cards.length ? h0.cards[h0.cards.length - 1].b : '-'}）`);
     ok(h0.overCtrls === 0, `没有选项按钮落在工具带内（${h0.overCtrls}）`);
-    ok(!h0.miniOverPrompt, '转文字面板不再压住题头');
+    ok(h0.panelGone, '上方那块悬浮面板已经不存在（控制件全在底部工具带）');
     await cdp.shot('/tmp/lbc_land_hard.png');
 
     /* ---------- B2：答题出解题卡后仍不遮 ---------- */
@@ -157,7 +158,7 @@ const MEASURE = `(()=>{
     await cdp.eval(`(()=>{ localStorage.clear(); Store.load(); beginSession('math','m-family-easy','easy'); return 1; })()`);
     await sleep(900);
     const e0 = await cdp.eval(MEASURE);
-    ok(!e0.miniOverPrompt, '图解档题头同样不被面板压住');
+    ok(e0.panelGone, '图解档同样没有上方悬浮面板');
     await cdp.eval(`(()=>{ window.scrollTo(0, document.documentElement.scrollHeight); return 1; })()`);
     await sleep(400);
     const e1 = await cdp.eval(MEASURE);
@@ -172,7 +173,7 @@ const MEASURE = `(()=>{
     await cdp.eval(`(()=>{ localStorage.clear(); Store.load(); beginSession('math','m-family-hard','hard'); return 1; })()`);
     await sleep(900);
     const p0 = await cdp.eval(MEASURE);
-    ok(p0.bar.h <= 120, `竖屏工具条 ≤ 120px（实测 ${p0.bar.h}px，旧代码 166px）`);
+    ok(p0.bar.h <= 120, `手机竖屏工具条 ≤ 120px（实测 ${p0.bar.h}px，旧代码 166px）`);
     ok(p0.barVar === (p0.bar.h + 'px'), `竖屏 --ink-bar-h 同步（${p0.barVar}）`);
     ok(p0.secPad >= p0.bar.h, `竖屏底部留位 ≥ 工具条高（pad ${p0.secPad} ≥ ${p0.bar.h}）`);
     ok(p0.bar.w <= p0.vw, `工具条不超出视口（${p0.bar.w} ≤ ${p0.vw}）`);
@@ -185,11 +186,12 @@ const MEASURE = `(()=>{
     await cdp.eval(`(()=>{ localStorage.clear(); Store.load(); beginSession('math','m-family-hard','hard'); return 1; })()`);
     await sleep(900);
     const t0 = await cdp.eval(MEASURE);
-    ok(t0.bar.h <= 72, `iPad 竖屏工具条单行（${t0.bar.h}px）`);
-    /* 竖屏的转文字面板仍在右上角（沿用旧布局，不属本版范围），所以这里只对底部工具条断言 */
+    /* v135：工具带上多了撤销/前进/形状/符号/删除五个控件，768 宽要两行（约 115px）；
+       但原来吊在右上角那块面板（约 130px）整个没了，首屏反而更空。 */
+    ok(t0.bar.h <= 120, `iPad 竖屏工具条两行内（${t0.bar.h}px ≤ 120）`);
     ok(t0.cards[t0.cards.length - 1].b <= t0.bar.t,
       `iPad 竖屏四张卡不被底部工具条压住（末排 b=${t0.cards[t0.cards.length - 1].b} ≤ ${t0.bar.t}）`);
-    console.log(`  · 注：竖屏转文字面板仍在右上角（mini.t=${t0.mini ? t0.mini.t : '-'}），横屏才收到工具带里`);
+    ok(t0.panelGone, 'iPad 竖屏同样没有上方悬浮面板');
     await cdp.shot('/tmp/lbc_ipad_portrait.png');
 
     ok(cdp.errors.length === 0, `全程 0 个页面异常（${cdp.errors.slice(0, 2).join(' | ')}）`);

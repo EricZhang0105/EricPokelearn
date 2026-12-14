@@ -69,19 +69,19 @@ const section=makeEl('section'); section.id='screen-lesson'; section.className='
 const inkBar=makeEl('div'); inkBar.className='ink-tools';
 section.appendChild(inkBar);
 
-let paperEl=null, miniEl=null;
+let paperEl=null, symBarEl=null;
 const mkBtn=cls=>{ const b=makeEl('button'); b.className=cls; return b; };
-const clearEl=mkBtn('scribble-clear'), closeEl=mkBtn('scribble-close'),
-      shapeEl=mkBtn('scribble-shape'), undoEl=mkBtn('scribble-undo'), redoEl=mkBtn('scribble-redo');
+/* v135：控制件已并到手写工具带 */
+const clearEl=mkBtn('ink-clear'), closeEl=mkBtn('ink-scribble-toggle'),
+      shapeEl=mkBtn('ink-shape'), undoEl=mkBtn('ink-txt-undo'), redoEl=mkBtn('ink-txt-redo'),
+      symToggleEl=mkBtn('ink-symtoggle');
+inkBar._q['.ink-txt-undo']=undoEl; inkBar._q['.ink-txt-redo']=redoEl;
+inkBar._q['.ink-shape']=shapeEl;   inkBar._q['.ink-symtoggle']=symToggleEl;
 const origAppend=section.appendChild.bind(section);
 section.appendChild=function(c){
   const r=origAppend(c);
   if(c.className.indexOf('scribble-surface')>=0) paperEl=c;
-  if(c.className.indexOf('scribble-mini')>=0){
-    miniEl=c;
-    c._q['.scribble-clear']=clearEl; c._q['.scribble-close']=closeEl;
-    c._q['.scribble-shape']=shapeEl; c._q['.scribble-undo']=undoEl; c._q['.scribble-redo']=redoEl;
-  }
+  if(c.className.indexOf('ink-syms')>=0) symBarEl=c;
   return r;
 };
 inkBar.appendChild=function(c){ c.parentNode=this; this.children.push(c); return c; };

@@ -163,8 +163,27 @@ function junction(a,b,span){
 function angleOf(s){
   return Math.atan2(Math.abs(s.dy), Math.abs(s.dx))*180/Math.PI;
 }
-function symbolOf(D){
+/* v135 · 横线按「画了多长」分流
+ * 孩子写竖式，最后那条底横要跨过两三列数字，画出来 200px 以上；原来不管多长
+ * 一律给一个「−」，落到纸上变成一小截短横，压不住上面那两行数。
+ * 这里按宽度分档：不到 1.7 个字宽仍是减号 −；再长就按「每满一个字宽一个破折号」
+ * 给一串「——」，宽度跟画出来的长度大致对齐（破折号字形宽度 = 1 个字宽）。
+ * unit 默认取转文字字号（CSS --scribble-font-size = 96px），所以换设备也等比。 */
+var DASH_UNIT=96;
+function dashFor(w,unit){
+  unit=unit||DASH_UNIT;
+  w=Number(w)||0;
+  if(w < 1.7*unit) return '−';
+  var n=Math.round(w/unit);
+  if(n<2) n=2;
+  if(n>6) n=6;
+  var s='';
+  for(var i=0;i<n;i++) s+='—';
+  return s;
+}
+function symbolOf(D,opt){
   if(!D) return null;
+  var unit=(opt&&opt.unit)||DASH_UNIT;
   var sp=D.span;
   var c=cats(D,0.22), H=c.H, V=c.V, G=c.G;
   var nH=H.length, nV=V.length, nG=G.length;
@@ -176,7 +195,7 @@ function symbolOf(D){
   if(D.n===1 && nH===0 && nV===0 && nG===1){
     var g=G[0], ang=angleOf(g);
     if(ang>=68) return { ch:'|', conf:0.92, angle:Math.round(ang) };
-    if(ang<=22) return { ch:'−', conf:0.82, angle:Math.round(ang) };
+    if(ang<=22) return { ch:dashFor(Math.abs(g.dx),unit), conf:0.82, angle:Math.round(ang) };
     return { ch:(g.dx*g.dy>0?'\\':'/'), conf:0.92, angle:Math.round(ang) };
   }
   /* 两根斜线：交叉 → ×；平行 → // \\；同端相接 → > < */
@@ -208,7 +227,7 @@ function symbolOf(D){
   }
   if(nV>=3 && nH===0) return { ch:'‖‖', conf:0.62 };
   if(nV===1 && nH===0 && nG===0) return { ch:'|', conf:0.86, angle:Math.round(angleOf(V[0])) };
-  if(nH===1 && nV===0 && nG===0) return { ch:'−', conf:0.84, angle:0 };
+  if(nH===1 && nV===0 && nG===0) return { ch:dashFor(D.maxx-D.minx,unit), conf:0.84, angle:0 };
   if(nV===1 && nH===1){
     var v=V[0], hh=H[0], cy=(hh.y1+hh.y2)/2;
     if(segCross(v,hh) &&
@@ -694,10 +713,10 @@ function contextFix(inserted, before, opt){
   if(!last || '=+−-×÷:(（'.indexOf(last)>=0) return ch;
   return null;
 }
-function classifyStrokes(list){
+function classifyStrokes(list,opt){
   var D=analyse(list);
   if(!D) return '';
-  var sym=symbolOf(D);
+  var sym=symbolOf(D,opt);
   return sym? sym.ch : '';
 }
 function digitsOf(strokes, opt){
@@ -713,6 +732,7 @@ function digitsOf(strokes, opt){
 window.GlyphRec={
   analyse:analyse,
   symbolOf:symbolOf,
+  dashFor:dashFor,
   recognize:recognize,
   digits:digitsOf,
   classifyStrokes:classifyStrokes,

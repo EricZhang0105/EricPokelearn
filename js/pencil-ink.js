@@ -256,8 +256,15 @@ function makeBar(){
       '<i class="ink-sw" style="background:#46C98B" data-c="#46C98B"></i>'+
     '</span>'+
     '<span class="ink-sep"></span>'+
-    '<button type="button" class="ink-undo" title="撤销一笔">↩️</button>'+
-    '<button type="button" class="ink-clear" title="清空本题笔迹">🗑️</button>';
+    '<button type="button" class="ink-undo" title="撤销一笔笔迹">↩️</button>'+
+    /* v135：转文字面板取消后，撤销/前进搬到这里。只在「转文字：开」时露出，
+       省得孩子分不清「撤销一笔」和「撤销一次转文字」。 */
+    '<button type="button" class="ink-txt-undo ink-txt-only" title="撤销一次转文字（回退上一步）">↶</button>'+
+    '<button type="button" class="ink-txt-redo ink-txt-only" title="重做（往前一步）">↷</button>'+
+    '<button type="button" class="ink-shape ink-txt-only" title="形状识别：画 ‖ × + 这类符号">✒️</button>'+
+    '<button type="button" class="ink-symtoggle ink-txt-only" title="常用符号（点一下展开）">±</button>'+
+    /* v135：删除键一次清干净 —— 笔迹 + 转出来的字一起删 */
+    '<button type="button" class="ink-clear" title="清空本题：笔迹 + 转出来的字">🗑️</button>';
   section.appendChild(bar);
   reportBarHeight();                                   // v134：首屏就按真实高度留位
   if(window.ResizeObserver){                           // 转文字按钮等后加进来时再量一次
@@ -286,7 +293,14 @@ function makeBar(){
     };
   });
   bar.querySelector('.ink-undo').onclick=function(){ strokes.pop(); save(); redraw(); };
-  bar.querySelector('.ink-clear').onclick=function(){ clearStrokes(); };
+  /* v135：删除键同时清掉「转文字」写出来的字（转文字模块在就交给它统一清，
+     它内部也会回调 clearStrokes，不会重复删两次）。 */
+  bar.querySelector('.ink-clear').onclick=function(){
+    if(window.ScribbleText && typeof window.ScribbleText.clearAll==='function'){
+      try{ window.ScribbleText.clearAll(); return; }catch(e){}
+    }
+    clearStrokes();
+  };
 }
 
 /* ---------- 初始化（幂等） ---------- */

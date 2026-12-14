@@ -44,7 +44,8 @@ var LINE=139;                      /* = 96 × 1.45 */
 var TOP_OFF=60;                    /* 笔尖 y → 文字块 top：让字的视觉中心压在笔迹上 */
 var INSET=4;                       /* 笔尖 x → 文字块 left：让首字左边缘对齐笔迹 */
 
-var section=null, paper=null, mini=null, toggleBtn=null, shapeBtn=null, undoBtn=null, redoBtn=null;
+var section=null, paper=null, toggleBtn=null, shapeBtn=null, undoBtn=null, redoBtn=null;
+var bar=null, symBar=null, symToggle=null, symOpen=false;   /* v135：控制件并到下面那条工具带 */
 var fp='', open=true;
 var shapeMode=false;
 var pendingTap=null, lastTouchY=null;
@@ -520,7 +521,10 @@ function classify(list){
   if(vert===2 && hor===0) return '‖';
   if(vert>=3) return '‖‖';
   if(hor===2 && vert===0) return '=';
-  if(hor===1 && vert===0 && diag===0) return '−';
+  if(hor===1 && vert===0 && diag===0){
+    var hw=0; for(i=0;i<g.length;i++){ if(g[i].straight && g[i].w>hw) hw=g[i].w; }
+    return (window.GlyphRec && window.GlyphRec.dashFor) ? window.GlyphRec.dashFor(hw,FONT) : '−';
+  }
   if(slash===1 && bslash===1) return '×';
   if(diag===2) return slash===2 ? '//' : '\\\\';
   if(diag===1) return slash===1 ? '/' : '\\';
@@ -588,29 +592,31 @@ function markToggle(){
   }
   if(shapeBtn){
     shapeBtn.classList.toggle('on',shapeMode);
-    shapeBtn.textContent=shapeMode?'✒️ 形状：开':'✒️ 形状';
+    if(shapeBtn.setAttribute){
+      shapeBtn.setAttribute('title',shapeMode?'形状识别：开（画的线变成符号）':'形状识别：画 ‖ × + 这类符号');
+    }
   }
   markUndo();
 }
-/* v134：把转文字面板实测高度写进 --scribble-h。
- * 横屏把面板从右上角挪到底部工具带上（原来它压住题头第一行），
- * 页面要按「手写工具条 + 转文字面板」两层来留位；关闭时置 0。 */
-function reportMiniHeight(){
+/* v135：符号条是叠在手写工具带上沿的第二层，页面要按两层留位。
+ * 收起时置 0，底部留位自动缩回一条工具带的高度。 */
+function reportBandHeight(){
   var de=document.documentElement;
   if(!de||!de.style||typeof de.style.setProperty!=='function'||typeof de.style.getPropertyValue!=='function') return;
   var h=0;
-  if(mini && !mini.classList.contains('hidden') && mini.getBoundingClientRect){
-    h=Math.round(mini.getBoundingClientRect().height)||0;
+  if(symBar && !symBar.classList.contains('hidden') && symBar.getBoundingClientRect){
+    h=Math.round(symBar.getBoundingClientRect().height)||0;
   }
   if(de.style.getPropertyValue('--scribble-h')!==h+'px') de.style.setProperty('--scribble-h',h+'px');
 }
 function refresh(){
   var on=isOn();
   if(paper) paper.classList.toggle('hidden',!on);
-  if(mini) mini.classList.toggle('hidden',!on);
+  if(symBar) symBar.classList.toggle('hidden',!(on && symOpen));
+  if(bar) bar.classList.toggle('ink-txt-on',on);   /* 撤销/前进/形状/± 只在转文字开着时出现 */
   syncScope(on);
   markToggle();
-  reportMiniHeight();
+  reportBandHeight();
 }
 function setOpen(v){
   open=!!v;
@@ -840,7 +846,7 @@ function onStrokeDone(){
 }
 
 /* ---------- DOM ---------- */
-var SYMS=['‖','|','×','÷','+','−','=','/','\\','○','?','.'];
+var SYMS=['‖','|','×','÷','+','−','—','=','/','\\','○','?','.'];   /* v135：加长横线 — */
 function buildPaper(){
   section=document.getElementById('screen-lesson');
   if(!section || section.getAttribute('data-scribble-ready')==='1') return;
@@ -869,50 +875,67 @@ function buildPaper(){
   paper.addEventListener('pointercancel',capCancel,true);
   paper.addEventListener('touchmove',onTouchMove,false);
 
-  mini=document.createElement('div');
-  mini.className='scribble-mini hidden';
-  mini.innerHTML=
-    '<div class="scribble-row">'+
-      '<button type="button" class="scribble-undo" title="往后退一步">↶</button>'+
-      '<button type="button" class="scribble-redo" title="往前一步">↷</button>'+
-      '<span class="scribble-tip">✍️ 写在哪，字就长在哪</span>'+
-      '<button type="button" class="scribble-shape" title="形状识别：写 ‖ × + 这类符号">✒️ 形状</button>'+
-      '<button type="button" class="scribble-clear" title="清空本题文字与笔迹">🗑️</button>'+
-      '<button type="button" class="scribble-close" title="关闭转文字">×</button>'+
-    '</div>'+
-    '<div class="scribble-syms">'+SYMS.map(function(s){
-      return '<button type="button" class="scribble-sym" data-s="'+s+'">'+s+'</button>';
-    }).join('')+'</div>';
-  section.appendChild(mini);
+  /* v135：上面那块悬浮面板整个取消 —— 1024×768 下它正好盖住题头
+     「Fact family · speed」，手机上又把「All about 6」挡掉一截。
+     撤销 / 前进、形状并到下面那条手写工具带（pencil-ink.js 建好），
+     常用符号做成工具带上沿可收起的一条。 */
+  bindBar();
+  buildSymBar();
+}
 
-  var q=function(sel){ return mini.querySelector?mini.querySelector(sel):null; };
-  var clear=q('.scribble-clear'), close=q('.scribble-close'), shape=q('.scribble-shape');
-  undoBtn=q('.scribble-undo'); redoBtn=q('.scribble-redo');
-  if(clear) clear.onclick=function(){ clearAll(); };
-  if(close) close.onclick=function(){ setOpen(false); };
-  if(shape){ shapeBtn=shape; shape.onclick=function(){ setShapeMode(!shapeMode); }; }
+/* 把模块状态挂到下方工具带上的四个按钮 */
+function bindBar(){
+  bar=(document.querySelector?document.querySelector('.ink-tools'):null);
+  if(!bar || !bar.querySelector) return;
+  undoBtn=bar.querySelector('.ink-txt-undo');
+  redoBtn=bar.querySelector('.ink-txt-redo');
+  shapeBtn=bar.querySelector('.ink-shape');
+  symToggle=bar.querySelector('.ink-symtoggle');
   if(undoBtn) undoBtn.onclick=function(){ undo(); };
   if(redoBtn) redoBtn.onclick=function(){ redo(); };
-  var syms=mini.querySelectorAll?mini.querySelectorAll('.scribble-sym'):[];
+  if(shapeBtn) shapeBtn.onclick=function(){ setShapeMode(!shapeMode); };
+  if(symToggle) symToggle.onclick=function(){ setSymOpen(!symOpen); };
+  markUndo(); markToggle();
+}
+
+/* 符号条：贴在工具带上沿的一条，默认收起；点「±」展开 */
+function buildSymBar(){
+  symBar=document.createElement('div');
+  symBar.className='ink-syms hidden';
+  symBar.innerHTML=SYMS.map(function(s){
+    return '<button type="button" class="ink-sym" data-s="'+s+'">'+s+'</button>';
+  }).join('');
+  section.appendChild(symBar);
+  var syms=symBar.querySelectorAll?symBar.querySelectorAll('.ink-sym'):[];
   Array.prototype.forEach.call(syms,function(b){
     b.onclick=function(){ insertSymbol(b.getAttribute('data-s')); };
   });
 }
+function setSymOpen(v){
+  symOpen=!!v;
+  if(symToggle) symToggle.classList.toggle('on',symOpen);
+  refresh();
+}
 
 function buildToggle(){
-  var bar=document.querySelector ? document.querySelector('.ink-tools') : null;
-  if(!bar){
+  var host=(document.querySelector?document.querySelector('.ink-tools'):null);
+  if(!host){
     var nodes=document.getElementsByTagName ? document.getElementsByTagName('div') : [];
     for(var i=0;i<nodes.length;i++){
-      if(nodes[i].className==='ink-tools'){ bar=nodes[i]; break; }
+      if(nodes[i].className==='ink-tools'){ host=nodes[i]; break; }
     }
   }
+  if(host) bar=host;
   toggleBtn=document.createElement('button');
   toggleBtn.type='button';
   toggleBtn.className='ink-scribble-toggle';
   toggleBtn.textContent='🅰 转文字';
   toggleBtn.onclick=function(){ setOpen(!open); };
-  if(bar) bar.appendChild(toggleBtn);
+  /* 排在「撤销一笔」之后、转文字那组按钮之前：宽屏时它留在第一行，
+     窄屏时和撤销/前进/形状/符号一起落到第二行，不会孤零零占一整行。 */
+  if(host && host.insertBefore && host.querySelector && host.querySelector('.ink-txt-undo')){
+    host.insertBefore(toggleBtn, host.querySelector('.ink-txt-undo'));
+  }else if(host) host.appendChild(toggleBtn);
   else{ toggleBtn.className='ink-scribble-toggle standalone'; section.appendChild(toggleBtn); }
   markToggle();
 }
@@ -926,9 +949,9 @@ function init(){
   /* 滚动锁：捕获阶段监听，任何滚动（含内部容器）都立刻拉回 */
   try{ window.addEventListener('scroll',guardScroll,true); }catch(e){}
   /* v134：横竖屏切换 / 键盘收起后工具带高矮会变，重新量一次面板高度 */
-  try{ window.addEventListener('resize',reportMiniHeight); }catch(e){}
-  try{ window.addEventListener('orientationchange',function(){ setTimeout(reportMiniHeight,250); }); }catch(e){}
-  if(window.ResizeObserver && mini){ try{ new ResizeObserver(reportMiniHeight).observe(mini); }catch(e){} }
+  try{ window.addEventListener('resize',reportBandHeight); }catch(e){}
+  try{ window.addEventListener('orientationchange',function(){ setTimeout(reportBandHeight,250); }); }catch(e){}
+  if(window.ResizeObserver && symBar){ try{ new ResizeObserver(reportBandHeight).observe(symBar); }catch(e){} }
   refresh();
   if(window.MutationObserver){
     try{
@@ -941,7 +964,8 @@ function init(){
       if(toggleBtn.parentNode) toggleBtn.parentNode.removeChild(toggleBtn);
       toggleBtn=null; buildToggle();
     }
-    refresh(); markUndo();
+    if(!undoBtn || !shapeBtn) bindBar();    /* 工具带上那四个按钮可能比本模块晚建好 */
+    refresh(); markUndo(); reportBandHeight();
   },0);
 }
 
@@ -955,7 +979,7 @@ function sync(nextFp){
 }
 
 window.ScribbleText={
-  init:init, sync:sync, setOpen:setOpen, setShapeMode:setShapeMode,
+  init:init, sync:sync, setOpen:setOpen, setShapeMode:setShapeMode, setSymOpen:setSymOpen,
   insertSymbol:insertSymbol, placeCaret:placeCaret, onStrokeDone:onStrokeDone,
   classify:classify, undo:undo, redo:redo, clearAll:clearAll, serialize:serialize,
   applyFix:applyFix, centerOnAnchor:centerOnAnchor,

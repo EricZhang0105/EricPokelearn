@@ -76,19 +76,19 @@ section.className='screen hidden';
 const inkBar=makeEl('div'); inkBar.className='ink-tools';
 section.appendChild(inkBar);
 
-let paperEl=null, miniEl=null;
+let paperEl=null, symBarEl=null;
 const mkBtn=cls=>{ const b=makeEl('button'); b.className=cls; return b; };
-const clearEl=mkBtn('scribble-clear'), closeEl=mkBtn('scribble-close'),
-      shapeEl=mkBtn('scribble-shape'), undoEl=mkBtn('scribble-undo'), redoEl=mkBtn('scribble-redo');
+/* v135：转文字的控制件已经并到手写工具带上，桩里也照着挂到 inkBar 上 */
+const clearEl=mkBtn('ink-clear'), closeEl=mkBtn('ink-scribble-toggle'),
+      shapeEl=mkBtn('ink-shape'), undoEl=mkBtn('ink-txt-undo'), redoEl=mkBtn('ink-txt-redo'),
+      symToggleEl=mkBtn('ink-symtoggle');
+inkBar._q['.ink-txt-undo']=undoEl; inkBar._q['.ink-txt-redo']=redoEl;
+inkBar._q['.ink-shape']=shapeEl;   inkBar._q['.ink-symtoggle']=symToggleEl;
 const origAppend=section.appendChild.bind(section);
 section.appendChild=function(c){
   const r=origAppend(c);
   if(c.className.indexOf('scribble-surface')>=0) paperEl=c;
-  if(c.className.indexOf('scribble-mini')>=0){
-    miniEl=c;
-    c._q['.scribble-clear']=clearEl; c._q['.scribble-close']=closeEl;
-    c._q['.scribble-shape']=shapeEl; c._q['.scribble-undo']=undoEl; c._q['.scribble-redo']=redoEl;
-  }
+  if(c.className.indexOf('ink-syms')>=0) symBarEl=c;
   return r;
 };
 let toggleEl=null;
@@ -136,6 +136,9 @@ catch(e){ ok('几何识别器加载',false,e.message); }
 try{ vm.runInContext(F('js/scribble-text.js'),sandbox,{filename:'scribble-text.js'}); }
 catch(e){ ok('模块加载执行',false,e.message); }
 
+/* v135：删除键在 pencil-ink.js 里接线（转文字模块在就交给 clearAll） */
+clearEl.onclick=()=>sandbox.window.ScribbleText.clearAll();
+
 const hash=f=>{ let h=5381; for(let i=0;i<f.length;i++) h=((h<<5)+h)^f.charCodeAt(i); return (h>>>0).toString(36); };
 const keyFor=f=>'pokelearn_scribble_v1_'+hash(f);
 const ST=sandbox.window.ScribbleText;
@@ -159,7 +162,8 @@ ok('答题页未显示 → 纸隐藏、不污染全局手势',
    paperEl.classList.contains('hidden') && !htmlEl.classList.contains('scribble-open'));
 section.classList.remove('hidden');
 ST.sync('math|L1|9 + 7 = ?');
-ok('默认打开：进答题页即生效', !paperEl.classList.contains('hidden') && !miniEl.classList.contains('hidden'));
+ok('默认打开：进答题页即生效（纸显示 + 工具带上转文字那组按钮露出来）',
+   !paperEl.classList.contains('hidden') && inkBar.classList.contains('ink-txt-on'));
 ok('默认打开：scribble-open 已挂',
    htmlEl.classList.contains('scribble-open') && bodyEl.classList.contains('scribble-open'));
 
@@ -226,10 +230,14 @@ ok('字号放大一倍 → 96px', /--scribble-font-size:\s*96px/.test(css) && /�
 ok('行高随字号 → 139px', /--scribble-line:\s*139px/.test(css));
 ok('系统字体栈', /--scribble-font:\s*-apple-system/.test(css) && /PingFang SC/.test(css));
 ok('文字块绝对定位样式存在', /\.sp-blob\{[^}]*position:absolute/.test(css));
-ok('撤销/前进按钮在原行且已放大',
-   /\.scribble-mini \.scribble-undo,\.scribble-mini \.scribble-redo\{[^}]*min-width:74px[^}]*height:60px/.test(css));
+ok('撤销/前进已搬到手写工具带（上方悬浮面板取消）',
+   /\.ink-tools \.ink-txt-undo,\.ink-tools \.ink-txt-redo\{[^}]*font-size:26px/.test(css) &&
+   /\.ink-tools\.ink-txt-on \.ink-txt-only\{[^}]*display:inline-flex/.test(css) &&
+   !/\.scribble-mini\{/.test(css));
+const inkSrc=F('js/pencil-ink.js');
+ok('工具带上有撤销/前进/形状/符号四个按钮', /class="ink-txt-undo/.test(inkSrc) && /class="ink-txt-redo/.test(inkSrc) &&
+   /class="ink-shape/.test(inkSrc) && /class="ink-symtoggle/.test(inkSrc));
 const src=F('js/scribble-text.js');
-ok('撤销/重做按钮在符号栏那一行', /class="scribble-undo"/.test(src) && /class="scribble-redo"/.test(src));
 ok('JS 字号常量与 CSS 一致（96）', /var FONT=96/.test(src));
 
 /* ⑤ 存档 / 换题隔离 / 坐标还原 */

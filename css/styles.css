@@ -458,7 +458,7 @@ body.kb-open.kb-tones #screen-lesson{padding-bottom:305px;}
    会压住键盘最后一排字母键；而且此刻孩子要的是打字，不是拿笔写。
    收起键盘后工具条原样回来，不影响「手写 / 转文字」流程。 */
 body.kb-open .ink-tools,
-body.kb-open .scribble-mini{display:none !important;}
+body.kb-open .ink-syms{display:none !important;}
 .type-actions{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;align-items:center;margin-top:12px;}
 .type-actions .check-btn{margin-top:0;}
 .kb-toggle{background:#FFF0D8;color:#8A4B00;border:2px solid #FFC98A;border-radius:14px;
@@ -1002,6 +1002,16 @@ body.kb-open .rq-ipa{font-size:26px;margin:8px 0 4px;}
   box-shadow:0 2px 6px rgba(0,0,0,.2);}
 /* 阅读器底部有翻页按钮，词库入口上移，避免挡住触控笔圈词区域 */
 .rare-fab.in-reader{bottom:104px;}
+/* v135：答题页底部那条手写工具带变高后，词库入口会被压在带子底下，
+   只从半透明背景里透出一点残影（看着像幽灵按钮）。答题页把它抬到带上沿之上，
+   其它页面保持原位；不支持 :has 的老浏览器维持原样（本来也是被压着）。 */
+body:has(#screen-lesson:not(.hidden)) .rare-fab:not(.in-reader){
+  bottom:calc(20px + var(--ink-bar-h,64px) + var(--scribble-h,0px) + env(safe-area-inset-bottom,0px));}
+/* 单栏机型（≤640）四式卡铺满整宽，抬上来正好压住第一个选项；那里本来就被工具带
+   盖着点不到，答题页干脆收起来，回首页照样看得到待学数。 */
+@media(max-width:640px){
+  body:has(#screen-lesson:not(.hidden)) .rare-fab:not(.in-reader){display:none;}
+}
 @media(max-width:700px){
   .rare-fab{width:74px;height:74px;left:14px;bottom:16px;}
   .rare-fab .fab-img{width:58px;height:58px;}
@@ -1453,11 +1463,7 @@ html.ink-active,html.ink-active body{touch-action:none !important;}
 .ink-tools.ink-off .ink-mode{background:var(--good,#46C98B);border-color:var(--good,#46C98B);}
 /* v134 · 窄屏（手机竖屏）工具条原来折成三行、吃掉 166px；收紧间距、去掉两根竖分隔
    后回到两行约 107px，底部留位也跟着变小，卡片能多露出一截。 */
-@media(max-width:520px){
-  .ink-tools{gap:5px;padding:7px 8px;}
-  .ink-tools button{min-width:42px;}
-  .ink-tools .ink-sep{display:none;}
-}
+
 .ink-sep{width:1px;height:26px;background:var(--line,#F0E4D0);margin:0 2px;}
 .ink-swatches{display:flex;gap:5px;}
 .ink-sw{width:28px;height:28px;border-radius:50%;border:3px solid #fff;
@@ -1466,7 +1472,18 @@ html.ink-active,html.ink-active body{touch-action:none !important;}
 /* 给底部工具栏留位，避免遮住「下一题 / Check」（键盘打开时由 kb-open 规则覆盖）
    v134：留位不再写死 86px，改由 pencil-ink.js 把工具条实测高度写进 --ink-bar-h。
    竖屏两行工具条（约 115px）也留得下，横屏单行则只留 64px，页面不再多出空白。 */
-#screen-lesson{padding-bottom:calc(var(--ink-bar-h,64px) + 16px + env(safe-area-inset-bottom,0px));}
+/* v135 · 窄屏：两个文字按钮缩小、色块 24px，12 个控件才能压进两行 */
+@media(max-width:520px){
+  .ink-tools{gap:3px;padding:6px 7px;}
+  .ink-tools button{min-width:38px;height:40px;font-size:16px;}
+  .ink-tools .ink-txt-undo,.ink-tools .ink-txt-redo{min-width:40px;font-size:26px;}
+  .ink-tools .ink-mode{padding:0 8px;font-size:13px;}
+  .ink-scribble-toggle{padding:0 6px;font-size:13px;}
+  .ink-swatches{gap:4px;}
+  .ink-sw{width:24px;height:24px;}
+  .ink-tools .ink-sep{display:none;}
+}
+#screen-lesson{padding-bottom:calc(var(--ink-bar-h,64px) + var(--scribble-h,0px) + 26px + env(safe-area-inset-bottom,0px));}
 
 /* ===== v114 · 全屏随手写转文字（ScribbleText）=====
    iPadOS 随手写只作用于真实可编辑文本；把整个答题视口做成一张【看不见的可编辑纸】：
@@ -1495,30 +1512,28 @@ html.ink-active,html.ink-active body{touch-action:none !important;}
   caret-color:rgba(255,138,61,.85);
   -webkit-user-select:text;user-select:text;
   contain:layout style;}
-.scribble-mini{position:fixed;right:12px;top:calc(62px + env(safe-area-inset-top,0px));
-  z-index:63;display:flex;flex-direction:column;gap:6px;
-  max-width:min(97vw,660px);
+/* v135 · 转文字的控制件全部并到下面那条手写工具带里，上面那块悬浮面板取消
+   （原来它在 1024×768 下盖住题头、手机上又挡住「All about 6」那一行）。
+   工具带上新增的四个按钮只在「转文字：开」时出现。 */
+.ink-tools .ink-txt-only{display:none;}
+.ink-tools.ink-txt-on .ink-txt-only{display:inline-flex;align-items:center;justify-content:center;}
+/* 撤销 / 前进是一次转文字一步，画得比「撤销一笔」重一点，好区分 */
+.ink-tools .ink-txt-undo,.ink-tools .ink-txt-redo{
+  font-size:30px;font-weight:900;line-height:1;min-width:52px;}
+.ink-tools .ink-txt-undo:disabled,.ink-tools .ink-txt-redo:disabled{opacity:.32;}
+/* 符号条：叠在工具带上沿的一条，默认收起（点 ± 展开），
+   展开时高度由 scribble-text.js 写进 --scribble-h，页面按两层留位 */
+.ink-syms{position:fixed;left:50%;transform:translateX(-50%);
+  bottom:calc(var(--ink-bar-h,64px) + 18px + env(safe-area-inset-bottom,0px));
+  z-index:62;width:max-content;max-width:96vw;
+  display:flex;gap:5px;overflow-x:auto;-webkit-overflow-scrolling:touch;
   background:rgba(255,255,255,.96);border:2px solid var(--line,#F0E4D0);
-  border-radius:14px;padding:6px 8px;box-shadow:0 4px 14px rgba(0,0,0,.12);}
-.scribble-mini.hidden{display:none;}
-.scribble-row{display:flex;align-items:center;gap:8px;flex-wrap:nowrap;}
-.scribble-tip{flex:1 1 auto;min-width:0;font-size:12.5px;font-weight:800;color:#A9762E;
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-.scribble-mini button{border:2px solid var(--line,#F0E4D0);background:#fff;
-  border-radius:12px;min-width:46px;height:46px;font-size:17px;font-weight:800;
-  cursor:pointer;touch-action:manipulation;color:var(--ink,#34302B);}
-/* v117：撤销 / 前进按钮放大（仍留在原来那一行，够手指点） */
-.scribble-mini .scribble-undo,.scribble-mini .scribble-redo{
-  min-width:74px;height:60px;font-size:34px;font-weight:900;line-height:1;
-  border-radius:16px;padding:0 4px;}
-.scribble-mini .scribble-undo:disabled,.scribble-mini .scribble-redo:disabled{
-  opacity:.35;}
-.scribble-mini button.on{background:var(--math,#FF8A3D);border-color:var(--math,#FF8A3D);color:#fff;}
-/* 符号面板：一键插入，不依赖系统识别（‖ 这类形状系统必定认错） */
-.scribble-syms{display:flex;gap:5px;overflow-x:auto;-webkit-overflow-scrolling:touch;
-  padding-bottom:2px;}
-.scribble-sym{min-width:44px;height:42px;font-size:22px;line-height:1;
-  font-family:var(--scribble-font);padding:0 8px;}
+  border-radius:16px;padding:5px 8px;box-shadow:0 4px 14px rgba(0,0,0,.12);}
+.ink-syms.hidden{display:none;}
+.ink-sym{border:2px solid var(--line,#F0E4D0);background:#fff;border-radius:11px;
+  min-width:40px;height:38px;font-size:21px;line-height:1;font-weight:800;
+  font-family:var(--scribble-font);color:var(--ink,#34302B);padding:0 7px;
+  cursor:pointer;touch-action:manipulation;}
 .ink-scribble-toggle.standalone{position:fixed;right:12px;bottom:calc(80px + env(safe-area-inset-bottom,0px));
   z-index:62;}
 /* 转文字打开时解除整屏 touch-action:none，让 iPadOS 随手写拿到原生手势；
@@ -1551,17 +1566,8 @@ html.scribble-open,html.scribble-open body{overscroll-behavior:none;}
   /* 缺数版题面「3 + □ = 9」在横屏更宽，字号回正，避免与小屏同档 */
   #questionArea .ff-card.ff-hard .ff-q .ff-op{margin:0 3px;}
 
-  /* v134 · 转文字面板不再吊在右上角压题头（原来 1024×768 下它挡住
-     「Fact family · speed」整个第一行）。横屏改成两个字面板 + 手写工具条
-     叠成底部一条工具带：转文字在上、手写在下，宽度都跟工具条对齐。 */
-  .scribble-mini{top:auto;left:50%;right:auto;
-    transform:translateX(-50%);bottom:calc(var(--ink-bar-h,64px) + 10px);
-    max-width:96vw;padding:4px 7px;}
-  .scribble-mini .scribble-tip{display:none;}                 /* 横屏省掉那行提示，整条更低 */
-  .scribble-mini button{height:40px;min-width:42px;font-size:16px;}
-  .scribble-mini .scribble-undo,.scribble-mini .scribble-redo{height:44px;font-size:30px;}
-  .scribble-sym{min-width:40px;height:36px;font-size:19px;}
-  /* 底部两条工具带都要留位：键盘展开时由 kb-open 的规则接管 */
-  html.scribble-open #screen-lesson{
-    padding-bottom:calc(var(--ink-bar-h,64px) + var(--scribble-h,0px) + 22px);}
+  /* v135 · 只有一条底部工具带（转文字的控制件已经并进去），符号条叠在它上沿 */
+  .ink-tools .ink-txt-undo,.ink-tools .ink-txt-redo{font-size:24px;min-width:48px;}
+  .ink-sym{min-width:38px;height:34px;font-size:19px;}
+
 }
