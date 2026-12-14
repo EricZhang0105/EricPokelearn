@@ -82,13 +82,15 @@ function updateMistakeFab(visible){
   fab.title = n ? `${n} mistake${n>1?'s':''} to review` : 'No mistakes — great job!';
 }
 
-/* v120 生僻词库悬浮入口：仙子伊布，所有页面常驻；右上角显示收录数 */
+/* v120 生僻词库悬浮入口：仙子伊布，所有页面常驻；右上角只显示「未学习」待办数 */
 function updateRareFab(inReader){
   const fab=$('#rareFab'); if(!fab) return;
   if(typeof inReader==='boolean') fab.classList.toggle('in-reader', inReader);
-  const n=Store.allRareWords().length;
-  $('#rareFabCount').textContent = n;
-  fab.title = n ? `${n} rare word${n>1?'s':''} · 生僻词库` : '生僻词库 · 圈词后自动收录';
+  const n=(Store.allRareWords()||[]).filter(w=>!w.learned).length;
+  const cnt=$('#rareFabCount');
+  cnt.textContent = n;                       /* 未学为 0 时显示 0，不把已学词算进去 */
+  cnt.classList.remove('hidden');
+  fab.title = n ? `${n} word${n>1?'s':''} to learn · 生僻词库` : '生僻词库 · 没有待学的生词啦';
 }
 
 
@@ -3265,7 +3267,7 @@ function renderRareWords(){
     const resetBtn=card.querySelector('.rare-reset');
     if(resetBtn) resetBtn.onclick=()=>{
       const item=Store.rareWordsByLang(rareLang).find(x=>x.key===key);
-      if(item){ Store.unmarkRareLearned(item); renderRareWords(); }
+      if(item){ Store.unmarkRareLearned(item); updateRareFab(); renderRareWords(); }
     };
     card.onclick=e=>{
       if(e.target.closest('button')) return;
