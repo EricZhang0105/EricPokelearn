@@ -2598,7 +2598,7 @@ function openMistakes(){
   setTopTitle('Mistake Book');
   const list=$('#mistakeList'); list.innerHTML='';
   const ms=Store.allMistakes().slice().reverse();
-  if(!ms.length){ list.innerHTML='<p class="muted">No mistakes yet 🎉</p>'; }
+  if(!ms.length) list.innerHTML=mistakeEmptyHtml();
   ms.forEach(m=>{
     const q=rareEnQuizQ(m.q);
     /* v132 · 生词测试的英文错题：错题本这一列也不摆单词，只给「发音 + 音标」，
@@ -2618,6 +2618,8 @@ function openMistakes(){
       <div class="mi-actions">
         ${enRare?`<button class="btn-secondary mi-say" type="button">🔊 听发音</button>`:''}
         <button class="btn-secondary practiceBtn">Practice again</button>
+        <button class="btn-secondary mi-del" type="button"
+          title="删除这道错题：题目或答案本身有问题时可以删掉">🗑️ 删除</button>
       </div>`;
     if(enRare){
       const say=item.querySelector('.mi-say');
@@ -2630,9 +2632,64 @@ function openMistakes(){
       };
     }
     item.querySelector('.practiceBtn').onclick=()=>{ startPractice(m); };
+    const del=item.querySelector('.mi-del');
+    if(del) del.onclick=()=>armMistakeDelete(del, m, item);
     list.appendChild(item);
   });
   show('screen-mistakes');
+}
+
+function mistakeEmptyHtml(){
+  return '<p class="muted mi-empty">No mistakes yet 🎉</p>';
+}
+
+/* v136 · 错题本每条后面加「删除」：
+ * 有些错题是题目/答案本身出错（老版本漏拼音、题库口误），或系统误判——现在可以就地删掉。
+ * 第一次点只是「预备」，按钮变红字「确认删除？」，3.5 秒内再点一次才真删；
+ * 手滑点到旁边那道不会被删，也不弹系统 confirm（孩子练题时最烦弹窗）。 */
+let armedDelBtn=null;   /* v136：同一时刻只允许一条错题处于「确认删除？」状态 */
+function armMistakeDelete(btn, m, item){
+  if(btn.getAttribute('data-armed')==='1'){ disarmMistakeDelete(btn); deleteMistake(m, item); return; }
+  if(armedDelBtn && armedDelBtn!==btn) disarmMistakeDelete(armedDelBtn);
+  armedDelBtn=btn;
+  btn.setAttribute('data-armed','1');
+  btn.classList.add('armed');
+  btn.textContent='确认删除？';
+  clearTimeout(btn.__armT);
+  btn.__armT=setTimeout(()=>disarmMistakeDelete(btn), 3500);
+}
+function disarmMistakeDelete(btn){
+  clearTimeout(btn.__armT);
+  if(armedDelBtn===btn) armedDelBtn=null;
+  if(!btn.isConnected) return;              /* 卡已经被删掉，不用再改文字 */
+  btn.removeAttribute('data-armed');
+  btn.classList.remove('armed');
+  btn.textContent='🗑️ 删除';
+}
+function deleteMistake(m, item){
+  const n0=Store.allMistakes().length;
+  Store.removeMistake(m);
+  const gone=()=>{
+    if(item && item.parentNode) item.parentNode.removeChild(item);
+    syncMistakeListEmpty();
+  };
+  if(item){
+    item.classList.add('mi-gone');
+    const reduce = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+    if(reduce) gone(); else setTimeout(gone, 170);
+  }else{
+    syncMistakeListEmpty();
+  }
+  updateMistakeFab();                        /* 首页那颗错题徽标读的是实时条数 */
+  toastMsg(n0>1 ? '🗑️ 已删除这道错题' : '🗑️ 已删除这道错题，错题本清空了');
+}
+/* 删到最后一条时补上空态；还有剩的就把空态撤掉（比如删完又答错进来） */
+function syncMistakeListEmpty(){
+  const list=$('#mistakeList'); if(!list) return;
+  const left=list.querySelectorAll('.mistake-item').length;
+  const tip=list.querySelector('.mi-empty');
+  if(!left){ if(!tip) list.insertAdjacentHTML('beforeend', mistakeEmptyHtml()); }
+  else if(tip){ tip.remove(); }
 }
 
 /* 错题本「Practice again」：把当前所有错题排成一个连续复习队列。

@@ -428,6 +428,13 @@ body.ipad-standalone .topbar-title{ flex:1 1 auto; min-width:0;
 .mistake-item .mi-reveal{font:inherit;font-weight:700;color:#5B6EF5;background:#EEF0FF;
   border:0;border-radius:999px;padding:3px 12px;cursor:pointer;}
 .mistake-item .mi-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;}
+/* v136 · 每条错题后面的删除：题目/答案本身出错时可以就地删掉。
+   按钮推到行尾，红色描边不用实心红，避免孩子一眼只看到红块；
+   第一次点是「预备」（变实心红 + 确认删除？），再点才真删。 */
+.mistake-item .mi-del{margin-left:auto;padding:10px 16px;background:#FFF6F3;
+  color:#B4523F;box-shadow:inset 0 0 0 2px #F2D6CE;}
+.mistake-item .mi-del.armed{background:var(--bad,#E0453B);color:#fff;box-shadow:none;}
+.mistake-item.mi-gone{opacity:0;transform:scale(.97);transition:opacity .16s ease,transform .16s ease;}
 
 /* 屏幕键盘 */
 .keyboard{position:fixed;left:0;right:0;bottom:0;background:#F2E9D8;padding:8px 6px;
