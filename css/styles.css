@@ -423,7 +423,11 @@ body.ipad-standalone .topbar-title{ flex:1 1 auto; min-width:0;
 .mistake-item .mi-a{font-size:15px;}
 .mistake-item .mi-a .ok{color:var(--good);font-weight:700;}
 .mistake-item .mi-a .no{color:var(--bad);font-weight:700;}
-.mistake-item .mi-actions{margin-top:8px;}
+/* v132 · 英文拼写错题：只给音标，单词收在「看正确答案」后面 */
+.mistake-item .mi-ipa{font-size:16px;font-weight:700;color:#2A3E56;margin:-2px 0 6px;letter-spacing:.4px;}
+.mistake-item .mi-reveal{font:inherit;font-weight:700;color:#5B6EF5;background:#EEF0FF;
+  border:0;border-radius:999px;padding:3px 12px;cursor:pointer;}
+.mistake-item .mi-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;}
 
 /* 屏幕键盘 */
 .keyboard{position:fixed;left:0;right:0;bottom:0;background:#F2E9D8;padding:8px 6px;
@@ -783,6 +787,16 @@ body.kb-open .rq-input{font-size:24px;padding:10px;}
 body.kb-open #rqActions{display:none;}
 .rq-title{font-size:15px;font-weight:800;color:#C4661B;}
 .rq-word{font-size:64px;font-weight:900;color:#2A3E56;margin:10px 0 4px;line-height:1.1;}
+/* v132 · 英文拼写题的题面：只有音标，没有单词。
+   音标是「发音骨架」，孩子照着音标把字母拼出来，才有拼写的意义。 */
+.rq-ipa{font-size:34px;font-weight:800;color:#2A3E56;line-height:1.25;margin:12px 0 6px;
+  letter-spacing:.5px;word-break:break-word;}
+.rq-ipa-tag{display:block;font-size:11.5px;font-weight:800;color:#9AAEC0;letter-spacing:3px;
+  margin-bottom:4px;}
+body.kb-open .rq-ipa{font-size:26px;margin:8px 0 4px;}
+/* 英文题里「听发音」就是主按钮：单词看不见，全靠耳朵 */
+.rq-card.en .rq-say{background:#5B6EF5;color:#fff;font-size:18px;padding:12px 28px;
+  box-shadow:0 6px 16px rgba(91,110,245,.28);}
 .rq-say,.rq-say:active{font-size:16px;font-weight:800;padding:9px 18px;border-radius:999px;border:0;background:#FFF4E2;color:#C4661B;cursor:pointer;}
 .rq-hint{font-size:15px;color:#5B6B7C;margin:16px 0 10px;}
 .rq-py-parts{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:0 0 12px;}

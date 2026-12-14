@@ -1874,6 +1874,10 @@ function bindType(q,item){
   const input=$('#typeInput');
   /* v131 · 拼音题：键盘直接带一排声调键（和生词测试同一套），敲完声母韵母点声调即可 */
   const py=isPinyinQuestion(q);
+  /* v132 · 拼音题 / 生词拼写题的文字全部由屏幕键盘写入（含声调、撇号这类系统键盘
+     打不出来的字符）：inputmode="none" 保证手指落到输入框也不会再叠一层系统键盘。 */
+  const appKbOnly = py || String(q.kind||'')==='rare-en';
+  if(appKbOnly && input) input.setAttribute('inputmode','none');
   buildKeyboard(input, py ? {
     tones:true, umlaut:true,
     onTone: t=>{ pyApplyTone(t, input); }
@@ -2544,15 +2548,35 @@ function openMistakes(){
   const ms=Store.allMistakes().slice().reverse();
   if(!ms.length){ list.innerHTML='<p class="muted">No mistakes yet 🎉</p>'; }
   ms.forEach(m=>{
-    const q=m.q;
+    const q=rareEnQuizQ(m.q);
+    /* v132 · 生词测试的英文错题：错题本这一列也不摆单词，只给「发音 + 音标」，
+       正确答案收在「看答案」后面 —— 孩子随手翻错题本，不能顺手把答案抄走。 */
+    const enRare=String(m.q&&m.q.kind||'')==='rare-en' && !!m.q.key;
+    const ipa=enRare?rareEnIpa(m.q.key):'';
     const item=document.createElement('div');
     item.className='mistake-item';
     const subjName = CURRICULUM[m.subject]?CURRICULUM[m.subject].label:m.subject;
     item.innerHTML=`
       <div class="mi-head"><span>${subjName}</span><span>${new Date(m.ts).toLocaleDateString()}</span></div>
       <div class="mi-q">${q.prompt}</div>
-      <div class="mi-a">Your answer: <span class="no">${m.userAnswer||'(empty)'}</span> ｜ Correct: <span class="ok">${q.answer}</span></div>
-      <div class="mi-actions"><button class="btn-secondary practiceBtn">Practice again</button></div>`;
+      ${enRare?`<div class="mi-ipa">${ipa?'音标 '+rareEsc(ipa):'🎧 只听发音'}</div>`:''}
+      <div class="mi-a">Your answer: <span class="no">${m.userAnswer||'(empty)'}</span> ｜
+        ${enRare?`<button class="mi-reveal" type="button">看正确答案</button>`
+               :`Correct: <span class="ok">${q.answer}</span>`}</div>
+      <div class="mi-actions">
+        ${enRare?`<button class="btn-secondary mi-say" type="button">🔊 听发音</button>`:''}
+        <button class="btn-secondary practiceBtn">Practice again</button>
+      </div>`;
+    if(enRare){
+      const say=item.querySelector('.mi-say');
+      if(say) say.onclick=()=>rareSpeak('en', m.q.key);
+      const rv=item.querySelector('.mi-reveal');
+      if(rv) rv.onclick=()=>{
+        const span=document.createElement('span');
+        span.className='ok'; span.textContent=q.answer;
+        rv.replaceWith(document.createTextNode('Correct: '), span);
+      };
+    }
     item.querySelector('.practiceBtn').onclick=()=>{ startPractice(m); };
     list.appendChild(item);
   });
@@ -2571,7 +2595,7 @@ function startPractice(startM){
   const ordered = picked>=0 ? [startM, ...all.filter(x=>x!==startM)] : all;
   state.subject=startM.subject; state.lessonId=startM.lessonId;
   state.selectedPokemon = state.selectedPokemon || POKEMON[0].id;
-  state.questions=ordered.map(x=>({q:x.q,ref:x,isReview:true}));
+  state.questions=ordered.map(x=>({q:rareEnQuizQ(x.q),ref:x,isReview:true}));
   state.idx=0; state.correct=0; state.total=state.questions.length;
   state.settled={}; state.snap={};    // v76 · 清空作答快照
   state.mistakeReviewSession=true;    // 反馈区据此显示「下一道」按钮
@@ -3645,6 +3669,40 @@ function rqSyncHint(){
     : (zh ? '先用字母敲声母和韵母，再点 ā á ǎ à 标声调' : '先点下面的字母把单词拼出来');
 }
 
+/* 英文词条的 IPA（v132：英文拼写题只给音标，不给单词本身） */
+function rareEnIpa(key){
+  const d=(typeof RARE_EN_DICT!=='undefined'?RARE_EN_DICT:{})[String(key||'')]||{};
+  return String(d.ipa||'').trim();
+}
+/* v132 · 拼写判分口径：只比字母。屏幕键盘没有撇号/连字符键，
+ * 绘本里的 eevee's 这类词要能写成 eevees 才算对；大小写、空格一律不计。 */
+function rareSpellNorm(s){
+  return String(s||'').toLowerCase().replace(/[^a-z]/g,'');
+}
+/* v132 · 同音词放行：题面只剩音标，see / sea 拼哪一个都念得对，
+ * 不能因为「字母不同」就判错 —— 只要拼出来的是词典里同音的那个词就算对。 */
+function rareEnAccept(key,typed){
+  const t=rareSpellNorm(typed);
+  if(!t) return false;
+  if(t===rareSpellNorm(key)) return true;
+  const ipa=rareEnIpa(key);
+  if(!ipa) return false;
+  const d=(typeof RARE_EN_DICT!=='undefined'?RARE_EN_DICT:{})[String(typed||'').trim().toLowerCase()]||{};
+  return String(d.ipa||'').trim()===ipa;
+}
+/* v132 · 英文生词错题：进错题库复习时也走同一套题面（发音 + 音标，不给单词）。
+ * 老存档里的 prompt 是「Spell: apple」，单词就在题面上，这里一并改掉。 */
+function rareEnQuizQ(q){
+  if(!q || String(q.kind||'')!=='rare-en' || !q.key) return q;
+  const ipa=rareEnIpa(q.key);
+  return Object.assign({}, q, {
+    prompt:'🔊 听发音，拼出这个单词',
+    sub: ipa ? ('音标 '+ipa) : undefined,   /* 没音标就别留一个空行 */
+    hint:'',
+    speak: q.speak || {text:q.key, lang:'en-US', forceAuto:true}
+  });
+}
+
 function startRareQuiz(key){
   const item=Store.rareWordsByLang(rareLang).find(x=>x.key===key);
   if(!item) return;
@@ -3653,12 +3711,28 @@ function startRareQuiz(key){
   /* 先朗读一遍：先认识，再测试 */
   rareSpeak(rareLang,key);
   const zh = rareLang!=='en';
-  $('#rqTitle').textContent = zh ? '拼音小测试' : '拼写小测试';
+  $('#rqTitle').textContent = zh ? '拼音小测试' : '听音拼写';
   const all=Store.rareWordsByLang(rareLang);
   const pos=Math.max(0, all.findIndex(x=>x.key===key));
   $('#rqProgress').textContent = `${pos+1} / ${all.length}`;
-  $('#rqWord').textContent = key;
-  $('#rqBody').innerHTML = `<div class="rq-hint">${zh?'听一听，把这个字的拼音拼出来':'听一听，把单词拼出来'}</div>`;
+  const card=$('#rqCard'); if(card) card.classList.toggle('en', !zh);
+  const wordEl=$('#rqWord'), ipaEl=$('#rqIpa');
+  if(zh){
+    wordEl.textContent=key; wordEl.classList.remove('hidden');
+    if(ipaEl){ ipaEl.textContent=''; ipaEl.classList.add('hidden'); }
+  }else{
+    /* v132 · 英文题原来把单词大字写在题面上（#rqWord），孩子照着抄就行，等于没测。
+       现在题面只剩「🔊 发音 + 音标」：音标给出发音骨架，字母还得自己拼。 */
+    wordEl.textContent=''; wordEl.classList.add('hidden');
+    const ipa=rareEnIpa(key);
+    if(ipaEl){
+      ipaEl.innerHTML = ipa
+        ? `<span class="rq-ipa-tag">音标</span>${rareEsc(ipa)}`
+        : `<span class="rq-ipa-tag">🎧 只听发音</span>`;
+      ipaEl.classList.remove('hidden');
+    }
+  }
+  $('#rqBody').innerHTML = `<div class="rq-hint">${zh?'听一听，把这个字的拼音拼出来':'听发音 · 看音标 · 拼单词（单词不在屏幕上）'}</div>`;
   const fb=$('#rqFeedback'); fb.textContent=''; fb.className='rq-feedback';
   const input=$('#rqInput');
   setTopTitle('🔤 生词小测试');
@@ -3688,7 +3762,7 @@ function checkRareQuiz(val){
   const d = zh ? ((typeof RARE_ZH_DICT!=='undefined'?RARE_ZH_DICT:{})[key]||{}) : {};
   const answer = zh ? (d.py||'') : key;
   const right = zh ? rareNormPy(val)===rareNormPy(answer)
-                   : String(val||'').trim().toLowerCase()===String(key||'').toLowerCase();
+                   : rareEnAccept(key, val);
   const fb=$('#rqFeedback');
   if(!String(val||'').trim()){
     fb.className='rq-feedback';
@@ -3708,8 +3782,15 @@ function checkRareQuiz(val){
   }else{
     fb.className='rq-feedback bad';
     fb.textContent=`❌ 再想想～正确答案是「${answer}」。这道题已收进错题库。`;
+    /* v132 · 错题库里的题面同样不能直接写单词（否则「再练一次」又是照抄）：
+       英文题存「听发音拼写 + 音标」，并把发音挂到 q.speak 上，
+       进题自动播报、也有 🔊 Listen 按钮。 */
+    const ipa = zh ? '' : rareEnIpa(key);
     Store.addMistake(zh?'chinese':'english','rare-quiz',
-      {type:key===''?'type':'type', kind:'rare-'+rareLang, key, prompt:(zh?'写出拼音：'+key:'Spell: '+key), answer},
+      zh ? {type:'type', kind:'rare-zh', key, prompt:'写出拼音：'+key, answer}
+         : {type:'type', kind:'rare-en', key, prompt:'🔊 听发音，拼出这个单词',
+            sub: ipa ? ('音标 ' + ipa) : '',
+            speak:{text:key, lang:'en-US', forceAuto:true}, answer},
       String(val||''));
     $('#rqActions').innerHTML=`<button class="rq-check" id="rqRetry">🔊 再听</button><button class="rq-check" id="rqRecheck">再检查 ✓</button><button class="rq-quit" id="rqQuit2">先退出</button>`;
     $('#rqRetry').onclick=()=>rareSpeak(rareLang,key);

@@ -11,7 +11,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="PokeLearn" />
   <link rel="icon" type="image/png" href="icon-192.png" />
-  <link rel="stylesheet" href="css/styles.css?v=131" />
+  <link rel="stylesheet" href="css/styles.css?v=132" />
   <script>
     /* v106 · 缓存自救：带 ?fresh=1 打开时，先清掉所有旧缓存 + 注销旧 Service Worker，
        再跳回干净地址重新拉最新版。专门解决 iPad 主屏 PWA 卡在旧版 JS 的问题。 */
@@ -192,8 +192,11 @@
           <div class="rq-progress" id="rqProgress"></div>
           <button class="rq-close" id="rqClose" type="button" aria-label="退出测试">✕</button>
         </div>
-        <div class="rq-card">
+        <div class="rq-card" id="rqCard">
+          <!-- 中文题：显示这个字（照着字写拼音）；英文题：不显示单词，
+               只播发音 + 给音标（v132）—— 单词写在题面上就变成照抄了 -->
           <div class="rq-word" id="rqWord"></div>
+          <div class="rq-ipa hidden" id="rqIpa"></div>
           <button class="rq-say" id="rqSay" type="button">🔊 再听一遍</button>
           <div id="rqBody"></div>
           <!-- 显示框：文字全部由屏幕键盘写入；inputmode="none" 保证点它也不弹
@@ -295,36 +298,36 @@
   <!-- 保存提示气泡 -->
   <div id="toast" class="toast hidden"></div>
 
-  <script src="js/pokemon.js?v=131"></script>
-  <script src="js/zh-phonics.js?v=131"></script>
-  <script src="js/phonics-sounds.js?v=131"></script>
-  <script src="js/ipa-audio-list.js?v=131"></script>
-  <script src="js/ref-pages.js?v=131"></script>
-  <script src="js/fact-family.js?v=131"></script>
-  <script src="js/math-v2.js?v=131"></script>
-  <script src="js/data.js?v=131"></script>
-  <script src="js/english-v2.js?v=131"></script>
-  <script src="js/audio-denoise.js?v=131"></script>
-  <script src="js/parent-blend.js?v=131"></script>
-  <script src="js/blend-cloud.js?v=131"></script>
-  <script src="js/question-bank.js?v=131"></script>
-  <script src="js/question-forge.js?v=131"></script>
-  <script src="js/read-passages.js?v=131"></script>
-  <script src="js/books.js?v=131"></script>
-  <script src="js/book-pinyin.js?v=131"></script>
-  <script src="js/book-audio.js?v=131"></script>
-  <script src="js/rare-word-dict.js?v=131"></script>
-  <script src="js/storage.js?v=131"></script>
-  <script src="js/audio-map.js?v=131"></script>
-  <script src="js/question-engine.js?v=131"></script>
-  <script src="js/moves.js?v=131"></script>
-  <script src="js/pencil-ink.js?v=131"></script>
-  <script src="js/glyph-recognizer.js?v=131"></script>
-  <script src="js/scribble-text.js?v=131"></script>
-  <script src="js/circle-utils.js?v=131"></script>
-  <script src="js/app.js?v=131"></script>
-  <script src="js/cloud-config.js?v=131"></script>
-  <script src="js/cloud-sync.js?v=131"></script>
+  <script src="js/pokemon.js?v=132"></script>
+  <script src="js/zh-phonics.js?v=132"></script>
+  <script src="js/phonics-sounds.js?v=132"></script>
+  <script src="js/ipa-audio-list.js?v=132"></script>
+  <script src="js/ref-pages.js?v=132"></script>
+  <script src="js/fact-family.js?v=132"></script>
+  <script src="js/math-v2.js?v=132"></script>
+  <script src="js/data.js?v=132"></script>
+  <script src="js/english-v2.js?v=132"></script>
+  <script src="js/audio-denoise.js?v=132"></script>
+  <script src="js/parent-blend.js?v=132"></script>
+  <script src="js/blend-cloud.js?v=132"></script>
+  <script src="js/question-bank.js?v=132"></script>
+  <script src="js/question-forge.js?v=132"></script>
+  <script src="js/read-passages.js?v=132"></script>
+  <script src="js/books.js?v=132"></script>
+  <script src="js/book-pinyin.js?v=132"></script>
+  <script src="js/book-audio.js?v=132"></script>
+  <script src="js/rare-word-dict.js?v=132"></script>
+  <script src="js/storage.js?v=132"></script>
+  <script src="js/audio-map.js?v=132"></script>
+  <script src="js/question-engine.js?v=132"></script>
+  <script src="js/moves.js?v=132"></script>
+  <script src="js/pencil-ink.js?v=132"></script>
+  <script src="js/glyph-recognizer.js?v=132"></script>
+  <script src="js/scribble-text.js?v=132"></script>
+  <script src="js/circle-utils.js?v=132"></script>
+  <script src="js/app.js?v=132"></script>
+  <script src="js/cloud-config.js?v=132"></script>
+  <script src="js/cloud-sync.js?v=132"></script>
   <script>
     /* 自动更新：同一个链接永远跑最新版
        · 回到前台 / 切回标签页就检查一次新版本

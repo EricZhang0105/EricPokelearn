@@ -132,6 +132,9 @@ const onScreen = () => cdp.eval(`(()=>{const s=[...document.querySelectorAll('.s
     ok(!(await cdp.eval(`!!document.querySelector('#screen-rare-words:not(.hidden)')`)), '生词库列表已切走（不是覆盖在列表上的弹层）');
     ok(await kbOpen(), '屏幕键盘已自动展开（无需焦点、不依赖系统软键盘）');
     ok(await cdp.eval(`document.querySelectorAll('#keyboard .key[data-key]').length >= 27`), '字母键齐（≥26 个字母 + 功能键）');
+    /* v132：英文题题面只留发音 + 音标，单词不上屏（原来把 apple 大字写出来，等于照抄） */
+    ok(await cdp.eval(`document.querySelector('#rqWord').classList.contains('hidden')`), '英文题不把单词写在题面上');
+    ok(/音标/.test(await cdp.eval(`document.querySelector('#rqIpa').textContent`)), '英文题给出音标');
     ok(!(await cdp.eval(`!!document.querySelector('#keyboard .kb-tone-row')`)), '英文题不带声调行');
     ok(await cdp.eval(`document.activeElement.id!=='rqInput'`), '输入框不抢焦点（系统软键盘不会弹出来叠一层）');
     ok(await cdp.eval(`document.querySelector('#rqInput').getAttribute('inputmode')==='none'`), '输入框 inputmode="none"');

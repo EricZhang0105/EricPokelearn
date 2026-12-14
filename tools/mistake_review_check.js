@@ -39,7 +39,10 @@ const ctx = {
   cancelSpeech: () => { calls.speechCancelled = true; },
   updateCompanion: () => {},
   show: id => { calls.screen = id; },
-  renderQuestion: () => { calls.shown = true; }
+  renderQuestion: () => { calls.shown = true; },
+  /* v132：startPractice 会把 rare-en 错题改写成「发音 + 音标」题面，
+     这里只测队列装配，用恒等替换即可（真机题面由 rare_en_spell_check.js 验） */
+  rareEnQuizQ: q => q
 };
 ctx.globalThis = ctx; vm.createContext(ctx);
 vm.runInContext(startPracticeSrc + '\n;globalThis.startPractice=startPractice;', ctx, { filename: 'startPractice.js' });

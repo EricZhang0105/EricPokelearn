@@ -99,9 +99,17 @@ if (!Object.keys(zhAdd).length && !Object.keys(enAdd).length) {
 }
 
 let src = fs.readFileSync(DICT, 'utf8');
-/* 去掉上一次生成的补录块，保证可重复运行 */
+/* 去掉上一次生成的补录块，保证可重复运行。
+   v132 起词典里有多段补录（每版一段 MARK），这里只裁掉「本段」——
+   本段 = MARK 行 + 紧跟的两行 Object.assign。不能按「到下一个 MARK 为止」裁：
+   段的先后顺序会随生成时间变，那样会把别人的段一起删掉。 */
 const at = src.indexOf(MARK);
-if (at >= 0) src = src.slice(0, at).trimEnd() + '\n';
+if (at >= 0) {
+  const head = src.slice(0, at), rest = src.slice(at).split('\n');
+  let i = 1;
+  while (i < rest.length && /^Object\.assign\(RARE_(ZH|EN)_DICT/.test(rest[i])) i++;
+  src = (head + rest.slice(i).join('\n')).trimEnd() + '\n';
+}
 
 const block = '\n' + MARK + '\n' +
   'Object.assign(RARE_ZH_DICT, ' + JSON.stringify(zhAdd, null, 0) + ');\n' +
