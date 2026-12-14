@@ -63,6 +63,7 @@ function show(id){
   $('#topbar').classList.toggle('hidden', id==='screen-home');
   $('#backBtn').classList.toggle('hidden', id==='screen-home');
   updateMistakeFab(FAB_SCREENS.includes(id));
+  updateRareFab(id==='screen-reader');
   if(id==='screen-home') renderHome();
   if(id==='screen-parent') renderParent();
   if(id==='screen-library') renderLibrary();
@@ -79,6 +80,17 @@ function updateMistakeFab(visible){
   cnt.textContent = n;
   cnt.classList.toggle('hidden', n===0);
   fab.title = n ? `${n} mistake${n>1?'s':''} to review` : 'No mistakes — great job!';
+}
+
+/* v120 生僻词库悬浮入口：仙子伊布，所有页面常驻；右上角只显示「未学习」待办数 */
+function updateRareFab(inReader){
+  const fab=$('#rareFab'); if(!fab) return;
+  if(typeof inReader==='boolean') fab.classList.toggle('in-reader', inReader);
+  const n=(Store.allRareWords()||[]).filter(w=>!w.learned).length;
+  const cnt=$('#rareFabCount');
+  cnt.textContent = n;                       /* 未学为 0 时显示 0，不把已学词算进去 */
+  cnt.classList.remove('hidden');
+  fab.title = n ? `${n} word${n>1?'s':''} to learn · 生僻词库` : '生僻词库 · 没有待学的生词啦';
 }
 
 
@@ -109,7 +121,8 @@ function goBack(){
     return;
   }
   const map={ 'screen-mistakes':'screen-home', 'screen-parent':'screen-home',
-              'screen-library':'screen-home', 'screen-reading-log':'screen-library' };
+              'screen-library':'screen-home', 'screen-reading-log':'screen-library',
+              'screen-rare-words':'screen-library' };
   show(map[cur] || 'screen-home');
 }
 
@@ -1007,6 +1020,7 @@ $('#pokemonModal').addEventListener('click',e=>{
   if(e.target.id==='pokemonModal') closePokemonPicker();
 });
 $('#mistakeFab').onclick=()=>openMistakes();
+$('#rareFab').onclick=()=>openRareWords();
 $('#parentBtn').onclick=()=>show('screen-parent');
 bindArchiveButtons();
 /* 上一版启动时主存档被冲空、已从进度存档自动接回 → 告诉家长一声 */
@@ -2509,20 +2523,31 @@ function startPractice(startM){
    ========================================================= */
 let blendRecorder=null, blendStream=null, blendChunks=[], blendActiveSyl=null, blendTimer=null;
 
+/* v126：家长录音分「未录制 / 已录制」两库。录完自动进已录制库。 */
+let blendTab='todo';   /* 'todo'=未录制 / 'done'=已录制；默认引导先录未录的 */
 function renderBlendLib(){
   const stat=$('#blendStat'), lib=$('#blendLib');
   if(!stat || !lib) return;
   const pb=(typeof ParentBlendBank!=='undefined')?ParentBlendBank:null;
   if(!pb){ stat.textContent='录音组件未加载'; return; }
-  const done=pb.count(), total=(typeof ZH_BLENDS!=='undefined')?ZH_BLENDS.length:63;
+  const all=(typeof ZH_BLENDS!=='undefined')?ZH_BLENDS:[];
+  const doneList=all.filter(it=>pb.has(it.syl));
+  const todoList=all.filter(it=>!pb.has(it.syl));
+  const done=doneList.length, total=all.length;
   stat.innerHTML=`<div style="font-size:14px;margin:6px 0 12px">
     已录制 <b style="color:#1e8e5a">${done}</b> / ${total} 字　
     <span style="color:#888">${done===0?'（未录音时小朋友端沿用预录合成音）':pb.available?'':'⚠️ 本机存储不可用'}</span></div>
     <div style="height:8px;background:#e8edf3;border-radius:6px;overflow:hidden">
-      <div style="height:100%;width:${Math.round(done/total*100)}%;background:#1e8e5a"></div></div>`;
+      <div style="height:100%;width:${total?Math.round(done/total*100):0}%;background:#1e8e5a"></div></div>`;
 
-  lib.innerHTML=ZH_BLENDS.map(it=>{
-    const on=pb.has(it.syl);
+  /* 两个子库标签 */
+  const tabs=`<div class="blend-tabs" id="blendTabs">
+    <button class="blend-tab ${blendTab==='todo'?'active':''}" data-tab="todo">🎙️ 未录制 <span>${todoList.length}</span></button>
+    <button class="blend-tab ${blendTab==='done'?'active':''}" data-tab="done">✅ 已录制 <span>${done}</span></button>
+  </div>`;
+  const list=blendTab==='done'?doneList:todoList;
+  const cards=list.length?list.map(it=>{
+    const on=blendTab==='done';
     const p=zhToneMark(it.syl,it.tone);
     const hint=`${it.fin} → ${zhToneMark(it.fin,it.tone)} → ${it.ini}~${zhToneMark(it.fin,it.tone)} → ${p}`;
     return `<div class="blend-item ${on?'done':''}" data-syl="${it.syl}">
@@ -2535,8 +2560,14 @@ function renderBlendLib(){
       </div>
       <div class="blend-status"></div>
     </div>`;
-  }).join('');
+  }).join(''):`<div class="blend-empty">${blendTab==='done'?'还没有录过音。去「未录制」里挑一个字开始吧 🎙️':'全部字都录好啦，真棒！🎉'}</div>`;
 
+  stat.insertAdjacentHTML('beforeend',tabs);
+  lib.innerHTML=cards;
+
+  $$('#blendTabs .blend-tab').forEach(t=>{
+    t.onclick=()=>{ blendTab=t.dataset.tab; renderBlendLib(); };
+  });
   lib.querySelectorAll('.blend-btn').forEach(b=>{
     b.onclick=()=>{
       const syl=b.dataset.syl, act=b.dataset.act;
@@ -2955,8 +2986,10 @@ function renderLibrary(){
   // 底部
   $('#libFooter').innerHTML = `
     <div class="lf-note">📅 每周一自动上新 5 本，旧绘本一直保留在书架上。</div>
-    <button class="btn-secondary" id="openLogBtn">📖 阅读记录 Reading Log</button>`;
+    <button class="btn-secondary" id="openLogBtn">📖 阅读记录 Reading Log</button>
+    <button class="btn-secondary" id="openRareBtn">🔤 生僻词库</button>`;
   $('#openLogBtn').onclick=()=>{ setTopTitle('📖 Reading Log'); show('screen-reading-log'); renderReadingLog(); };
+  $('#openRareBtn').onclick=openRareWords;
 
   $$('#libTabs .lib-tab').forEach(t=>{
     t.onclick=()=>{ libState.lang=t.dataset.lang; libState.level='all'; renderLibrary(); };
@@ -2978,6 +3011,28 @@ function openBook(id){
   renderReaderPage(true);
 }
 
+/* 把正文拆成可点/可圈的字词：
+   中文逐字加 ruby 拼音（按整句语境生成的 BOOK_PINYIN，解决多音字）；
+   英文逐词包 span，圈选时按词收录。标点保持原样，不加 ruby。 */
+function readerTextHtml(b, pg){
+  const t = String(pg.t||'');
+  if(b.lang==='zh'){
+    /* 优先级：书内联 pinyin（云周更书自带，无 Python 管线）> 静态 BOOK_PINYIN */
+    const pins = (b.pinyin && Array.isArray(b.pinyin[reader.page]) && b.pinyin[reader.page]) ||
+      (typeof BOOK_PINYIN!=='undefined' && BOOK_PINYIN[b.id] && BOOK_PINYIN[b.id][reader.page]) || [];
+    let h='';
+    for(let i=0;i<t.length;i++){
+      const ch=t[i];
+      if(/[\u3400-\u9fff]/.test(ch)){
+        h += `<ruby class="rd-char" data-c="${ch}">${ch}<rt>${pins[i]||''}</rt></ruby>`;
+      }else h += ch;
+    }
+    return h;
+  }
+  return t.replace(/[A-Za-z][A-Za-z'\-]*/g, m =>
+    `<span class="rd-word" data-w="${m.toLowerCase()}">${m}</span>`);
+}
+
 function renderReaderPage(firstTime){
   const b=reader.book; if(!b) return;
   const pg=b.pages[reader.page];
@@ -2986,12 +3041,14 @@ function renderReaderPage(firstTime){
   const r=Store.bookRec(b.id);
   $('#readerBadge').innerHTML = r && r.read ? `<span class="rb-read">✓ 已读 ${r.times>1?'×'+r.times:''}</span>` : '';
   $('#readerArt').innerHTML = bookArt(pg.art);
-  $('#readerText').textContent = pg.t;
-  /* P3–P6 的页面文字比低年级长得多：分三档字号，长段落用 tiny，
-     避免一段话占满屏幕或被裁掉（v69） */
+  $('#readerText').innerHTML = readerTextHtml(b, pg);
+  /* v119 绘本加长后单页 60+ 字 / 30+ 词，字档按长度细分，避免 iPad 一屏塞不下 */
   const tlen = pg.t.length;
   $('#readerText').className = 'reader-text ' + (b.lang==='zh' ? 'zh' : 'en') +
-    (tlen > 78 ? ' tiny' : tlen > 46 ? ' small' : '');
+    (tlen > 100 ? ' tiny' : tlen > 70 ? ' small' : '');
+  $('#readerHint').textContent = circleMode
+    ? '圈词已默认开启：用触控笔完整圈住一个字/单词（首尾接上）才会收录；手指点字仍是听读音。'
+    : '点字听读音；点「圈词」可用触控笔圈住不认识的字/单词。';
 
   $('#readerDots').innerHTML = b.pages.map((_,i)=>
     `<span class="dot ${i===reader.page?'on':''}"></span>`).join('');
@@ -3007,6 +3064,83 @@ function renderReaderPage(firstTime){
     setTimeout(()=>{ if(reader.book===b && reader.page===b.pages.indexOf(pg)) sayText(pg.t, b.lang==='zh'?'zh-CN':'en-US'); }, firstTime?260:120);
   }
 }
+
+/* ---------------- 圈词 → 生僻词库 ----------------
+ * v120：默认开启；只认触控笔；只有「闭合的圈 + 词的整个矩形四角都在圈内」
+ * 才算收录。手指滑动仍可翻页，手指点字仍可听读音。几何判定在 circle-utils.js。 */
+let circleMode=true, circlePts=null, lastPointerType='mouse';
+function setCircleMode(on){
+  circleMode=!!on;
+  const el=$('#readerText');
+  if(el) el.style.touchAction = circleMode ? 'none' : '';
+  const btn=$('#circleModeBtn');
+  btn.classList.toggle('on', circleMode);
+  btn.textContent = circleMode ? '✅ 圈词中' : '🖊️ 圈词';
+  if(!circleMode) circlePts=null;
+  if(reader.book) $('#readerHint').textContent = circleMode
+    ? '圈词已默认开启：用触控笔完整圈住一个字/单词（首尾接上）才会收录；手指点字仍是听读音。'
+    : '点字听读音；点「圈词」可用触控笔圈住不认识的字/单词。';
+}
+function collectCircledWords(pts){
+  const b=reader.book; if(!b) return {shape:false, items:[]};
+  const words=$$('#readerText .rd-word, #readerText .rd-char').map(el=>{
+    const r=el.getBoundingClientRect();
+    return { key: b.lang==='zh' ? (el.dataset.c||'') : (el.dataset.w||''), el,
+             rect:{left:r.left,top:r.top,right:r.right,bottom:r.bottom} };
+  }).filter(w=>w.key);
+  const res=CircleUtils.enclosedKeys(pts, words);
+  if(!res.ok) return {shape:false, items:[]};
+  const items=res.keys.map(key=>{
+    const hit=words.find(w=>w.key===key);
+    const added=Store.addRareWord(b.lang,key,b.id);
+    if(hit){ hit.el.classList.add('rd-added'); setTimeout(()=>hit.el.classList.remove('rd-added'),1200); }
+    return {key,added};
+  });
+  if(items.length) updateRareFab();
+  return {shape:true, items};
+}
+(function bindReaderCircle(){
+  const el=$('#readerText'); if(!el) return;
+  el.addEventListener('pointerdown', e=>{
+    lastPointerType=e.pointerType;
+    if(!circleMode || !reader.book) return;
+    if(e.pointerType!=='pen') return;          /* 手指/鼠标不触发圈词 */
+    circlePts=[{x:e.clientX,y:e.clientY}];
+    e.preventDefault(); e.stopPropagation();
+  });
+  el.addEventListener('pointermove', e=>{
+    if(!circlePts || e.pointerType!=='pen') return;
+    const last=circlePts[circlePts.length-1];
+    if(Math.hypot(e.clientX-last.x,e.clientY-last.y)>3) circlePts.push({x:e.clientX,y:e.clientY});
+    e.preventDefault();
+  });
+  const finish=e=>{
+    if(!circlePts || e.pointerType!=='pen') return;
+    const pts=circlePts; circlePts=null;
+    if(!CircleUtils.bounds(pts).ok){ toastMsg('要用触控笔画一个完整的圈，首尾接上才算哦'); return; }
+    const got=collectCircledWords(pts);
+    if(!got.items.length){ toastMsg('要把整个字或单词圈完整，才会收进生僻词库'); return; }
+    const news=got.items.filter(x=>x.added).length;
+    toastMsg(news ? `收进生僻词库 ${news} 个：${got.items.map(x=>x.key).join('、')}`
+                  : '这些字已经在生僻词库里啦');
+    sfx('good');
+  };
+  el.addEventListener('pointerup', finish);
+  el.addEventListener('pointercancel', ()=>{ circlePts=null; });
+  /* 手指/鼠标点字听读音；笔尖点按不触发（笔只用来圈词） */
+  el.addEventListener('click', e=>{
+    if(!reader.book || lastPointerType==='pen') return;
+    const node=e.target.closest('.rd-word, .rd-char'); if(!node) return;
+    const k=reader.book.lang==='zh' ? node.dataset.c : node.dataset.w;
+    if(!k) return;
+    if(reader.book.lang==='en'){
+      const clip=clipFor(k);
+      if(clip) playClip(clip,null,()=>ttsSpeak(k,'en-US')); else ttsSpeak(k,'en-US');
+    }else ttsSpeak(k,'zh-CN');
+  });
+})();
+setCircleMode(true);   /* v120：默认开启，不用孩子再点按钮 */
+$('#circleModeBtn').onclick=()=>setCircleMode(!circleMode);
 
 function turnPage(delta){
   const b=reader.book; if(!b) return;
@@ -3042,8 +3176,10 @@ document.addEventListener('keydown', e=>{
 /* 手指左右滑动翻页（iPad 上最自然） */
 (function bindSwipe(){
   const el=$('#reader'); let x0=null, y0=null;
-  el.addEventListener('touchstart', e=>{ const t=e.changedTouches[0]; x0=t.clientX; y0=t.clientY; }, {passive:true});
+  /* 圈词默认开启后不能全局禁掉翻页：只有笔正在画圈时才让位 */
+  el.addEventListener('touchstart', e=>{ if(circlePts) return; const t=e.changedTouches[0]; x0=t.clientX; y0=t.clientY; }, {passive:true});
   el.addEventListener('touchend', e=>{
+    if(circlePts){ x0=null; y0=null; return; }
     if(x0===null) return;
     const t=e.changedTouches[0];
     const dx=t.clientX-x0, dy=t.clientY-y0;
@@ -3051,6 +3187,243 @@ document.addEventListener('keydown', e=>{
     x0=null; y0=null;
   }, {passive:true});
 })();
+
+/* ---------------- 生僻词库（圈词收藏） ---------------- */
+let rareLang='en', rareIdx=0, rareLearned=false;
+function rareEsc(s){
+  return String(s==null?'':s).replace(/[&<>"']/g,c=>
+    ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function openRareWords(){
+  setTopTitle('🔤 生僻词库');
+  rareIdx=0;                       /* 每次进来从最新圈到的那个词开始 */
+  rareLearned=false;               /* 默认看未学习 */
+  show('screen-rare-words');
+  renderRareWords();
+}
+function rareSpeak(lang,key){
+  if(lang==='en'){
+    const clip=clipFor(key);
+    if(clip) playClip(clip,null,()=>ttsSpeak(key,'en-US'));
+    else ttsSpeak(key,'en-US');
+  }else ttsSpeak(key,'zh-CN');
+}
+function renderRareWords(){
+  const tabs=[{id:'en',label:'English',flag:'🔤'},{id:'zh',label:'中文',flag:'🈶'}];
+  $('#rareTabs').innerHTML=tabs.map(t=>{
+    const n=Store.rareWordsByLang(t.id).length;
+    return `<button class="lib-tab ${rareLang===t.id?'active':''}" data-lang="${t.id}">
+      <span class="lt-flag">${t.flag}</span><span class="lt-name">${t.label}</span>
+      <span class="lt-cnt">${n}</span></button>`;
+  }).join('');
+  $$('#rareTabs .lib-tab').forEach(t=>{
+    t.onclick=()=>{ rareLang=t.dataset.lang; rareIdx=0; renderRareWords(); };
+  });
+  /* v123 未学习 / 已学习 子标签 */
+  $$('#rareLearnTabs .learn-tab').forEach(t=>{
+    const on=Number(t.dataset.learn)===1?true:false;
+    t.classList.toggle('active', on===rareLearned);
+    t.onclick=()=>{ rareLearned=on; rareIdx=0; renderRareWords(); };
+  });
+  const list=Store.rareWordsByLang(rareLang, rareLearned).slice().sort((a,b)=>(b.ts||0)-(a.ts||0));
+  const box=$('#rareList');
+  const nav=$('#rareNav');
+  if(!list.length){
+    nav.classList.add('hidden');
+    rareIdx=0;
+    $('#rarePos').textContent='0 / 0';
+    $('#rarePrev').disabled=$('#rareNext').disabled=true;
+    box.innerHTML=rareLearned
+      ? `<div class="book-empty">还没有学会的字/词。先在「未学习」里点测试，答对就会来到这里 🎉</div>`
+      : `<div class="book-empty">这里还空着。去绘本里点「圈词」，把不认识的字或单词圈起来吧 🖊️</div>`;
+    return;
+  }
+  nav.classList.remove('hidden');
+  rareIdx=Math.max(0, Math.min(list.length-1, rareIdx));
+  const dict = rareLang==='en'
+    ? (typeof RARE_EN_DICT!=='undefined'?RARE_EN_DICT:{})
+    : (typeof RARE_ZH_DICT!=='undefined'?RARE_ZH_DICT:{});
+  box.innerHTML=list.map((item,i)=>{
+    const d=dict[item.key]||{};
+    const head=rareLang==='en'?rareEsc(item.key):rareEsc(item.key);
+    const pronoun=rareLang==='en'?(d.ipa||'—'):(d.py||'—');
+    const def=rareEsc(d.def||'')||'暂无解释';
+    const ex=rareEsc(d.ex||'')||'';
+    /* 英文词条有「英文解释 + 中文翻译」两行；中文字条只有解释，不要显示假的「中文：暂无翻译」 */
+    const trLine = rareLang==='en'
+      ? `<div class="rare-zh">中文：${rareEsc(d.zh||'')||'暂无翻译'}</div>` : '';
+    const quizBtn = rareLearned
+      ? `<button class="rare-reset" title="重新加入未学习">↩︎ 重新学</button>`
+      : `<button class="rare-test" title="开始测试">✏️ 测试</button>`;
+    return `<div class="rare-card${i===rareIdx?' active':''}" data-key="${rareEsc(item.key)}" data-idx="${i}">
+      <div class="rare-top">
+        <div class="rare-word">${head}</div>
+        <div class="rare-pron">${rareLang==='zh'?'拼音 '+rareEsc(pronoun):rareEsc(pronoun)}</div>
+        <button class="btn-secondary rare-say" title="听发音">🔊</button>
+        <button class="btn-secondary rare-del" title="从词库移除">✕</button>
+      </div>
+      <div class="rare-def">${rareLang==='zh'?'解释：':''}${def}</div>
+      ${trLine}
+      ${ex?`<div class="rare-ex">例句：${ex}</div>`:''}
+      <div class="rare-from">来自绘本 · 圈到 ${Number(item.count)||1} 次</div>
+      <div class="rare-foot">${quizBtn}</div>
+    </div>`;
+  }).join('');
+  $$('#rareList .rare-card').forEach(card=>{
+    const key=card.dataset.key;
+    card.querySelector('.rare-say').onclick=()=>rareSpeak(rareLang,key);
+    card.querySelector('.rare-del').onclick=()=>{
+      const item=Store.rareWordsByLang(rareLang).find(x=>x.key===key);
+      if(item){ Store.removeRareWord(item); updateRareFab(); renderRareWords(); }
+    };
+    const testBtn=card.querySelector('.rare-test');
+    if(testBtn) testBtn.onclick=()=>{
+      rareIdx=Number(card.dataset.idx)||0;
+      startRareQuiz(key);
+    };
+    const resetBtn=card.querySelector('.rare-reset');
+    if(resetBtn) resetBtn.onclick=()=>{
+      const item=Store.rareWordsByLang(rareLang).find(x=>x.key===key);
+      if(item){ Store.unmarkRareLearned(item); updateRareFab(); renderRareWords(); }
+    };
+    card.onclick=e=>{
+      if(e.target.closest('button')) return;
+      rareIdx=Number(card.dataset.idx)||0;
+      focusRareCard();
+    };
+  });
+  focusRareCard();
+}
+
+/* 生词库翻页：与答题页「⬅ 上一题 / 下一题 ➡」同一套手感，
+   一次聚焦一个生词（高亮 + 滚动到眼前），列表仍完整保留可点选。 */
+function focusRareCard(){
+  const cards=$$('#rareList .rare-card');
+  if(!cards.length) return;
+  rareIdx=Math.max(0, Math.min(cards.length-1, rareIdx));
+  cards.forEach((c,i)=>c.classList.toggle('active', i===rareIdx));
+  $('#rarePos').textContent = `${rareIdx+1} / ${cards.length}`;
+  $('#rarePrev').disabled = rareIdx===0;
+  $('#rareNext').disabled = rareIdx>=cards.length-1;
+  cards[rareIdx].scrollIntoView({block:'nearest', behavior:'smooth'});
+}
+function stepRare(delta){
+  if(currentScreen()!=='screen-rare-words') return;
+  const n=Store.rareWordsByLang(rareLang).length;
+  if(!n) return;
+  rareIdx=Math.max(0, Math.min(n-1, rareIdx+delta));
+  focusRareCard();
+}
+$('#rarePrev').onclick=()=>stepRare(-1);
+$('#rareNext').onclick=()=>stepRare(1);
+document.addEventListener('keydown', e=>{
+  if(!$('#rareQuiz').classList.contains('hidden')) return;
+  if(currentScreen()!=='screen-rare-words') return;
+  if(e.key==='ArrowLeft') stepRare(-1);
+  if(e.key==='ArrowRight') stepRare(1);
+});
+
+/* ---------------- v123 生词测试：英文拼写 / 中文完整拼音 ---------------- */
+/* 拼音归一化：带调字符 → 字母+数字调（ǎ→a3），忽略大小写与 ü/v 差异 */
+const RARE_TONE_MAP = {
+  'ā':'a1','á':'a2','ǎ':'a3','à':'a4','ē':'e1','é':'e2','ě':'e3','è':'e4',
+  'ī':'i1','í':'i2','ǐ':'i3','ì':'i4','ō':'o1','ó':'o2','ǒ':'o3','ò':'o4',
+  'ū':'u1','ú':'u2','ǔ':'u3','ù':'u4','ǖ':'v1','ǘ':'v2','ǚ':'v3','ǜ':'v4','ü':'v0'
+};
+function rareNormPy(s){
+  return String(s||'').toLowerCase().trim()
+    .replace(/[āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜü]/g, ch=>RARE_TONE_MAP[ch]||ch)
+    .replace(/\s+/g,'').replace(/['’]/g,'');
+}
+/* 把带调拼音拆成声母/韵母/声调（用于提示，不用于判分） */
+function rareSplitPy(s){
+  const norm = rareNormPy(s);
+  const m = norm.match(/^([a-z]*)([1-4]?)$/);
+  const bare = (m?m[1]:norm).replace(/[0-9]/g,'');
+  const tone = (m&&m[2]) || (/\d/.test(norm)?norm.match(/\d/)[0]:'');
+  const initials = ['zh','ch','sh','b','p','m','f','d','t','n','l','g','k','h','j','q','x','r','z','c','s','y','w'];
+  let sm='';
+  for(const it of initials){ if(bare.indexOf(it)===0){ sm=it; break; } }
+  const ym = bare.slice(sm.length);
+  return {sm:sm||'（无）', ym:ym||'—', tone:tone||'—'};
+}
+let rareQuizKey='', rareQuizItem=null;
+function startRareQuiz(key){
+  const item=Store.rareWordsByLang(rareLang).find(x=>x.key===key);
+  if(!item) return;
+  rareQuizKey=key; rareQuizItem=item;
+  cancelSpeech();
+  /* 先朗读一遍：先认识，再测试 */
+  rareSpeak(rareLang,key);
+  const q=$('#rareQuiz'); q.classList.remove('hidden');
+  $('#rqTitle').textContent = rareLang==='en' ? '拼写小测试 · 默写单词' : '拼音小测试 · 填完整拼音';
+  $('#rqWord').textContent = key;
+  const body=$('#rqBody'), fb=$('#rqFeedback'), acts=$('#rqActions');
+  fb.textContent=''; fb.className='rq-feedback';
+  if(rareLang==='en'){
+    body.innerHTML=`<div class="rq-hint">听一听，把单词拼出来</div>
+      <input id="rqInput" class="rq-input" type="text" autocomplete="off" autocapitalize="off"
+        autocorrect="off" spellcheck="false" placeholder="在这里拼写…" />
+      <div class="rq-tip">按 Enter 提交</div>`;
+    acts.innerHTML=`<button class="rq-check" id="rqCheck">检查 ✓</button>`;
+  }else{
+    const d=(typeof RARE_ZH_DICT!=='undefined'?RARE_ZH_DICT:{})[key]||{};
+    const sp=rareSplitPy(d.py||'');
+    body.innerHTML=`<div class="rq-hint">这个字的完整拼音是？（声母 + 韵母 + 声调）</div>
+      <div class="rq-py-parts">
+        <span class="rq-part">声母 <b>${rareEsc(sp.sm)}</b></span>
+        <span class="rq-part">韵母 <b>${rareEsc(sp.ym)}</b></span>
+        <span class="rq-part">第 <b>${sp.tone==='—'?'?':sp.tone}</b> 声</span>
+      </div>
+      <input id="rqInput" class="rq-input" type="text" autocomplete="off" autocapitalize="off"
+        autocorrect="off" spellcheck="false" placeholder="例如 huo3 或 huǒ" />
+      <div class="rq-tip">带声调字母或数字调都可以，按 Enter 提交</div>`;
+    acts.innerHTML=`<button class="rq-check" id="rqCheck">检查 ✓</button>`;
+  }
+  const input=$('#rqInput');
+  const submit=()=>checkRareQuiz(input.value);
+  $('#rqCheck').onclick=submit;
+  input.onkeydown=e=>{ if(e.key==='Enter') submit(); };
+  setTimeout(()=>{ try{input.focus();}catch(_){} },80);
+}
+function checkRareQuiz(val){
+  const key=rareQuizKey;
+  let right=false;
+  if(rareLang==='en'){
+    right = String(val||'').trim().toLowerCase()===key.toLowerCase();
+  }else{
+    const d=(typeof RARE_ZH_DICT!=='undefined'?RARE_ZH_DICT:{})[key]||{};
+    right = rareNormPy(val)===rareNormPy(d.py);
+  }
+  const fb=$('#rqFeedback');
+  if(right){
+    fb.className='rq-feedback ok';
+    fb.textContent='✅ 答对啦！这个词/字已经学会，移到「已学习」。';
+    Store.markRareLearned(rareQuizItem);
+    sfx && sfx('good');
+    $('#rqActions').innerHTML=`<button class="rq-check" id="rqDone">完成</button>`;
+    $('#rqDone').onclick=closeRareQuiz;
+    updateRareFab();
+  }else{
+    fb.className='rq-feedback bad';
+    fb.textContent=`❌ 再想想～正确答案是「${rareLang==='en'?key:((typeof RARE_ZH_DICT!=='undefined'?RARE_ZH_DICT:{})[key]||{}).py||key}」。这道题已收进错题库。`;
+    Store.addMistake(rareLang==='en'?'english':'chinese','rare-quiz',
+      {type:key===''?'type':'type', kind:'rare-'+rareLang, key, prompt:(rareLang==='en'?'Spell: '+key:'写出拼音：'+key), answer:(rareLang==='en'?key:((typeof RARE_ZH_DICT!=='undefined'?RARE_ZH_DICT:{})[key]||{}).py||key)},
+      String(val||''));
+    $('#rqActions').innerHTML=`<button class="rq-check" id="rqRetry">🔊 再听</button><button class="rq-check" id="rqRecheck">再检查 ✓</button><button class="rq-quit" id="rqQuit">先退出</button>`;
+    $('#rqRetry').onclick=()=>{ rareSpeak(rareLang,key); $('#rqInput').focus(); };
+    $('#rqRecheck').onclick=()=>checkRareQuiz($('#rqInput').value);
+    $('#rqQuit').onclick=closeRareQuiz;
+    rareSpeak(rareLang,key);
+  }
+}
+function closeRareQuiz(){
+  $('#rareQuiz').classList.add('hidden');
+  cancelSpeech();
+  renderRareWords();
+}
+$('#rqClose').onclick=closeRareQuiz;
+$('#rqSay').onclick=()=>rareSpeak(rareLang,rareQuizKey);
 
 /* ---------------- 阅读记录 ---------------- */
 function renderReadingLog(){

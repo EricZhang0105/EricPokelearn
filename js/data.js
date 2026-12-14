@@ -98,10 +98,6 @@ function petVisual(a,b,op,pet){
   return petGroup(a,pet,{removed:b,tint:'pet-part-a'})
     +'<div class="pet-op pet-minus">− '+b+' ✕</div>';
 }
-/* 兼容旧调用：万一还有代码走老函数，也一律落到宝可梦图 */
-function blocks(n,opts){ return petGroup(n,MATH_PETS[0],{removed:(opts&&opts.removed)||0}); }
-function emojiGroup(n){ return petGroup(n,MATH_PETS[0]); }
-
 /* ---------- 数学解题思路（新加坡 CPA / Number Bonds / Make-10 思维） ----------
    答对后作为 explain 展示，并由 answerSpeak 用英文朗读——和英文模块的
    「答对 → 讲思路」一致，让小朋友更快形成快捷心算思维。 */
@@ -132,114 +128,6 @@ function mathTip(op,x,y,ans){
   return `${x} ${op} ${y} = ${ans}.`;
 }
 function mathTipSpeak(t){ return {text:t, lang:'en-US'}; }
-
-/* ---------------------------------------------------------
-   v85 · Number Bonds to 10 教学图（照 Eric 手写样例定稿）
-   题目区不放任何宝可梦图形：大数放蓝色 START 方框 → 往后数 small 步，
-   每步画一个可点的计数方框（初始 ?），用虚线大方框围住，上方大括号标
-   "count on small"。孩子点方框 → 数字条选数字填进去（纯过程，不判分），
-   最终答案仍由下方选项选择；题目任何位置都不印出得数。
-   答对后 solutionHtml 揭示：③ 所以 a+b=w（含接着数序列）
-   ④ 交换 b+a=w（蓝色=大数、橙色=小数的对照图）  ⑤ w 的全部拆法（本题那对高亮）。
-   --------------------------------------------------------- */
-function bondChainVisual(a,b){
-  const big=Math.max(a,b), small=Math.min(a,b);
-  let h='<div class="bc-demo">';
-  h+='<div class="bc-step"><span class="bc-idx">1</span> Which number is bigger? <b>'+big+'</b> is bigger than '+small+' → start from <b>'+big+'</b>.</div>';
-  h+='<div class="bc-step"><span class="bc-idx">2</span> Count on '+small+' more — do NOT count from 1:</div>';
-  h+='<div class="bc-diagram">';
-  h+='<div class="bc-start-box"><div class="bc-start-num">'+big+'</div><div class="bc-start-cap">START</div></div>';
-  h+='<span class="bc-arrow">→</span>';
-  h+='<div class="bc-count-group">';
-  h+='<svg class="bc-brace" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true">'
-    +'<path d="M2 28 C2 12, 20 6, 47 6 L50 2 L53 6 C80 6, 98 12, 98 28"'
-    +' fill="none" stroke="#C4661B" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-  h+='<div class="bc-brace-label">count on '+small+'</div>';
-  h+='<div class="bc-dash-wrap">';
-  for(let i=1;i<=small;i++){
-    h+='<button class="bc-count-box" data-slot="'+i+'" type="button" aria-label="count '+i+'">'
-      +'<span class="bc-q">?</span><span class="bc-cap">count '+i+'</span></button>';
-  }
-  h+='</div></div></div>';
-  h+='<div class="bc-hint">👆 Tap a box, then pick the number</div>';
-  h+='<div class="bc-picker" hidden><div class="bc-picker-title">Pick a number</div><div class="bc-picker-grid">';
-  for(let n=0;n<=10;n++) h+='<button type="button" data-v="'+n+'">'+n+'</button>';
-  h+='</div></div>';
-  h+='<div class="bc-foot">Count the steps: 1, 2 … '+small+'. What number do you land on?</div>';
-  h+='</div>';
-  return h;
-}
-function bondSolution(a,b,w){
-  const big=Math.max(a,b), small=Math.min(a,b);
-  const seq=[]; for(let i=1;i<=small;i++) seq.push(big+i);
-  let h='<div class="sol-card bc-sol">'
-    +'<div class="sol-title">🧠 How we got '+w+'</div>'
-    +'<div class="sol-step-line"><span class="bc-idx">3</span> So <b>'+a+' + '+b+' = '+w+'</b>. Start from the bigger number '+big+', count '+small+' more: '+seq.join(', ')+'. You land on <b>'+w+'</b>.</div>'
-    +'<div class="sol-step-line"><span class="bc-idx">4</span> Flip them → <b>'+b+' + '+a+' = '+w+'</b> too. Same parts: one '+big+' and one '+small+'. Order does not change the whole.</div>'
-    +'<div class="bc-flip-demo">'
-      +'<div class="bc-flip-row"><span class="bc-part bc-part-blue">'+big+'</span><span class="bc-op">+</span><span class="bc-part bc-part-orange">'+small+'</span><span class="bc-op">=</span><span class="bc-whole">'+w+'</span></div>'
-      +'<div class="bc-flip-row"><span class="bc-part bc-part-orange">'+small+'</span><span class="bc-op">+</span><span class="bc-part bc-part-blue">'+big+'</span><span class="bc-op">=</span><span class="bc-whole">'+w+'</span></div>'
-    +'</div>'
-    +'<div class="sol-step-line"><span class="bc-idx">5</span> All the number bonds of <b>'+w+'</b> — every pair of parts that makes '+w+':</div>'
-    +'<div class="bc-bonds">';
-  for(let x=1;x<=Math.floor(w/2);x++){
-    const y=w-x, here=(x===small&&y===big);
-    h+='<div class="bc-bond'+(here?' bc-bond-here':'')+'">'+x+' + '+y+' = '+w+'</div>';
-    if(x!==y) h+='<div class="bc-bond'+(here?' bc-bond-here':'')+'">'+y+' + '+x+' = '+w+'</div>';
-  }
-  h+='</div><div class="bc-note">Blue boxes = the parts in this question ✨</div></div>';
-  return h;
-}
-
-/* ---------------------------------------------------------
-   v86 · Subtraction within 10 教学图（照 Eric 手写样例）
-   减法 = 从整体 a 往回数 b 步（加法往大数前方数，减法往大数后方数）。
-   蓝框锚点 a 放最右、箭头朝左；b 个可点填数框靠锚点最近的标 count 1，
-   逐格往左 count 2…count b。所有框初始留 ?（包括最后一格 = 答案），
-   题目区绝不泄露得数。点框 → 数字条填入，纯过程辅助不判分。
-   答对后 solutionHtml 揭示：③ 所以 a−b=w（含往回数序列）
-   ④ 所有「差为 w」的减法式子（本题那条高亮）。
-   --------------------------------------------------------- */
-function subChainVisual(a,b){
-  let h='<div class="bc-demo">';
-  h+='<div class="bc-step"><span class="bc-idx">1</span> We start from <b>'+a+'</b> — the whole. Addition counts up; subtraction counts <b>back</b>.</div>';
-  h+='<div class="bc-step"><span class="bc-idx">2</span> Count back '+b+' steps — do NOT count from 1:</div>';
-  h+='<div class="bc-diagram sc-diagram">';
-  h+='<div class="bc-start-box"><div class="bc-start-num">'+a+'</div><div class="bc-start-cap">START</div></div>';
-  h+='<span class="bc-arrow sc-arrow">←</span>';
-  h+='<div class="bc-count-group">';
-  h+='<svg class="bc-brace" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true">'
-    +'<path d="M2 28 C2 12, 20 6, 47 6 L50 2 L53 6 C80 6, 98 12, 98 28"'
-    +' fill="none" stroke="#C4661B" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-  h+='<div class="bc-brace-label">count back '+b+'</div>';
-  h+='<div class="bc-dash-wrap sc-dash">';
-  for(let i=1;i<=b;i++){
-    h+='<button class="bc-count-box" data-slot="'+i+'" type="button" aria-label="count '+i+'">'
-      +'<span class="bc-q">?</span><span class="bc-cap">count '+i+'</span></button>';
-  }
-  h+='</div></div></div>';
-  h+='<div class="bc-hint">👆 Tap a box, then pick the number</div>';
-  h+='<div class="bc-picker" hidden><div class="bc-picker-title">Pick a number</div><div class="bc-picker-grid">';
-  for(let n=0;n<=10;n++) h+='<button type="button" data-v="'+n+'">'+n+'</button>';
-  h+='</div></div>';
-  h+='<div class="bc-foot">Count back: 1, 2 … '+b+'. What number do you land on?</div>';
-  h+='</div>';
-  return h;
-}
-function subSolution(a,b,w){
-  const seq=[]; for(let i=1;i<=b;i++) seq.push(a-i);
-  let h='<div class="sol-card bc-sol">'
-    +'<div class="sol-title">🧠 How we got '+w+'</div>'
-    +'<div class="sol-step-line"><span class="bc-idx">3</span> So <b>'+a+' − '+b+' = '+w+'</b>. Start from the whole '+a+', count back '+b+' steps: '+seq.join(', ')+'. You land on <b>'+w+'</b>.</div>'
-    +'<div class="sol-step-line"><span class="bc-idx">4</span> All subtractions that leave <b>'+w+'</b> — every pair whose difference is '+w+':</div>'
-    +'<div class="bc-rel">';
-  for(let x=w+1;x<=Math.min(w+4,10);x++){
-    const y=x-w, here=(x===a&&y===b);
-    h+='<div class="bc-rel-item'+(here?' bc-rel-here':'')+'">'+x+' − '+y+' = '+w+'</div>';
-  }
-  h+='</div><div class="bc-note">Blue box = the one from this question ✨</div></div>';
-  return h;
-}
 
 /* =========================================================
    数学 · 新加坡 MOE 大纲（全英文，20以内）

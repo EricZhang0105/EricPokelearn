@@ -4,7 +4,7 @@
    ---------------------------------------------------------
    每次生成：
      · 5 篇英文阅读短文（L1×2 / L2×2 / L3×1，长度逐级递增）
-     · 5 本绘本（中文 / English 混合，K1/K2/P1/P2 分档）
+     · 8 本宝可梦绘本（中文 4 + 英文 4，收服篇/火箭队篇，真实立绘，自带拼音）
    只追加、绝不改动已有内容（qid / id 顺序敏感，孩子答题记录靠它命中）。
    用「ISO 周编号」做 seed，同一周重跑幂等；生成后自动跑两道校验。
    用法：node tools/weekly_release.js
@@ -92,24 +92,24 @@ function bookPages(lang, level, seedShift){
     const zi=pick(ZH_ITEMS), zj=pick(ZH_ITEMS.filter(x=>x[0]!==zi[0]));
     const A=zi[1], B=zj[1];
     const base=[
-      (seedShift%2?'小兔子':'小猫')+'醒来了。今天要去外面玩。',
-      `它看见了${zi[0]}，还有${zj[0]}。`,
-      '风轻轻吹过来，天气真好。',
-      '它和小伙伴一起走呀走。',
-      '太阳快下山了，该回家啦。',
-      '“明天再来玩吧！”它开心地说。'
+      (seedShift%2?'小兔子':'小猫')+'醒来了。今天要去外面玩。它们背上小包，高高兴兴地出了门。',
+      `它看见了${zi[0]}，还有${zj[0]}。它停下来仔细看了看，心里很喜欢。`,
+      '风轻轻吹过来，天气真好。太阳照在身上，暖暖的，真舒服。',
+      '它和小伙伴一起走呀走。路边的小花也点头，好像在说你好。',
+      '太阳快下山了，该回家啦。妈妈在远处招手，它们高兴地跑过去。',
+      '“明天再来玩吧！”它开心地说。这真是一个快乐的早上。'
     ];
     return base.slice(0, level==='k1'?5:6).map((t,i)=>[t,art([A,B,'child',i%2?'sun':'cloud'])]);
   }
   const A=pick(SHAPES_OK), B=pick(SHAPES_OK.filter(x=>x!==A));
   const n=pick(NAMES);
   const base=[
-    `${n} wakes up early. It is a bright day.`,
-    `${n} can see a ${A} and a ${B}.`,
-    `The ${A} is big. The ${B} is small.`,
-    `${n} and a friend walk to the ${pick(PLACES)}.`,
-    `They play together until the sun goes down.`,
-    `"See you tomorrow!" says ${n}.`
+    `${n} wakes up early. It is a bright day. The sun is warm and the sky is blue.`,
+    `${n} can see a ${A} and a ${B}. Then they see a flower. They stop and look at it.`,
+    `The ${A} is big. The ${B} is small. They laugh and play together.`,
+    `${n} and a friend walk to the ${pick(PLACES)}. They walk on and see something new.`,
+    `They play together until the sun goes down. It is a very happy day.`,
+    `"See you tomorrow!" says ${n}. They are not in a hurry at all.`
   ];
   return base.slice(0, level==='k1'?5:6).map((t,i)=>[t,art([A,B,'child',i%2?'sun':'tree'])]);
 }
@@ -151,16 +151,9 @@ const tmp=path.join(require('os').tmpdir(),`pokelearn_week_${TAG}.json`);
 fs.writeFileSync(tmp,JSON.stringify(stories,null,2),'utf8');
 execFileSync(process.execPath,[path.join(ROOT,'tools/add_reading.js'),tmp],{stdio:'inherit'});
 
-// 2) 追加 5 本绘本（插到 RAW_BOOKS 数组结尾）
-const bf=fs.readFileSync(BOOK_FILE,'utf8');
-const start=bf.indexOf('const RAW_BOOKS = [');
-if(start<0) throw new Error('找不到 RAW_BOOKS');
-const close=bf.indexOf('\n];',start);
-if(close<0) throw new Error('找不到 RAW_BOOKS 结尾');
-const block=newBooks().map(toJs).join('');
-let head=bf.slice(0,close+1);
-head=head.replace(/\}(\s*)$/, '},$1');     // 上一个对象补逗号
-fs.writeFileSync(BOOK_FILE, head+'\n  /* ---------- 云端周更 '+TAG+' ---------- */\n'+block+bf.slice(close+1),'utf8');
+// 2) 追加 8 本宝可梦绘本（中文 4 + 英文 4，模板 A/B，真实立绘，自带拼音）
+//    由 weekly_poke_books.js 生成（确定性、幂等），替代旧的 5 本混合绘本。
+execFileSync(process.execPath,[path.join(ROOT,'tools','weekly_poke_books.js')],{stdio:'inherit'});
 
 // 3) 双校验
 execFileSync(process.execPath,[path.join(ROOT,'tools/read_check.js')],{stdio:'inherit'});
@@ -169,4 +162,4 @@ execFileSync(process.execPath,[path.join(ROOT,'tools/book_check.js')],{stdio:'in
 // 4) bump 缓存版本（sw.js / package.json），让 iPad 上自动拿到新内容
 execFileSync(process.execPath,[path.join(ROOT,'tools/bump_version.js')],{stdio:'inherit'});
 fs.unlinkSync(tmp);
-console.log(`☁️ ${TAG} 云端上新完成：+5 篇短文 / +5 本绘本`);
+console.log(`☁️ ${TAG} 云端上新完成：+5 篇短文 / +8 本宝可梦绘本（中4+英4）`);

@@ -114,7 +114,6 @@ const WORDS = {
 };
 
 const KEYS = Object.keys(S);
-function hn(s){let h=0; s=String(s||''); for(let i=0;i<s.length;i++){h=(h*31+s.charCodeAt(i))>>>0;} return h;}
 function shuffle(a){a=a.slice(); for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a;}
 
 /* 每个音的基础难度 1–5，供难度渐进排序 */
@@ -214,14 +213,6 @@ function _allQuestions(){
 }
 let _ALL=null;
 function all(){ if(!_ALL) _ALL=_allQuestions(); return _ALL; }
-/* 稳定打乱（按 qid 做键，跨设备一致，便于去重排序） */
-function stableShuffle(arr,seed){
-  const a=arr.slice();
-  a.forEach((x,i)=>{ x._s=hn((seed||'')+x.qid)+ (x.qid.length*2654435761>>>0)*0.000001; });
-  a.sort((p,q)=>p._s-q._s);
-  a.forEach(x=>{ delete x._s; });
-  return a;
-}
 /* 生成一套题：核心是「一套 n 题尽量覆盖 n 个不同的音」。
    旧实现按 tier 排序后从同一个音里连取多题 → 一套里 a/e/i 反复出现，
    孩子看着就像重复题。现在按「音」分组轮转：贴近当前难度的音优先，
