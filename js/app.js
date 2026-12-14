@@ -1861,13 +1861,40 @@ function normAnswer(s){
   return String(s||'').toLowerCase().trim()
     .replace(/[.,!?;:'"’“”]/g,'').replace(/\s+/g,' ');
 }
+/* v131 · 这道打字题是不是「写拼音」：生词测试回流的 rare-zh 错题、题面写「拼音」、
+ * 或答案本身就是带调拼音（ā á ǎ à / ü ǖ…）。英文拼写题不加声调行，免得按错。 */
+function isPinyinQuestion(q){
+  if(!q) return false;
+  if(/^rare-zh/i.test(String(q.kind||''))) return true;
+  if(/拼音/.test(String(q.prompt||''))) return true;
+  const a=String(q.answer||'');
+  return /[\u00C0-\u01FF]/.test(a);          // 带调字母（ā á ǎ à / ǖ ǘ ǚ ǜ）
+}
 function bindType(q,item){
   const input=$('#typeInput');
-  buildKeyboard(input);
+  /* v131 · 拼音题：键盘直接带一排声调键（和生词测试同一套），敲完声母韵母点声调即可 */
+  const py=isPinyinQuestion(q);
+  buildKeyboard(input, py ? {
+    tones:true, umlaut:true,
+    onTone: t=>{ pyApplyTone(t, input); }
+  } : undefined);
   // 触屏设备不自动聚焦，避免 iPad 同时弹出「系统软键盘 + 屏幕键盘」两层
   const coarse = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
   const focusInput=()=>{ try{ input.focus({preventScroll:true}); }catch(e){ input.focus(); } };
   if(!coarse) focusInput();
+  if(py){
+    /* 提示改成「怎么拼」，并说明声调键在哪；英文题的提示保持原样 */
+    const tip=document.querySelector('#screen-lesson .type-tip');
+    if(tip) tip.textContent='先敲声母和韵母，再点键盘上排的 ā á ǎ à 标声调';
+    /* 多一排声调键后键盘更高：把输入框和 Check 一起滚到键盘上方 */
+    requestAnimationFrame(()=>{
+      const kb=$('#keyboard'); if(!kb || kb.classList.contains('hidden')) return;
+      const limit=kb.getBoundingClientRect().top;
+      const r=(($('#checkBtn')||input)).getBoundingClientRect();
+      const need=Math.round(r.bottom+14-limit);
+      if(need>0) window.scrollBy({top:need, behavior:'smooth'});
+    });
+  }
 
   const submit=()=>{
     const b=$('#checkBtn');
@@ -1891,8 +1918,10 @@ function bindType(q,item){
   $('#checkBtn').onclick=()=>{
     const val=input.value.trim();
     if(!val) return;
-    const pool=(q.accept&&q.accept.length?q.accept:[q.answer]).map(normAnswer);
-    const correct = pool.includes(normAnswer(val));
+    /* v131：拼音题按 rareNormPy 比（māo = mao1 = MAO1）；其余题型沿用 normAnswer */
+    const cmp = py ? rareNormPy : normAnswer;
+    const pool=(q.accept&&q.accept.length?q.accept:[q.answer]).map(cmp);
+    const correct = pool.includes(cmp(val));
     const wasSettled=!!state.settled[state.idx];
     if(correct){
       if(!wasSettled){ state.correct++; onCorrect(item); state.settled[state.idx]={answered:true,correct:true}; }
@@ -2090,10 +2119,13 @@ let kbInput=null;
  *   opts.submitLabel  → ⏎ 键文字
  *   opts.onChange     → 每次改值后回调，页面可即时更新 */
 function buildKeyboard(input, opts){
-  opts = opts || {};
+  /* v131：键盘参数记在输入框上——题目区「收起 / 打开键盘」重建时不会丢声调行 */
+  opts = opts || (input && input.__kbOpts) || {};
+  if(input) input.__kbOpts = opts;
   kbInput=input;
   const kb=$('#keyboard'); kb.innerHTML=''; kb.classList.remove('hidden');
   document.body.classList.add('kb-open');   // 给题目区留出底部空间，Check 不会被盖住
+  document.body.classList.toggle('kb-tones', !!opts.tones);   // 多一排声调键 → 底部留位更多
   const changed=()=>{ if(opts.onChange){ try{ opts.onChange(input.value); }catch(_){} } };
   const put=v=>{ input.value=v; changed(); };
   /* 顶部工具条：随时收起键盘 + 回车提交；键盘展开时这两个键永远可见 */
@@ -2151,7 +2183,7 @@ function buildKeyboard(input, opts){
 }
 function hideKeyboard(){
   const kb=$('#keyboard'); if(kb) kb.classList.add('hidden');
-  document.body.classList.remove('kb-open');
+  document.body.classList.remove('kb-open','kb-tones');
   updateKbToggle();
 }
 /* 题目区的开关按钮状态：展开 / 收起 / 本题已作答则隐藏 */
@@ -3570,9 +3602,10 @@ function rqToneAt(base){
   for(let k=base.length-1;k>=0;k--) if('aeiouv'.indexOf(base[k])>=0) return k;
   return -1;
 }
-/* 把第 tone 声标到输入框「最后一个音节」上；返回是否标成功 */
-function rqApplyTone(tone){
-  const input=$('#rqInput'); if(!input) return false;
+/* 把第 tone 声标到输入框「最后一个音节」上；返回是否标成功。
+   v131：input 可传任意输入框——生词测试用 #rqInput，错题库打字题用 #typeInput。 */
+function pyApplyTone(tone, input, after){
+  input = input || $('#rqInput'); if(!input) return false;
   const val=String(input.value||'');
   const m=val.match(/[A-Za-zü\u00C0-\u024F]+[1-5]?$/);   // 正在拼的末尾音节
   if(!m) return false;                                   // 还没敲字母：声调键先不生效
@@ -3584,9 +3617,11 @@ function rqApplyTone(tone){
   const chars=PY_TONE_CHARS[base[at]];
   if(!chars) return false;
   input.value = head + base.slice(0,at) + chars[tone-1] + base.slice(at+1);
-  rqSyncHint();
+  if(after) { try{ after(); }catch(_){} }
   return true;
 }
+/* 生词测试的入口（保持原调用点不变） */
+function rqApplyTone(tone){ return pyApplyTone(tone, $('#rqInput'), rqSyncHint); }
 /* 键盘占掉下半屏时，把输入框滚到键盘上方（页面可滚动，见 body.kb-open 的 padding） */
 function rqScrollInputIntoView(){
   const input=$('#rqInput'); if(!input) return;

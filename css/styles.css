@@ -448,6 +448,13 @@ body.ipad-standalone .topbar-title{ flex:1 1 auto; min-width:0;
 .key.kb-tone .tone-no{display:block;font-size:9.5px;font-weight:800;color:#B98C4E;letter-spacing:0;}
 .key.kb-umlaut{background:#EFF4FF;color:#3C4E8A;box-shadow:0 3px 0 #C6D4EE;}
 body.kb-open #screen-lesson{padding-bottom:250px;}   /* 键盘约 220px，留出滚动空间 */
+/* v131 · 拼音打字题多了声调行，键盘高约 265px：底部留位同步加一档，Check 不被压住 */
+body.kb-open.kb-tones #screen-lesson{padding-bottom:305px;}
+/* v131 · 屏幕键盘展开时手写工具条让位：它固定在底部、z-index 62（比键盘高），
+   会压住键盘最后一排字母键；而且此刻孩子要的是打字，不是拿笔写。
+   收起键盘后工具条原样回来，不影响「手写 / 转文字」流程。 */
+body.kb-open .ink-tools,
+body.kb-open .scribble-mini{display:none !important;}
 .type-actions{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;align-items:center;margin-top:12px;}
 .type-actions .check-btn{margin-top:0;}
 .kb-toggle{background:#FFF0D8;color:#8A4B00;border:2px solid #FFC98A;border-radius:14px;
@@ -457,6 +464,7 @@ body.kb-open #screen-lesson{padding-bottom:250px;}   /* 键盘约 220px，留出
 .type-tip{font-size:12.5px;color:#9A9082;margin-top:8px;}
 @media(max-width:480px){
   body.kb-open #screen-lesson{padding-bottom:235px;}
+  body.kb-open.kb-tones #screen-lesson{padding-bottom:296px;}
   .key.kb-done,.key.kb-enter{max-width:none;font-size:14px;}
 }
 

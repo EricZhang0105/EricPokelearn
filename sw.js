@@ -1,5 +1,15 @@
 /* PokeLearn service worker — offline-capable PWA
- * 缓存策略（v130）：
+ * 缓存策略（v131）：
+ * v131（2026-12-14）：错题库打字题也能标声调——
+ *   ① 拼音题（生词测试回流的 rare-zh 错题 / 题面写「拼音」/ 答案带调字母）的键盘
+ *      与生词测试共用同一套：多了 ā á ǎ à 四声键 + ü 键，敲完声母韵母点声调即成型。
+ *      键盘参数记在输入框上，「收起 / 打开键盘」重建时声调行不丢。
+ *   ② 判分改用 rareNormPy（māo = mao1 = MAO1），与生词测试同一把尺；英文题仍走
+ *      normAnswer，不受影响。
+ *   ③ 屏幕键盘展开时手写工具条（.ink-tools / .scribble-mini，z-index 62）让位：
+ *      它原本压住键盘最后一排字母键（z x c v b n m 点不到）。
+ *   ④ 底部留位按「是否带声调行」分档（kb-tones 305px），Check 不被键盘压住。
+
  * v130（2026-12-14）：生词测试改成「独立页面 + 屏幕键盘」——
  *   ① 不再赌 iPad 系统软键盘（手势栈内同步 focus 那条链实测有光标、键盘不弹）。
  *      测试是独立页面 #screen-rare-quiz，进来就铺开 app 自绘键盘，输入框 inputmode="none"；
@@ -76,7 +86,7 @@
  * v108（2026-12-13）：手写防误触——笔书写期间/抬笔宽限期内忽略手掌 touch，
  *   只有当前笔自身抬起才结束笔迹，解决手掌贴屏时写不出字的问题。
  * v107（2026-12-12）：新增 18 种阿罗拉地区形态 + ALOLA 角标；补齐臭泥/蛋蛋/卡拉卡拉链。
- * v106（2026-12-12）：静态资源引用统一加 ?v=130 破除 iPad 主屏 PWA 旧缓存锁死；
+ * v106（2026-12-12）：静态资源引用统一加 ?v=131 破除 iPad 主屏 PWA 旧缓存锁死；
  *   新增 ?fresh=1 自救参数：清全部缓存+注销旧 SW 后重载，家长端可一键强制刷新。
  * v105（2026-12-11）：
  *   喷火龙/雷丘的 MEGA X·Y 从「二选一分支」改成伊布式顺序进化：
@@ -285,45 +295,45 @@
  * v40（2026-11-16 语音统一）：所有音频 URL 带 ?a=2 版本参数，旧缓存（Flo 时代发闷的
  *   录音 + 63 只宝可梦的多音色鼓励语）不会再被复用；鼓励语改为统一女声 TTS。
  */
-const CACHE = 'pokelearn-v130';
+const CACHE = 'pokelearn-v131';
 const SHELL = [
   './',
   './index.html',
-  './css/styles.css?v=130',
-  './js/pokemon.js?v=130',
-  './js/zh-phonics.js?v=130',
-  './js/phonics-sounds.js?v=130',
-  './js/ref-pages.js?v=130',
-  './js/fact-family.js?v=130',
-  './js/math-v2.js?v=130',
-  './js/data.js?v=130',
-  './js/english-v2.js?v=130',
-  './js/audio-denoise.js?v=130',
-  './js/parent-blend.js?v=130',
-  './js/blend-cloud.js?v=130',
-  './js/question-bank.js?v=130',
-  './js/question-forge.js?v=130',
-  './js/question-engine.js?v=130',
-  './js/read-passages.js?v=130',
-  './js/books.js?v=130',
-  './js/book-pinyin.js?v=130',
-  './js/book-audio.js?v=130',
-  './js/moves.js?v=130',
-  './js/pencil-ink.js?v=130',
-  './js/glyph-recognizer.js?v=130',
-  './js/scribble-text.js?v=130',
-  './js/storage.js?v=130',
-  './js/audio-map.js?v=130',
-  './js/zh-audio-list.js?v=130',
-  './js/ipa-audio-list.js?v=130',
-  './js/app.js?v=130',
-  './js/cloud-config.js?v=130',
-  './js/cloud-sync.js?v=130',
+  './css/styles.css?v=131',
+  './js/pokemon.js?v=131',
+  './js/zh-phonics.js?v=131',
+  './js/phonics-sounds.js?v=131',
+  './js/ref-pages.js?v=131',
+  './js/fact-family.js?v=131',
+  './js/math-v2.js?v=131',
+  './js/data.js?v=131',
+  './js/english-v2.js?v=131',
+  './js/audio-denoise.js?v=131',
+  './js/parent-blend.js?v=131',
+  './js/blend-cloud.js?v=131',
+  './js/question-bank.js?v=131',
+  './js/question-forge.js?v=131',
+  './js/question-engine.js?v=131',
+  './js/read-passages.js?v=131',
+  './js/books.js?v=131',
+  './js/book-pinyin.js?v=131',
+  './js/book-audio.js?v=131',
+  './js/moves.js?v=131',
+  './js/pencil-ink.js?v=131',
+  './js/glyph-recognizer.js?v=131',
+  './js/scribble-text.js?v=131',
+  './js/storage.js?v=131',
+  './js/audio-map.js?v=131',
+  './js/zh-audio-list.js?v=131',
+  './js/ipa-audio-list.js?v=131',
+  './js/app.js?v=131',
+  './js/cloud-config.js?v=131',
+  './js/cloud-sync.js?v=131',
   './audio/sfx/rocket_line.m4a',
   './manifest.webmanifest'
 ];
-try { importScripts('./js/zh-audio-list.js?v=130'); } catch (e) {}
-try { importScripts('./js/ipa-audio-list.js?v=130'); } catch (e) {}
+try { importScripts('./js/zh-audio-list.js?v=131'); } catch (e) {}
+try { importScripts('./js/ipa-audio-list.js?v=131'); } catch (e) {}
 const ZH_AUDIO_FILES = self.ZH_AUDIO_LIST || [];
 const IPA_AUDIO_FILES = self.IPA_AUDIO_LIST || [];
 const IMG_EXT = /\.(png|jpe?g|svg|webp|gif)$/i;
