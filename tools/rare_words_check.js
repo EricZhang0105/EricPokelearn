@@ -120,6 +120,34 @@ ok(!CU.rectFullyInside(word.rect, partial), '只圈到词的一部分 → 不放
 ok(CU.enclosedKeys(full, [word]).keys.join() === 'cat', '完整包围才返回可收录词');
 ok(CU.enclosedKeys(partial, [word]).keys.length === 0, '部分包围返回空');
 ok(app.includes("e.pointerType!=='pen'"), '只认触控笔，手指/鼠标不触发圈词');
+ok(app.includes('setPointerCapture') && app.includes('releasePointerCapture'),
+   'v128：指针捕获——笔滑出正文区也能正常收笔');
+console.log('== v128：真实手写的容差 ==');
+/* 画满 355°、只留 5° 小口子 → 旧规则只看首尾可能卡线，新规则按「画满一圈的比例」必收 */
+function arcPts(cx, cy, rx, ry, from, sweep, n) {
+  const out = [];
+  for (let i = 0; i <= n; i++) {
+    const a = from + sweep * i / n;
+    out.push({ x: cx + rx * Math.cos(a), y: cy + ry * Math.sin(a) });
+  }
+  return out;
+}
+const nearFull = arcPts(120, 115, 42, 30, -1.4, Math.PI * 2 * 0.985, 48);
+const nb = CU.bounds(nearFull);
+ok(nb.ok && nb.cover > 0.9, '差一点没接上的圈也认（cover=' + (nb.cover || 0).toFixed(2) + ', 口子=' + nb.close.toFixed(0) + 'px)');
+
+/* 字盒比圈略大（字自带行高留白）：有容差才收，tol=0 必漏 —— 这正是「圈了却说没圈完整」 */
+const tight = { key: 'cat', rect: { left: 100, top: 102, right: 140, bottom: 128 } };
+const snug = arcPts(120, 115, 24, 17, 0, Math.PI * 2 * 0.99, 40);
+ok(CU.bounds(snug).ok, '紧贴字的小圈本身成立');
+ok(CU.enclosedKeys(snug, [tight], { tol: 14 }).keys.join() === 'cat', '紧圈 + 容差 14px → 收下');
+ok(CU.enclosedKeys(snug, [tight], { tol: 0 }).keys.length === 0, '同一笔关掉容差就漏判（证明容差是真起作用）');
+
+/* 只画半边（C 形）仍然不算一圈 */
+const halfRing = arcPts(120, 115, 42, 30, -Math.PI / 2, Math.PI, 24);
+ok(!CU.bounds(halfRing).ok && CU.enclosedKeys(halfRing, [tight]).keys.length === 0,
+   '只画半边（C 形）绝不收录');
+
 ok(app.includes('let circleMode=true') && app.includes('setCircleMode(true)'), '圈词模式默认开启');
 ok(app.includes('if(circlePts) return;'), '笔在画圈时才暂停滑动翻页，默认不挡手指翻页');
 
@@ -133,13 +161,16 @@ ok(app.includes("$('#rareFab').onclick=()=>openRareWords()"), '点击悬浮按�
 console.log('== 界面接线 ==');
 ok(html.includes('id="screen-rare-words"'), '生僻词库页面存在');
 ok(html.includes('id="circleModeBtn"') && app.includes('function setCircleMode'), '阅读器圈词按钮与模式切换');
-ok(app.includes('function readerTextHtml') && app.includes('BOOK_PINYIN'), '中文绘本逐字 ruby 渲染');
+ok(app.includes('function readerTextHtml') && app.includes('BOOK_PINYIN'), '中文绘本逐字拼音渲染');
+ok(app.includes('class="rd-char"') && app.includes('<span class="py">') && !app.includes('<ruby'),
+   'v128：拼音用 span 竖排（不再用 ruby，Safari 渲染不可靠）');
 ok(app.includes('function collectCircledWords') && app.includes('addRareWord'), '圈选命中后自动入库');
 ok(app.includes('function renderRareWords') && html.includes('id="rareList"'), '词库分栏列表渲染');
 ok(html.includes('id="rarePrev"') && html.includes('id="rareNext"') && html.includes('id="rarePos"'), '生词上一个/下一个导航条存在');
 ok(app.includes('function focusRareCard') && app.includes('function stepRare'), '翻页聚焦与切换逻辑');
 ok(app.includes('rareIdx=0') && css.includes('.rare-card.active'), '切栏重置到最新词 + 当前词高亮');
-ok(css.includes('ruby.rd-char rt') && css.includes('.rare-card'), 'ruby 拼音与词卡样式');
+ok(css.includes('.reader-text .rd-char .py') && css.includes('.rare-card'), '拼音竖排样式与词卡样式');
+ok(css.includes('.circle-ink') && app.includes('circleInkBegin'), 'v128：圈词有彩色笔迹层');
 const iP = html.indexOf('js/book-pinyin.js'), iD = html.indexOf('js/rare-word-dict.js'), iA = html.indexOf('js/app.js');
 ok(iP > 0 && iD > iP && iA > iD, '新脚本在 app.js 之前加载');
 

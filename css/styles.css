@@ -669,22 +669,40 @@ body.kb-open #screen-lesson{padding-bottom:250px;}   /* 键盘约 220px，留出
 
 .reader{background:#fff;border-radius:22px;box-shadow:var(--shadow);overflow:hidden;
   -webkit-user-select:none;user-select:none;}
-.reader-art{width:100%;aspect-ratio:400/260;background:#EAF6FF;}
+.reader-art{width:100%;aspect-ratio:400/260;background:#EAF6FF;overflow:hidden;
+  max-height:min(44vh,430px);}   /* v128：插画不许把正文挤出屏幕（贴底裁切只裁天空） */
 .reader-art .book-svg{width:100%;height:100%;display:block;}
 /* v119：正文拆成逐字/逐词 span 后必须走普通文档流，不能再是 flex（否则每个字是一个 flex item） */
 .reader-text{padding:20px 22px 24px;text-align:center;font-weight:700;line-height:1.55;
   font-size:30px;letter-spacing:.5px;min-height:96px;display:block;}
 .reader-text.en{font-size:29px;line-height:1.6;}
 .reader-text.small{font-size:23px;line-height:1.7;}
-.reader-text.tiny{font-size:19px;line-height:1.8;overflow-y:auto;max-height:34vh;text-align:left;}
-/* 中文绘本：每个汉字上方带调拼音；点字读单字、圈词可收录 */
-.reader-text ruby.rd-char{display:inline-block;margin:0 1px;cursor:pointer;}
-.reader-text ruby.rd-char rt{font-size:.42em;line-height:1.1;color:#B0642A;font-weight:700;letter-spacing:0;}
-.reader-text.zh{line-height:2.25;letter-spacing:1px;}
+.reader-text.tiny{font-size:19px;line-height:1.8;text-align:left;}
+/* v128：正文过长/一屏放不下时可滚动——v127 之前超出部分直接被裁掉（iPad 横屏尤其明显） */
+.reader-text{max-height:46vh;overflow-y:auto;-webkit-overflow-scrolling:touch;}
+/* v128：拼音不再用 <ruby>。Safari 对 display:inline-block 的 ruby 会把 rt 排成行内甚至不显示，
+   改成每个字一个 inline-flex 竖排盒子（上拼音下汉字），各引擎渲染一致，也便于量字形盒。 */
+.reader-text.zh{line-height:1.15;letter-spacing:1px;}
+.reader-text .rd-char,.reader-text .rd-punc{display:inline-flex;flex-direction:column;
+  align-items:center;vertical-align:top;margin:0 2px;padding:2px 1px 0;border-radius:6px;cursor:pointer;}
+.reader-text .rd-punc{cursor:default;}
+.reader-text .rd-char .py,.reader-text .rd-punc .py{font-size:.40em;line-height:1.25;
+  color:#B0642A;font-weight:700;letter-spacing:0;min-height:1.25em;white-space:nowrap;}
+.reader-text .rd-char .zi,.reader-text .rd-punc .zi{line-height:1.28;white-space:pre;}
+.reader-text .rd-char.circled{background:rgba(255,138,61,.18);}
+/* 圈词笔迹：触控笔划过时实时画在这层，松手后淡出 */
+.circle-ink{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;
+  z-index:70;opacity:0;transition:opacity .28s ease;}
+.circle-ink.on{opacity:1;}
 .reader-text .rd-word{cursor:pointer;border-radius:5px;padding:0 1px;}
 .reader-text .rd-added{background:#FFE08A;box-shadow:0 0 0 3px #FFE08A;}
 .reader-hint{text-align:center;color:var(--muted);font-size:13px;margin:8px 12px 0;line-height:1.5;}
 .reader-controls button.on{background:#FF8A3D;color:#fff;border-color:#FF8A3D;}
+/* v128：竖屏留给正文和按钮的空间更少，插画再收一点 */
+@media(max-width:820px){
+  .reader-art{max-height:min(31vh,340px);}
+  .reader-text{max-height:38vh;}
+}
 @media(max-width:560px){
   .reader-text{font-size:25px;padding:16px;}
   .reader-text.small{font-size:20px;}

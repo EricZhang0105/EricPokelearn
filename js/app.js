@@ -3023,9 +3023,16 @@ function readerTextHtml(b, pg){
     let h='';
     for(let i=0;i<t.length;i++){
       const ch=t[i];
+      const py = pins[i] || '';
       if(/[\u3400-\u9fff]/.test(ch)){
-        h += `<ruby class="rd-char" data-c="${ch}">${ch}<rt>${pins[i]||''}</rt></ruby>`;
-      }else h += ch;
+        /* v128：拼音/汉字各一层 span（不再用 ruby，Safari 下 ruby+inline-block 会把 rt 排坏） */
+        h += `<span class="rd-char" data-c="${rareEsc(ch)}"><span class="py">${rareEsc(py)}</span><span class="zi">${rareEsc(ch)}</span></span>`;
+      }else if(ch==='\n'){
+        h += '<br>';
+      }else{
+        /* 标点也进竖排盒子，才能和汉字基线对齐；拼音位留空占高 */
+        h += `<span class="rd-punc"><span class="py"></span><span class="zi">${rareEsc(ch)}</span></span>`;
+      }
     }
     return h;
   }
@@ -3041,6 +3048,9 @@ function renderReaderPage(firstTime){
   const r=Store.bookRec(b.id);
   $('#readerBadge').innerHTML = r && r.read ? `<span class="rb-read">✓ 已读 ${r.times>1?'×'+r.times:''}</span>` : '';
   $('#readerArt').innerHTML = bookArt(pg.art);
+  /* v128：阅读页插画限高后按「贴底」裁切——只裁掉上方天空，角色保持完整 */
+  const artSvg = $('#readerArt').querySelector('svg');
+  if(artSvg) artSvg.setAttribute('preserveAspectRatio','xMidYMax slice');
   $('#readerText').innerHTML = readerTextHtml(b, pg);
   /* v119 绘本加长后单页 60+ 字 / 30+ 词，字档按长度细分，避免 iPad 一屏塞不下 */
   const tlen = pg.t.length;
@@ -3083,12 +3093,15 @@ function setCircleMode(on){
 }
 function collectCircledWords(pts){
   const b=reader.book; if(!b) return {shape:false, items:[]};
-  const words=$$('#readerText .rd-word, #readerText .rd-char').map(el=>{
-    const r=el.getBoundingClientRect();
+  /* v128：中文量「汉字字形盒」(.zi)，不含上方拼音。v127 量的是含拼音的整块，
+     上半截露在圈外，所以明明圈住了却判成「没圈完整」。 */
+  const words=$$('#readerText .rd-char, #readerText .rd-word').map(el=>{
+    const glyph = el.querySelector('.zi') || el;
+    const r=glyph.getBoundingClientRect();
     return { key: b.lang==='zh' ? (el.dataset.c||'') : (el.dataset.w||''), el,
              rect:{left:r.left,top:r.top,right:r.right,bottom:r.bottom} };
-  }).filter(w=>w.key);
-  const res=CircleUtils.enclosedKeys(pts, words);
+  }).filter(w=>w.key && w.rect.right>w.rect.left && w.rect.bottom>w.rect.top);
+  const res=CircleUtils.enclosedKeys(pts, words, {tol:14});
   if(!res.ok) return {shape:false, items:[]};
   const items=res.keys.map(key=>{
     const hit=words.find(w=>w.key===key);
@@ -3099,34 +3112,103 @@ function collectCircledWords(pts){
   if(items.length) updateRareFab();
   return {shape:true, items};
 }
+
+/* ---------------- 圈词笔迹：让笔尖划过的地方有颜色（v128） ---------------- */
+let circleCv=null, circleCtx=null, circleFadeT=null;
+function circleInkBegin(){
+  if(!circleCv){
+    circleCv=document.createElement('canvas');
+    circleCv.className='circle-ink';
+    document.body.appendChild(circleCv);
+  }
+  if(circleFadeT){ clearTimeout(circleFadeT); circleFadeT=null; }
+  const dpr=Math.min(window.devicePixelRatio||1, 3);
+  const w=Math.round((window.innerWidth||0)*dpr), h=Math.round((window.innerHeight||0)*dpr);
+  if(circleCv.width!==w || circleCv.height!==h){
+    circleCv.width=w; circleCv.height=h;
+    circleCv.style.width=window.innerWidth+'px';
+    circleCv.style.height=window.innerHeight+'px';
+  }
+  circleCtx=circleCv.getContext('2d');
+  circleCtx.setTransform(dpr,0,0,dpr,0,0);
+  circleCtx.clearRect(0,0,window.innerWidth,window.innerHeight);
+  circleCtx.lineCap='round'; circleCtx.lineJoin='round';
+  circleCtx.strokeStyle='#FF5A3C'; circleCtx.lineWidth=7;
+  circleCtx.shadowColor='rgba(255,90,60,.5)'; circleCtx.shadowBlur=10;
+  circleCv.classList.add('on');
+}
+function circleInkSegment(a,b){
+  if(!circleCtx||!a||!b) return;
+  circleCtx.beginPath(); circleCtx.moveTo(a.x,a.y); circleCtx.lineTo(b.x,b.y); circleCtx.stroke();
+}
+function circleInkEnd(hold){
+  if(!circleCtx) return;
+  circleCtx.shadowBlur=0;
+  circleCtx.strokeStyle='#FFB23C';       /* 收笔变金色：告诉孩子「这一圈算数了」 */
+  circleCtx.beginPath();
+  if(circlePts && circlePts.length>1){
+    circleCtx.moveTo(circlePts[0].x,circlePts[0].y);
+    for(let i=1;i<circlePts.length;i++) circleCtx.lineTo(circlePts[i].x,circlePts[i].y);
+    circleCtx.stroke();
+  }
+  const fade=()=>{ if(circleCv){ circleCv.classList.remove('on'); } };
+  circleFadeT=setTimeout(()=>{
+    fade();
+    setTimeout(()=>{ try{ circleCtx&&circleCtx.clearRect(0,0,window.innerWidth,window.innerHeight); }catch(e){} }, 320);
+  }, hold||650);
+}
+function circleInkAbort(){
+  if(circleFadeT){ clearTimeout(circleFadeT); circleFadeT=null; }
+  try{ circleCtx&&circleCtx.clearRect(0,0,window.innerWidth,window.innerHeight); }catch(e){}
+  if(circleCv) circleCv.classList.remove('on');
+}
+
 (function bindReaderCircle(){
   const el=$('#readerText'); if(!el) return;
+  let activeId=null;
   el.addEventListener('pointerdown', e=>{
     lastPointerType=e.pointerType;
     if(!circleMode || !reader.book) return;
     if(e.pointerType!=='pen') return;          /* 手指/鼠标不触发圈词 */
     circlePts=[{x:e.clientX,y:e.clientY}];
+    activeId=e.pointerId;
+    circleInkBegin();                          /* v128：落笔即出彩色笔迹，不再「毫无反应」 */
+    try{ el.setPointerCapture(e.pointerId); }catch(err){}   /* 手滑出正文区也能收到 pointerup */
     e.preventDefault(); e.stopPropagation();
   });
   el.addEventListener('pointermove', e=>{
     if(!circlePts || e.pointerType!=='pen') return;
-    const last=circlePts[circlePts.length-1];
-    if(Math.hypot(e.clientX-last.x,e.clientY-last.y)>3) circlePts.push({x:e.clientX,y:e.clientY});
+    const pts = (e.getCoalescedEvents && e.getCoalescedEvents().length) ? e.getCoalescedEvents() : [e];
+    for(const ev of pts){
+      const last=circlePts[circlePts.length-1];
+      if(Math.hypot(ev.clientX-last.x, ev.clientY-last.y)>2){
+        const p={x:ev.clientX,y:ev.clientY};
+        circleInkSegment(last,p);
+        circlePts.push(p);
+      }
+    }
     e.preventDefault();
   });
   const finish=e=>{
     if(!circlePts || e.pointerType!=='pen') return;
-    const pts=circlePts; circlePts=null;
-    if(!CircleUtils.bounds(pts).ok){ toastMsg('要用触控笔画一个完整的圈，首尾接上才算哦'); return; }
-    const got=collectCircledWords(pts);
-    if(!got.items.length){ toastMsg('要把整个字或单词圈完整，才会收进生僻词库'); return; }
+    const pts=circlePts;
+    if(activeId!==null){ try{ el.releasePointerCapture(activeId); }catch(err){} activeId=null; }
+    const ok=CircleUtils.bounds(pts).ok;
+    const got=ok ? collectCircledWords(pts) : {shape:false, items:[]};
+    circleInkEnd(got.items.length ? 900 : 420);
+    circlePts=null;
+    if(!ok){ toastMsg('要用触控笔把字/单词整个圈起来（首尾接上），才会收进生僻词库'); return; }
+    if(!got.items.length){ toastMsg('这一圈里没有完整包住的字/单词，圈大一点点再试'); return; }
     const news=got.items.filter(x=>x.added).length;
     toastMsg(news ? `收进生僻词库 ${news} 个：${got.items.map(x=>x.key).join('、')}`
                   : '这些字已经在生僻词库里啦');
     sfx('good');
   };
   el.addEventListener('pointerup', finish);
-  el.addEventListener('pointercancel', ()=>{ circlePts=null; });
+  el.addEventListener('pointercancel', ()=>{
+    if(circlePts) circleInkAbort();
+    circlePts=null; activeId=null;
+  });
   /* 手指/鼠标点字听读音；笔尖点按不触发（笔只用来圈词） */
   el.addEventListener('click', e=>{
     if(!reader.book || lastPointerType==='pen') return;
