@@ -196,5 +196,34 @@ ok(!S.rareWordsByLang('en', true).some(w => w.key === raw[0].key), '重置后回
 const py = app.match(/function rareSplitPy[\s\S]*?\n}/);
 ok(!!py && /tone|声调|RARE_TONE_MAP/.test(py[0]), '拼音拆分含声调处理');
 
+console.log('== v129 生词测试「键盘优先」（不再逼孩子用触控笔写）==');
+/* 根因回归：iOS 只在用户手势的同一调用栈里 focus 才弹系统键盘，
+   旧代码 setTimeout(...,80) 里 focus → 手势链断 → 键盘永不出现。 */
+ok(html.includes('id="rqInput"') && (html.match(/id="rqInput"/g) || []).length === 1,
+   '输入框常驻 index.html 且只有一个（不随题目重建）');
+ok(!app.includes('id="rqInput"'), 'app.js 不再用 innerHTML 造输入框（重建会让 focus 失手）');
+ok(!/setTimeout\([\s\S]{0,60}?input\.focus/.test(app), '不再用定时器延时 focus（iOS 会拒开键盘）');
+ok(app.includes('function focusRqInput'), '存在同步聚焦函数 focusRqInput');
+ok(app.includes('void input.offsetHeight'), '聚焦前强制一次布局（iOS 只肯把键盘给已布局的输入框）');
+const sq = app.match(/function startRareQuiz[\s\S]*?requestAnimationFrame/);
+ok(!!sq && /focusRqInput\(\);\s*\n/.test(sq[0]), 'startRareQuiz 在手势栈内同步调用 focusRqInput()');
+ok(!!sq && sq[0].indexOf('focusRqInput()') > sq[0].indexOf('acts.innerHTML'),
+   '同步聚焦发生在输入区/按钮就绪之后');
+ok(app.includes("$('#rqKb').onclick"), '「⌨️ 键盘」兜底按钮（真实点击必定弹键盘）');
+ok(app.includes('function bindRqTapFocus') && app.includes("closest('button, input, a')"),
+   '整张卡片可点聚焦，且不吞按钮/输入框的点击');
+ok(app.includes('function rqFitToKeyboard') && app.includes('window.visualViewport'),
+   '键盘弹出时用 visualViewport 把卡片抬到键盘上方');
+ok(app.includes("e.key==='Enter'") && app.includes('e.isComposing'), 'Enter 提交，且输入法组字时不误提交');
+ok(html.includes('inputmode="latin"') && html.includes('enterkeyhint="done"'),
+   '拉丁键盘 + 回车键标 done（拼单词/拼音都不需要中文键盘）');
+ok(html.includes('autocapitalize="none"') && html.includes('autocorrect="off"') && html.includes('spellcheck="false"'),
+   '关闭首字母大写/自动更正/拼写检查');
+ok(/\.rq-input\{[^}]*-webkit-user-select:text/.test(css), '输入框显式放开文本选择（body 是 user-select:none）');
+ok(/\.rq-input\{[^}]*font-size:2[0-9]px/.test(css), '输入框字号 ≥16px（否则 iOS 聚焦会强制放大页面）');
+ok(css.includes('.rq-kb{') && css.includes('transition:transform'),
+   '键盘按钮样式 + 卡片上移过渡');
+ok((app.match(/inp\.blur\(\)/g) || []).length >= 2, '答对/关闭时收起键盘（不挡住「完成」）');
+
 console.log(fail ? `\n✗ ${fail} 处失败，禁止发布` : '\n✅ 绘本/拼音/生僻词库全部通过');
 process.exit(fail ? 1 : 0);

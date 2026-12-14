@@ -1,5 +1,16 @@
 /* PokeLearn service worker — offline-capable PWA
- * 缓存策略（v128）：
+ * 缓存策略（v129）：
+ * v129（2026-12-14）：三件事——
+ *   ① 生词测试不再逼孩子用触控笔：输入框常驻 DOM，在「测试」按钮的手势栈里同步 focus
+ *      （iOS 只认同一手势内的 focus 才弹系统键盘），并配 ⌨️ 键盘兜底 + visualViewport 让卡片
+ *      避开键盘；答对/关闭时收起键盘。
+ *   ② 绘本去重：删掉 7 本与同组正文 0.76–0.98 相同的「同书两封面」（含《火箭队又来了》
+ *      《Team Rocket Strikes Again》各两本），并把每周 cron 用同一句型生成的 20 本改成各自
+ *      的故事（标题与正文对齐）；book_check.js 新增查重项，≥0.75 或同名直接禁止发布。
+ *   ③ 绘本自动播报换成预生成的微软神经语音（zh-CN-XiaoxiaoNeural / en-US-JennyNeural），
+ *      逐页 audio/books/<id>/pNN.m4a，播放走 <audio> 不再走 speechSynthesis ——
+ *      机器音和「一句一卡」都消失；novel 书缺音频仍回退 TTS。
+ *   ④ sw 预缓存补 js/book-audio.js；audio/books/* 单独走缓存优先（翻回上一页秒出、断网可读）。
  * v128（2026-12-14）：绘本阅读体验修复——
  *   ① 拼音不再用 <ruby>：Safari 对 display:inline-block 的 ruby 会把 rt 排成行内甚至不显示，
  *      改成每个字一个 inline-flex 竖排盒子（上拼音下汉字），各引擎一致。
@@ -57,7 +68,7 @@
  * v108（2026-12-13）：手写防误触——笔书写期间/抬笔宽限期内忽略手掌 touch，
  *   只有当前笔自身抬起才结束笔迹，解决手掌贴屏时写不出字的问题。
  * v107（2026-12-12）：新增 18 种阿罗拉地区形态 + ALOLA 角标；补齐臭泥/蛋蛋/卡拉卡拉链。
- * v106（2026-12-12）：静态资源引用统一加 ?v=128 破除 iPad 主屏 PWA 旧缓存锁死；
+ * v106（2026-12-12）：静态资源引用统一加 ?v=129 破除 iPad 主屏 PWA 旧缓存锁死；
  *   新增 ?fresh=1 自救参数：清全部缓存+注销旧 SW 后重载，家长端可一键强制刷新。
  * v105（2026-12-11）：
  *   喷火龙/雷丘的 MEGA X·Y 从「二选一分支」改成伊布式顺序进化：
@@ -266,44 +277,45 @@
  * v40（2026-11-16 语音统一）：所有音频 URL 带 ?a=2 版本参数，旧缓存（Flo 时代发闷的
  *   录音 + 63 只宝可梦的多音色鼓励语）不会再被复用；鼓励语改为统一女声 TTS。
  */
-const CACHE = 'pokelearn-v128';
+const CACHE = 'pokelearn-v129';
 const SHELL = [
   './',
   './index.html',
-  './css/styles.css?v=128',
-  './js/pokemon.js?v=128',
-  './js/zh-phonics.js?v=128',
-  './js/phonics-sounds.js?v=128',
-  './js/ref-pages.js?v=128',
-  './js/fact-family.js?v=128',
-  './js/math-v2.js?v=128',
-  './js/data.js?v=128',
-  './js/english-v2.js?v=128',
-  './js/audio-denoise.js?v=128',
-  './js/parent-blend.js?v=128',
-  './js/blend-cloud.js?v=128',
-  './js/question-bank.js?v=128',
-  './js/question-forge.js?v=128',
-  './js/question-engine.js?v=128',
-  './js/read-passages.js?v=128',
-  './js/books.js?v=128',
-  './js/book-pinyin.js?v=128',
-  './js/moves.js?v=128',
-  './js/pencil-ink.js?v=128',
-  './js/glyph-recognizer.js?v=128',
-  './js/scribble-text.js?v=128',
-  './js/storage.js?v=128',
-  './js/audio-map.js?v=128',
-  './js/zh-audio-list.js?v=128',
-  './js/ipa-audio-list.js?v=128',
-  './js/app.js?v=128',
-  './js/cloud-config.js?v=128',
-  './js/cloud-sync.js?v=128',
+  './css/styles.css?v=129',
+  './js/pokemon.js?v=129',
+  './js/zh-phonics.js?v=129',
+  './js/phonics-sounds.js?v=129',
+  './js/ref-pages.js?v=129',
+  './js/fact-family.js?v=129',
+  './js/math-v2.js?v=129',
+  './js/data.js?v=129',
+  './js/english-v2.js?v=129',
+  './js/audio-denoise.js?v=129',
+  './js/parent-blend.js?v=129',
+  './js/blend-cloud.js?v=129',
+  './js/question-bank.js?v=129',
+  './js/question-forge.js?v=129',
+  './js/question-engine.js?v=129',
+  './js/read-passages.js?v=129',
+  './js/books.js?v=129',
+  './js/book-pinyin.js?v=129',
+  './js/book-audio.js?v=129',
+  './js/moves.js?v=129',
+  './js/pencil-ink.js?v=129',
+  './js/glyph-recognizer.js?v=129',
+  './js/scribble-text.js?v=129',
+  './js/storage.js?v=129',
+  './js/audio-map.js?v=129',
+  './js/zh-audio-list.js?v=129',
+  './js/ipa-audio-list.js?v=129',
+  './js/app.js?v=129',
+  './js/cloud-config.js?v=129',
+  './js/cloud-sync.js?v=129',
   './audio/sfx/rocket_line.m4a',
   './manifest.webmanifest'
 ];
-try { importScripts('./js/zh-audio-list.js?v=128'); } catch (e) {}
-try { importScripts('./js/ipa-audio-list.js?v=128'); } catch (e) {}
+try { importScripts('./js/zh-audio-list.js?v=129'); } catch (e) {}
+try { importScripts('./js/ipa-audio-list.js?v=129'); } catch (e) {}
 const ZH_AUDIO_FILES = self.ZH_AUDIO_LIST || [];
 const IPA_AUDIO_FILES = self.IPA_AUDIO_LIST || [];
 const IMG_EXT = /\.(png|jpe?g|svg|webp|gif)$/i;
@@ -345,6 +357,22 @@ self.addEventListener('fetch', e => {
           return res;
         })
       )
+    );
+    return;
+  }
+
+  // 绘本逐页朗读音频：缓存优先（同一页内容永不变，翻回上一页要秒出、断网也要能读）
+  if (/^\/audio\/books\//.test(url.pathname)) {
+    const hit = req => caches.match(req, { ignoreSearch: true });
+    e.respondWith(
+      hit(req).then(r => r || fetch(req).then(res => {
+        // 音频可能返回 206 分片，只有完整 200 才写缓存，否则存进去是坏文件
+        if (res && res.status === 200 && res.ok) {
+          const cp = res.clone();
+          caches.open(CACHE).then(c => c.put(req, cp)).catch(() => {});
+        }
+        return res;
+      }).catch(() => hit(req).then(r => r || caches.match('./index.html'))))
     );
     return;
   }

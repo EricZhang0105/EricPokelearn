@@ -1573,28 +1573,28 @@ const RAW_BOOKS = [
     "id": "zh-k1-2026w46-1",
     "lang": "zh",
     "level": "k1",
-    "title": "小猫的礼物",
-    "titleEn": "Week 2026w46 · 1",
+    "title": "小猫和球",
+    "titleEn": "The Cat and the Ball",
     "tag": "生活 · 重复句",
     "pages": [
       [
-        "小猫醒来了。今天要去外面玩。它们又看见了球，太阳照在身上，暖暖的，真舒服。它们又看见了小鸟，妈妈在远处招手，它们高兴地跑过去。",
+        "小朋友在花园里踢球。球是红的，圆圆的。",
         "garden|ball,bird,child,cloud"
       ],
       [
-        "它看见了气球，还有小鸟。它们又看见了小朋友，它把看到的事情记在心里。它们又看见了太阳，“你看，就在这里！”它轻轻地说。",
+        "小鸟飞下来，落在球上。“咕咕，这是什么？”",
         "garden|ball,bird,child,sun"
       ],
       [
-        "风轻轻吹过来，天气真好。它们又看见了球，太阳照在身上，暖暖的，真舒服。它们又看见了小鸟，妈妈在远处招手，它们高兴地跑过去。",
+        "小朋友把球轻轻一推，小鸟跟着飞起来。",
         "garden|ball,bird,child,cloud"
       ],
       [
-        "它和小伙伴一起走呀走。它们又看见了球，它们玩了一会儿，一点都不想回家。它们又看见了小鸟，风吹过来，它们开心地笑呀笑。",
+        "太阳暖暖的，它们一起滚球，笑个不停。",
         "garden|ball,bird,child,sun"
       ],
       [
-        "太阳快下山了，该回家啦。它们又看见了球，路边的小花也点头，好像在说你好。它们又看见了小鸟，风吹过来，它们开心地笑呀笑。",
+        "天上有云，风轻轻吹。小朋友抱着球回家啦。",
         "garden|ball,bird,child,cloud"
       ]
     ],
@@ -1604,28 +1604,28 @@ const RAW_BOOKS = [
     "id": "en-k1-2026w46-2",
     "lang": "en",
     "level": "k1",
-    "title": "Jack's Big Day",
-    "titleEn": "第 2026w46 周 · 2",
+    "title": "Ben and the Moon",
+    "titleEn": "本和月亮",
     "tag": "Sight words · CVC",
     "pages": [
       [
-        "Ben wakes up early. It is a bright day. Then they see a moon. They walk on and see something new. Then they see a tree. They are not in a hurry at all.",
+        "Ben looks up. The moon is big and round.",
         "day|moon,tree,child"
       ],
       [
-        "Ben can see a moon and a tree. Then they see a sun. The sun is warm and the sky is blue. A friend comes to play. Mom waves from far away.",
+        "He sits under the tree and looks at it.",
         "day|moon,tree,child,sun"
       ],
       [
-        "The moon is big. The tree is small. They walk on a little more. They stop and look at it. A friend comes to play. They walk on and see something new.",
+        "A cloud goes by. The moon hides.",
         "day|moon,tree,child"
       ],
       [
-        "Ben and a friend walk to the park. Then they see a moon. \"I like it!\" says the little one. Then they see a tree. The sun is warm and the sky is blue.",
+        "Ben waits and waits.",
         "day|moon,tree,child,sun"
       ],
       [
-        "They play together until the sun goes down. Then they see a moon. \"I like it!\" says the little one. Then they see a tree. Look! It is so nice.",
+        "The moon comes back. \"Good night, moon,\" says Ben.",
         "day|moon,tree,child"
       ]
     ],
@@ -1635,32 +1635,32 @@ const RAW_BOOKS = [
     "id": "zh-k2-2026w46-3",
     "lang": "zh",
     "level": "k2",
-    "title": "小猫的小发现",
-    "titleEn": "Week 2026w46 · 3",
+    "title": "小猫和雨伞",
+    "titleEn": "The Cat and the Umbrella",
     "tag": "自然 · 观察",
     "pages": [
       [
-        "小猫醒来了。今天要去外面玩。它们又看见了雨伞，妈妈在远处招手，它们高兴地跑过去。它们又看见了太阳，太阳照在身上，暖暖的，真舒服。",
+        "小朋友在花园里发现一把雨伞。雨伞是蓝的，上面有小花。",
         "garden|umbrella,sun,child,cloud"
       ],
       [
-        "它看见了雨伞，还有太阳。它们又看见了小朋友，风吹过来，它们开心地笑呀笑。小伙伴也跟着跑过来，它们玩了一会儿，一点都不想回家。",
+        "他把雨伞撑开，举过头顶。",
         "garden|umbrella,sun,child"
       ],
       [
-        "风轻轻吹过来，天气真好。它们又看见了雨伞，它们玩了一会儿，一点都不想回家。它们又看见了太阳，风吹过来，它们开心地笑呀笑。",
+        "太阳很亮，伞下有一块圆圆的小影子。",
         "garden|umbrella,sun,child,cloud"
       ],
       [
-        "它和小伙伴一起走呀走。它们又看见了雨伞，大家一起数了数，都很惊喜。它们又看见了太阳，它们向前走，又看见了新东西。",
+        "一只小猫跑过来，躲进影子底下。",
         "garden|umbrella,sun,child"
       ],
       [
-        "太阳快下山了，该回家啦。它们又看见了雨伞，太阳照在身上，暖暖的，真舒服。它们又看见了小朋友，它把看到的事情记在心里。",
+        "天上飘来一朵云，风把伞吹歪了，两个小家伙一起抓住伞柄。",
         "garden|umbrella,sun,child,cloud"
       ],
       [
-        "“明天再来玩吧！”它开心地说。它们又看见了雨伞，妈妈在远处招手，它们高兴地跑过去。它们又看见了太阳，小伙伴也跑过来，一起看得认真。",
+        "妈妈说：“把伞收好，明天再用。”小朋友点点头。",
         "garden|umbrella,sun,child"
       ]
     ],
@@ -1670,32 +1670,32 @@ const RAW_BOOKS = [
     "id": "en-p1-2026w46-4",
     "lang": "en",
     "level": "p1",
-    "title": "Ben's New Ball",
-    "titleEn": "第 2026w46 周 · 4",
+    "title": "Rex and the Red Ball",
+    "titleEn": "雷克斯和红球",
     "tag": "Short sentences",
     "pages": [
       [
-        "Rex wakes up early. It is a bright day. Then they see a box. They are not in a hurry at all. Then they see a ball. They walk on and see something new.",
+        "Rex finds a box by the sea.",
         "sea|box,ball,child,tree"
       ],
       [
-        "Rex can see a box and a ball. Then they see a sun. Mom waves from far away. A friend comes to play. The sun is warm and the sky is blue.",
+        "He opens the box. A red ball rolls out.",
         "sea|box,ball,child,sun"
       ],
       [
-        "The box is big. The ball is small. Then they see a tree. The birds sing in the tree. A friend comes to play. The little friend runs over, too.",
+        "The ball rolls down the sand and stops at the water.",
         "sea|box,ball,child,tree"
       ],
       [
-        "Rex and a friend walk to the park. Then they see a box. The sun is warm and the sky is blue. Then they see a ball. \"I like it!\" says the little one.",
+        "A wave comes. The ball floats on the water!",
         "sea|box,ball,child,sun"
       ],
       [
-        "They play together until the sun goes down. Then they see a box. The birds sing in the tree. Then they see a ball. The little friend runs over, too.",
+        "Rex runs after it and picks it up.",
         "sea|box,ball,child,tree"
       ],
       [
-        "\"See you tomorrow!\" says Rex. Then they see a box. They laugh and play together. Then they see a ball. They look up and see a big cloud.",
+        "\"You are my best ball,\" says Rex, and he takes it home.",
         "sea|box,ball,child,sun"
       ]
     ],
@@ -1705,32 +1705,32 @@ const RAW_BOOKS = [
     "id": "zh-p2-2026w46-5",
     "lang": "zh",
     "level": "p2",
-    "title": "小兔子的新朋友",
-    "titleEn": "Week 2026w46 · 5",
+    "title": "小狗和小兔",
+    "titleEn": "The Dog and the Rabbit",
     "tag": "友谊 · 小故事",
     "pages": [
       [
-        "小猫醒来了。今天要去外面玩。它们又看见了小狗，它们向前走，又看见了新东西。它们又看见了小兔，路边的小花也点头，好像在说你好。",
+        "晚上，院子里很安静。小朋友听见草丛里有一点声音。",
         "night|dog,rabbit,child,cloud"
       ],
       [
-        "它看见了小狗，还有小兔。它们又看见了小朋友，妈妈在远处招手，它们高兴地跑过去。它们又看见了太阳，太阳照在身上，暖暖的，真舒服。",
+        "小狗先跑过去，尾巴摇个不停。",
         "night|dog,rabbit,child,sun"
       ],
       [
-        "风轻轻吹过来，天气真好。它们又看见了小狗，它们玩了一会儿，一点都不想回家。它们又看见了小兔，它停下来仔细看了看，心里很喜欢。",
+        "草丛里蹲着一只小兔，浑身发抖。",
         "night|dog,rabbit,child,cloud"
       ],
       [
-        "它和小伙伴一起走呀走。它们又看见了小狗，“你看，就在这里！”它轻轻地说。它们又看见了小兔，它停下来仔细看了看，心里很喜欢。",
+        "小朋友把自己的围巾解下来，给小兔围上。",
         "night|dog,rabbit,child,sun"
       ],
       [
-        "太阳快下山了，该回家啦。它们又看见了小狗，“你看，就在这里！”它轻轻地说。它们又看见了小兔，它把看到的事情记在心里。",
+        "小兔说：“我和妈妈走散了，找不到家。”",
         "night|dog,rabbit,child,cloud"
       ],
       [
-        "“明天再来玩吧！”它开心地说。它们又看见了小狗，小伙伴也跑过来，一起看得认真。它们又看见了小兔，妈妈在远处招手，它们高兴地跑过去。",
+        "小狗闻着味道一直往前走。路灯下，兔妈妈正在找它。",
         "night|dog,rabbit,child,sun"
       ]
     ],
@@ -1740,28 +1740,28 @@ const RAW_BOOKS = [
     "id": "zh-k1-2026w47-1",
     "lang": "zh",
     "level": "k1",
-    "title": "小朋友的一天",
-    "titleEn": "Week 2026w47 · 1",
+    "title": "雪天的小猫",
+    "titleEn": "The Cat in the Snow",
     "tag": "生活 · 重复句",
     "pages": [
       [
-        "小猫醒来了。今天要去外面玩。它们又看见了小狗，小伙伴也跑过来，一起看得认真。它们又看见了小朋友，妈妈在远处招手，它们高兴地跑过去。",
+        "下雪了。院子里白白的，很安静。",
         "snow|cat,dog,child,cloud"
       ],
       [
-        "它看见了小猫，还有小狗。它们又看见了小朋友，它们向前走，又看见了新东西。它们又看见了太阳，路边的小花也点头，好像在说你好。",
+        "小猫趴在窗台上，看雪一片一片落下来。",
         "snow|cat,dog,child,sun"
       ],
       [
-        "风轻轻吹过来，天气真好。它们又看见了小猫，它停下来仔细看了看，心里很喜欢。它们又看见了小狗，它们玩了一会儿，一点都不想回家。",
+        "小狗跑出去，雪地上留下一串脚印。",
         "snow|cat,dog,child,cloud"
       ],
       [
-        "它和小伙伴一起走呀走。它们又看见了小猫，妈妈在远处招手，它们高兴地跑过去。它们又看见了小狗，小伙伴也跑过来，一起看得认真。",
+        "小朋友也跑出去，和小狗一起滚雪球。",
         "snow|cat,dog,child,sun"
       ],
       [
-        "太阳快下山了，该回家啦。它们又看见了小猫，大家一起数了数，都很惊喜。它们又看见了小狗，这真是一个快乐的早上。",
+        "小猫也出来了，雪落在它的鼻子上，凉凉的。",
         "snow|cat,dog,child,cloud"
       ]
     ],
@@ -1771,28 +1771,28 @@ const RAW_BOOKS = [
     "id": "en-k1-2026w47-2",
     "lang": "en",
     "level": "k1",
-    "title": "Nina's Big Day",
-    "titleEn": "第 2026w47 周 · 2",
+    "title": "Ella and the Little Bug",
+    "titleEn": "艾拉和小虫子",
     "tag": "Sight words · CVC",
     "pages": [
       [
-        "Ella wakes up early. It is a bright day. Then they see a plant. \"I like it!\" says the little one. Then they see a bug. The sun is warm and the sky is blue.",
+        "Ella sees a small plant. It has two green leaves.",
         "day|plant,bug,child,tree"
       ],
       [
-        "Ella can see a plant and a bug. Then they see a sun. They laugh and play together. A friend comes to play. They look up and see a big cloud.",
+        "A little bug sits on a leaf. It is red with black spots.",
         "day|plant,bug,child,sun"
       ],
       [
-        "The plant is big. The bug is small. Then they see a tree. The birds sing in the tree. A friend comes to play. The little friend runs over, too.",
+        "The bug walks up and down the leaf.",
         "day|plant,bug,child,tree"
       ],
       [
-        "Ella and a friend walk to the school. Then they see a plant. They laugh and play together. Then they see a bug. They look up and see a big cloud.",
+        "Ella watches and does not move.",
         "day|plant,bug,child,sun"
       ],
       [
-        "They play together until the sun goes down. Then they see a plant. The birds sing in the tree. Then they see a bug. The little friend runs over, too.",
+        "The bug flies away. \"Come back soon!\" says Ella.",
         "day|plant,bug,child,tree"
       ]
     ],
@@ -1802,32 +1802,32 @@ const RAW_BOOKS = [
     "id": "zh-k2-2026w47-3",
     "lang": "zh",
     "level": "k2",
-    "title": "小熊的小发现",
-    "titleEn": "Week 2026w47 · 3",
+    "title": "云朵和小兔",
+    "titleEn": "The Cloud and the Rabbit",
     "tag": "自然 · 观察",
     "pages": [
       [
-        "小猫醒来了。今天要去外面玩。它们又看见了云朵，妈妈在远处招手，它们高兴地跑过去。它们又看见了小兔，小伙伴也跑过来，一起看得认真。",
+        "天上的云朵慢慢飘，像一只大白兔。",
         "day|cloud,rabbit,child"
       ],
       [
-        "它看见了云朵，还有小兔。它们又看见了小朋友，它们玩了一会儿，一点都不想回家。它们又看见了太阳，风吹过来，它们开心地笑呀笑。",
+        "小朋友指着天空说：“你看，那只兔子在跑！”",
         "day|cloud,rabbit,child,sun"
       ],
       [
-        "风轻轻吹过来，天气真好。它们又看见了云朵，它停下来仔细看了看，心里很喜欢。它们又看见了小兔，“你看，就在这里！”它轻轻地说。",
+        "小兔抬起头，也看见了那朵云。",
         "day|cloud,rabbit,child"
       ],
       [
-        "它和小伙伴一起走呀走。它们又看见了云朵，妈妈在远处招手，它们高兴地跑过去。它们又看见了小兔，太阳照在身上，暖暖的，真舒服。",
+        "云朵变了样子，变成一条小船。",
         "day|cloud,rabbit,child,sun"
       ],
       [
-        "太阳快下山了，该回家啦。它们又看见了云朵，风吹过来，它们开心地笑呀笑。它们又看见了小兔，它们玩了一会儿，一点都不想回家。",
+        "太阳从云后面露出来，地上亮亮的。",
         "day|cloud,rabbit,child"
       ],
       [
-        "“明天再来玩吧！”它开心地说。它们又看见了云朵，它停下来仔细看了看，心里很喜欢。它们又看见了小兔，它们玩了一会儿，一点都不想回家。",
+        "小兔跟着云朵走，一直走到山坡上。",
         "day|cloud,rabbit,child,sun"
       ]
     ],
@@ -1837,32 +1837,32 @@ const RAW_BOOKS = [
     "id": "en-p1-2026w47-4",
     "lang": "en",
     "level": "p1",
-    "title": "Ben's Sunny Walk",
-    "titleEn": "第 2026w47 周 · 4",
+    "title": "Ella and the Rabbit",
+    "titleEn": "艾拉和小兔",
     "tag": "Short sentences",
     "pages": [
       [
-        "Ella wakes up early. It is a bright day. Then they see a rabbit. The birds sing in the tree. Then they see a banana. They laugh and play together.",
+        "Ella walks in the forest. She has a banana in her bag.",
         "forest|rabbit,banana,child,tree"
       ],
       [
-        "Ella can see a rabbit and a banana. Then they see a sun. The birds sing in the tree. A friend comes to play. The little friend runs over, too.",
+        "A rabbit hops out and looks at the banana.",
         "forest|rabbit,banana,child,sun"
       ],
       [
-        "The rabbit is big. The banana is small. Then they see a tree. Mom waves from far away. A friend comes to play. They laugh and play together.",
+        "Ella sits down and peels the banana.",
         "forest|rabbit,banana,child,tree"
       ],
       [
-        "Ella and a friend walk to the farm. Then they see a rabbit. The sun is warm and the sky is blue. Then they see a banana. They look up and see a big cloud.",
+        "She gives the rabbit a small piece.",
         "forest|rabbit,banana,child,sun"
       ],
       [
-        "They play together until the sun goes down. Then they see a rabbit. They laugh and play together. Then they see a banana. They look up and see a big cloud.",
+        "The rabbit eats it and hops closer.",
         "forest|rabbit,banana,child,tree"
       ],
       [
-        "\"See you tomorrow!\" says Ella. Then they see a rabbit. Look! It is so nice. Then they see a banana. \"I like it!\" says the little one.",
+        "They sit under a tree and share the rest.",
         "forest|rabbit,banana,child,sun"
       ]
     ],
@@ -1872,32 +1872,32 @@ const RAW_BOOKS = [
     "id": "zh-p2-2026w47-5",
     "lang": "zh",
     "level": "p2",
-    "title": "小兔子的礼物",
-    "titleEn": "Week 2026w47 · 5",
+    "title": "雨天的大树",
+    "titleEn": "The Big Tree in the Rain",
     "tag": "友谊 · 小故事",
     "pages": [
       [
-        "小猫醒来了。今天要去外面玩。它们又看见了云朵，“你看，就在这里！”它轻轻地说。它们又看见了大树，大家一起数了数，都很惊喜。",
+        "天阴了，云朵压得很低。",
         "rain|cloud,tree,child"
       ],
       [
-        "它看见了云朵，还有大树。它们又看见了小朋友，它们向前走，又看见了新东西。它们又看见了太阳，它把看到的事情记在心里。",
+        "风把树叶吹得哗哗响，小朋友赶紧躲到大树下面。",
         "rain|cloud,tree,child,sun"
       ],
       [
-        "风轻轻吹过来，天气真好。它们又看见了云朵，路边的小花也点头，好像在说你好。它们又看见了大树，它们向前走，又看见了新东西。",
+        "雨点落下来，打在叶子上，滴滴答答。",
         "rain|cloud,tree,child"
       ],
       [
-        "它和小伙伴一起走呀走。它们又看见了云朵，小伙伴也跑过来，一起看得认真。它们又看见了大树，这真是一个快乐的早上。",
+        "大树像一把大伞，把小朋友遮得干干的。",
         "rain|cloud,tree,child,sun"
       ],
       [
-        "太阳快下山了，该回家啦。它们又看见了云朵，它把看到的事情记在心里。它们又看见了大树，“你看，就在这里！”它轻轻地说。",
+        "雨小了，小朋友从树下伸出手，接住一颗水珠。",
         "rain|cloud,tree,child"
       ],
       [
-        "“明天再来玩吧！”它开心地说。它们又看见了云朵，这真是一个快乐的早上。它们又看见了大树，大家一起数了数，都很惊喜。",
+        "云散开了，太阳出来，树叶上的水珠亮闪闪的。",
         "rain|cloud,tree,child,sun"
       ]
     ],
@@ -2867,28 +2867,28 @@ const RAW_BOOKS = [
     "id": "zh-k1-2026w48-1",
     "lang": "zh",
     "level": "k1",
-    "title": "小熊的旅行",
-    "titleEn": "Week 2026w48 · 1",
+    "title": "雨伞和小鱼",
+    "titleEn": "The Umbrella and the Fish",
     "tag": "生活 · 重复句",
     "pages": [
       [
-        "小猫醒来了。今天要去外面玩。它们又看见了雨伞，妈妈在远处招手，它们高兴地跑过去。它们又看见了小鱼，小伙伴也跑过来，一起看得认真。",
+        "屋里的桌上，放着一把小雨伞。",
         "room|umbrella,fish,child,cloud"
       ],
       [
-        "它看见了雨伞，还有小鱼。它们又看见了小朋友，它们向前走，又看见了新东西。它们又看见了太阳，大家一起数了数，都很惊喜。",
+        "鱼缸里的小鱼游过来，看着伞上的小圆点。",
         "room|umbrella,fish,child,sun"
       ],
       [
-        "风轻轻吹过来，天气真好。它们又看见了雨伞，妈妈在远处招手，它们高兴地跑过去。它们又看见了小鱼，小伙伴也跑过来，一起看得认真。",
+        "小朋友把伞撑开，立在鱼缸旁边。",
         "room|umbrella,fish,child,cloud"
       ],
       [
-        "它和小伙伴一起走呀走。它们又看见了雨伞，“你看，就在这里！”它轻轻地说。它们又看见了小鱼，它停下来仔细看了看，心里很喜欢。",
+        "小鱼游到伞的影子下面，慢慢摆尾巴。",
         "room|umbrella,fish,child,sun"
       ],
       [
-        "太阳快下山了，该回家啦。它们又看见了雨伞，风吹过来，它们开心地笑呀笑。它们又看见了小鱼，妈妈在远处招手，它们高兴地跑过去。",
+        "小朋友说：“这是你的小房子。”小鱼吐了一个泡泡。",
         "room|umbrella,fish,child,cloud"
       ]
     ],
@@ -2898,28 +2898,28 @@ const RAW_BOOKS = [
     "id": "en-k1-2026w48-2",
     "lang": "en",
     "level": "k1",
-    "title": "Sam's Small Gift",
-    "titleEn": "第 2026w48 周 · 2",
+    "title": "Nina and the Little Car",
+    "titleEn": "妮娜和小汽车",
     "tag": "Sight words · CVC",
     "pages": [
       [
-        "Nina wakes up early. It is a bright day. Then they see a bug. The sun is warm and the sky is blue. Then they see a car. \"I like it!\" says the little one.",
+        "Nina has a little blue car.",
         "day|bug,car,child,tree"
       ],
       [
-        "Nina can see a bug and a car. Then they see a sun. The sun is warm and the sky is blue. A friend comes to play. Mom waves from far away.",
+        "She pushes it along the path. It goes fast.",
         "day|bug,car,child,sun"
       ],
       [
-        "The bug is big. The car is small. Then they see a tree. They stop and look at it. A friend comes to play. \"I like it!\" says the little one.",
+        "A bug is on the path. Nina stops the car.",
         "day|bug,car,child,tree"
       ],
       [
-        "Nina and a friend walk to the beach. Then they see a bug. They walk on and see something new. Then they see a car. Look! It is so nice.",
+        "The bug walks away into the grass.",
         "day|bug,car,child,sun"
       ],
       [
-        "They play together until the sun goes down. Then they see a bug. \"I like it!\" says the little one. Then they see a car. Look! It is so nice.",
+        "\"Go, little car!\" says Nina, and off it goes.",
         "day|bug,car,child,tree"
       ]
     ],
@@ -2929,134 +2929,33 @@ const RAW_BOOKS = [
     "id": "zh-k2-2026w48-3",
     "lang": "zh",
     "level": "k2",
-    "title": "小兔子的小发现",
-    "titleEn": "Week 2026w48 · 3",
+    "title": "小鸟和小鱼",
+    "titleEn": "The Bird and the Fish",
     "tag": "自然 · 观察",
     "pages": [
       [
-        "小猫醒来了。今天要去外面玩。它们又看见了小鸟，这真是一个快乐的早上。它们又看见了小鱼，小伙伴也跑过来，一起看得认真。",
+        "小朋友在池塘边玩。水里有一条小鱼。",
         "day|bird,fish,child,cloud"
       ],
       [
-        "它看见了小鸟，还有小鱼。它们又看见了小朋友，这真是一个快乐的早上。它们又看见了太阳，大家一起数了数，都很惊喜。",
+        "小鸟落在池边，低头看水里的小鱼。",
         "day|bird,fish,child,sun"
       ],
       [
-        "风轻轻吹过来，天气真好。它们又看见了小鸟，小伙伴也跑过来，一起看得认真。它们又看见了小鱼，妈妈在远处招手，它们高兴地跑过去。",
+        "“你上来玩吧！”小鸟说。小鱼摇摇头：“我上不去。”",
         "day|bird,fish,child,cloud"
       ],
       [
-        "它和小伙伴一起走呀走。它们又看见了小鸟，风吹过来，它们开心地笑呀笑。它们又看见了小鱼，它们玩了一会儿，一点都不想回家。",
+        "小鸟衔来一片树叶，放在水面上。",
         "day|bird,fish,child,sun"
       ],
       [
-        "太阳快下山了，该回家啦。它们又看见了小鸟，路边的小花也点头，好像在说你好。它们又看见了小鱼，它们向前走，又看见了新东西。",
+        "小鱼顶着树叶游，像戴了一顶小帽子。",
         "day|bird,fish,child,cloud"
       ],
       [
-        "“明天再来玩吧！”它开心地说。它们又看见了小鸟，“你看，就在这里！”它轻轻地说。它们又看见了小鱼，它把看到的事情记在心里。",
+        "太阳照在水面上，亮亮的，两个朋友一起笑。",
         "day|bird,fish,child,sun"
-      ]
-    ],
-    "__EXP": true
-  },
-  {
-    "id": "en-p1-2026w48-4",
-    "lang": "en",
-    "level": "p1",
-    "title": "Ben's Sunny Walk",
-    "titleEn": "第 2026w48 周 · 4",
-    "tag": "Short sentences",
-    "pages": [
-      [
-        "May wakes up early. It is a bright day. Then they see a sun. \"I like it!\" says the little one. Then they see a plant. They stop and look at it.",
-        "room|sun,plant,child,tree"
-      ],
-      [
-        "May can see a sun and a plant. They walk on a little more. The birds sing in the tree. A friend comes to play. It is a very happy day.",
-        "room|sun,plant,child"
-      ],
-      [
-        "The sun is big. The plant is small. Then they see a tree. \"I like it!\" says the little one. A friend comes to play. The sun is warm and the sky is blue.",
-        "room|sun,plant,child,tree"
-      ],
-      [
-        "May and a friend walk to the garden. Then they see a sun. They are not in a hurry at all. Then they see a plant. It is a very happy day.",
-        "room|sun,plant,child"
-      ],
-      [
-        "They play together until the sun goes down. Then they see a plant. They look up and see a big cloud. Then they see a tree. They laugh and play together.",
-        "room|sun,plant,child,tree"
-      ],
-      [
-        "\"See you tomorrow!\" says May. Then they see a sun. It is a very happy day. Then they see a plant. Mom waves from far away.",
-        "room|sun,plant,child"
-      ]
-    ],
-    "__EXP": true
-  },
-  {
-    "id": "zh-p2-2026w48-5",
-    "lang": "zh",
-    "level": "p2",
-    "title": "小猫的小发现",
-    "titleEn": "Week 2026w48 · 5",
-    "tag": "友谊 · 小故事",
-    "pages": [
-      [
-        "小猫醒来了。今天要去外面玩。它们又看见了小鸟，它们向前走，又看见了新东西。它们又看见了小朋友，路边的小花也点头，好像在说你好。",
-        "forest|bird,cat,child,cloud"
-      ],
-      [
-        "它看见了小鸟，还有小猫。它们又看见了小朋友，大家一起数了数，都很惊喜。它们又看见了太阳，这真是一个快乐的早上。",
-        "forest|bird,cat,child,sun"
-      ],
-      [
-        "风轻轻吹过来，天气真好。它们又看见了小鸟，它们向前走，又看见了新东西。它们又看见了小猫，路边的小花也点头，好像在说你好。",
-        "forest|bird,cat,child,cloud"
-      ],
-      [
-        "它和小伙伴一起走呀走。它们又看见了小鸟，它停下来仔细看了看，心里很喜欢。它们又看见了小猫，它们玩了一会儿，一点都不想回家。",
-        "forest|bird,cat,child,sun"
-      ],
-      [
-        "太阳快下山了，该回家啦。它们又看见了小鸟，它把看到的事情记在心里。它们又看见了小猫，太阳照在身上，暖暖的，真舒服。",
-        "forest|bird,cat,child,cloud"
-      ],
-      [
-        "“明天再来玩吧！”它开心地说。它们又看见了小鸟，它们向前走，又看见了新东西。它们又看见了小猫，大家一起数了数，都很惊喜。",
-        "forest|bird,cat,child,sun"
-      ]
-    ],
-    "__EXP": true
-  },
-  {
-    "id": "zh-k1-2026w49-1",
-    "lang": "zh",
-    "level": "k1",
-    "title": "小兔子的小发现",
-    "titleEn": "Week 2026w49 · 1",
-    "tag": "生活 · 重复句",
-    "pages": [
-      [
-        "小猫醒来了。今天要去外面玩。它们又看见了太阳，风吹过来，它们开心地笑呀笑。它们又看见了小狗，妈妈在远处招手，它们高兴地跑过去。",
-        "day|sun,dog,child,cloud"
-      ],
-      [
-        "它看见了太阳，还有小狗。它们又看见了小朋友，“你看，就在这里！”它轻轻地说。小伙伴也跟着跑过来，大家一起数了数，都很惊喜。",
-        "day|sun,dog,child"
-      ],
-      [
-        "风轻轻吹过来，天气真好。它们又看见了太阳，这真是一个快乐的早上。它们又看见了小狗，小伙伴也跑过来，一起看得认真。",
-        "day|sun,dog,child,cloud"
-      ],
-      [
-        "它和小伙伴一起走呀走。它们又看见了太阳，这真是一个快乐的早上。它们又看见了小狗，大家一起数了数，都很惊喜。",
-        "day|sun,dog,child"
-      ],
-      [
-        "太阳快下山了，该回家啦。它们又看见了小狗，它们玩了一会儿，一点都不想回家。它们又看见了小朋友，风吹过来，它们开心地笑呀笑。",
-        "day|sun,dog,child,cloud"
       ]
     ],
     "__EXP": true
@@ -3065,64 +2964,29 @@ const RAW_BOOKS = [
     "id": "en-k1-2026w49-2",
     "lang": "en",
     "level": "k1",
-    "title": "May's Sunny Walk",
-    "titleEn": "第 2026w49 周 · 2",
+    "title": "Tom and the Kite",
+    "titleEn": "汤姆和风筝",
     "tag": "Sight words · CVC",
     "pages": [
       [
-        "Tom wakes up early. It is a bright day. Then they see a sun. They walk on and see something new. Then they see a kite. They stop and look at it.",
+        "Tom has a kite. It is red and yellow.",
         "day|sun,kite,child,tree"
       ],
       [
-        "Tom can see a sun and a kite. They walk on a little more. Look! It is so nice. A friend comes to play. The little friend runs over, too.",
+        "He runs and runs, and the kite goes up.",
         "day|sun,kite,child"
       ],
       [
-        "The sun is big. The kite is small. Then they see a tree. They stop and look at it. A friend comes to play. They look up and see a big cloud.",
+        "The sun is bright. The kite flies high.",
         "day|sun,kite,child,tree"
       ],
       [
-        "Tom and a friend walk to the park. Then they see a sun. Mom waves from far away. Then they see a kite. The sun is warm and the sky is blue.",
+        "The wind stops. The kite comes down.",
         "day|sun,kite,child"
       ],
       [
-        "They play together until the sun goes down. Then they see a kite. The little friend runs over, too. Then they see a tree. Look! It is so nice.",
+        "Tom picks it up and smiles. \"Again tomorrow.\"",
         "day|sun,kite,child,tree"
-      ]
-    ],
-    "__EXP": true
-  },
-  {
-    "id": "zh-k2-2026w49-3",
-    "lang": "zh",
-    "level": "k2",
-    "title": "小熊的小发现",
-    "titleEn": "Week 2026w49 · 3",
-    "tag": "自然 · 观察",
-    "pages": [
-      [
-        "小猫醒来了。今天要去外面玩。它们又看见了大树，“你看，就在这里！”它轻轻地说。它们又看见了花朵，它把看到的事情记在心里。",
-        "night|tree,flower,child,cloud"
-      ],
-      [
-        "它看见了大树，还有花朵。它们又看见了小朋友，路边的小花也点头，好像在说你好。它们又看见了太阳，它们向前走，又看见了新东西。",
-        "night|tree,flower,child,sun"
-      ],
-      [
-        "风轻轻吹过来，天气真好。它们又看见了大树，小伙伴也跑过来，一起看得认真。它们又看见了花朵，这真是一个快乐的早上。",
-        "night|tree,flower,child,cloud"
-      ],
-      [
-        "它和小伙伴一起走呀走。它们又看见了大树，风吹过来，它们开心地笑呀笑。它们又看见了花朵，路边的小花也点头，好像在说你好。",
-        "night|tree,flower,child,sun"
-      ],
-      [
-        "太阳快下山了，该回家啦。它们又看见了大树，大家一起数了数，都很惊喜。它们又看见了花朵，“你看，就在这里！”它轻轻地说。",
-        "night|tree,flower,child,cloud"
-      ],
-      [
-        "“明天再来玩吧！”它开心地说。它们又看见了大树，它们向前走，又看见了新东西。它们又看见了花朵，它把看到的事情记在心里。",
-        "night|tree,flower,child,sun"
       ]
     ],
     "__EXP": true
@@ -3131,32 +2995,32 @@ const RAW_BOOKS = [
     "id": "en-p1-2026w49-4",
     "lang": "en",
     "level": "p1",
-    "title": "Ben's Small Gift",
-    "titleEn": "第 2026w49 周 · 4",
+    "title": "Nina at the Sea",
+    "titleEn": "妮娜在海边",
     "tag": "Short sentences",
     "pages": [
       [
-        "Nina wakes up early. It is a bright day. Then they see a boat. The sun is warm and the sky is blue. Then they see a seaweed. \"I like it!\" says the little one.",
+        "Nina goes to the sea with Dad.",
         "day|boat,seaweed,child,tree"
       ],
       [
-        "Nina can see a boat and a seaweed. Then they see a sun. They walk on and see something new. A friend comes to play. They stop and look at it.",
+        "She sees a small white boat.",
         "day|boat,seaweed,child,sun"
       ],
       [
-        "The boat is big. The seaweed is small. Then they see a tree. The sun is warm and the sky is blue. A friend comes to play. \"I like it!\" says the little one.",
+        "Something green is in the water. It is seaweed.",
         "day|boat,seaweed,child,tree"
       ],
       [
-        "Nina and a friend walk to the beach. Then they see a boat. They are not in a hurry at all. Then they see a seaweed. They walk on and see something new.",
+        "Nina pulls the seaweed out. A little crab is inside!",
         "day|boat,seaweed,child,sun"
       ],
       [
-        "They play together until the sun goes down. Then they see a boat. Look! It is so nice. Then they see a seaweed. They walk on and see something new.",
+        "She puts it back in the water.",
         "day|boat,seaweed,child,tree"
       ],
       [
-        "\"See you tomorrow!\" says Nina. Then they see a boat. They stop and look at it. Then they see a seaweed. \"I like it!\" says the little one.",
+        "\"Bye, crab,\" says Nina. The boat sails away.",
         "day|boat,seaweed,child,sun"
       ]
     ],
@@ -3166,32 +3030,32 @@ const RAW_BOOKS = [
     "id": "zh-p2-2026w49-5",
     "lang": "zh",
     "level": "p2",
-    "title": "小熊的一天",
-    "titleEn": "Week 2026w49 · 5",
+    "title": "晚上的小狗",
+    "titleEn": "The Dog at Night",
     "tag": "友谊 · 小故事",
     "pages": [
       [
-        "小猫醒来了。今天要去外面玩。它们又看见了小狗，它们向前走，又看见了新东西。它们又看见了云朵，大家一起数了数，都很惊喜。",
+        "晚上，小朋友睡不着，抱着小狗坐在门口。",
         "night|dog,cloud,child"
       ],
       [
-        "它看见了小狗，还有云朵。它们又看见了小朋友，它把看到的事情记在心里。它们又看见了太阳，太阳照在身上，暖暖的，真舒服。",
+        "一片云慢慢飘过来，把月亮挡住了一半。",
         "night|dog,cloud,child,sun"
       ],
       [
-        "风轻轻吹过来，天气真好。它们又看见了小狗，太阳照在身上，暖暖的，真舒服。它们又看见了云朵，它把看到的事情记在心里。",
+        "院子暗下来，小狗往小朋友怀里挤了挤。",
         "night|dog,cloud,child"
       ],
       [
-        "它和小伙伴一起走呀走。它们又看见了小狗，它们玩了一会儿，一点都不想回家。它们又看见了云朵，它停下来仔细看了看，心里很喜欢。",
+        "小朋友想起妈妈说过：“云走了，月亮还会出来。”",
         "night|dog,cloud,child,sun"
       ],
       [
-        "太阳快下山了，该回家啦。它们又看见了小狗，太阳照在身上，暖暖的，真舒服。它们又看见了云朵，它把看到的事情记在心里。",
+        "他数着自己的呼吸，一、二、三……",
         "night|dog,cloud,child"
       ],
       [
-        "“明天再来玩吧！”它开心地说。它们又看见了小狗，它们向前走，又看见了新东西。它们又看见了云朵，路边的小花也点头，好像在说你好。",
+        "云真的走了，月光照在他们身上，两个都睡着了。",
         "night|dog,cloud,child,sun"
       ]
     ],
@@ -3201,28 +3065,28 @@ const RAW_BOOKS = [
     "id": "zh-k1-2026w50-1",
     "lang": "zh",
     "level": "k1",
-    "title": "小猫的旅行",
-    "titleEn": "Week 2026w50 · 1",
+    "title": "花朵和小鸟",
+    "titleEn": "The Flower and the Bird",
     "tag": "生活 · 重复句",
     "pages": [
       [
-        "小猫醒来了。今天要去外面玩。它们又看见了花朵，它们向前走，又看见了新东西。它们又看见了小鸟，大家一起数了数，都很惊喜。",
+        "夜里，花园里开了一朵小白花。",
         "night|flower,bird,child,cloud"
       ],
       [
-        "它看见了花朵，还有小鸟。它们又看见了小朋友，妈妈在远处招手，它们高兴地跑过去。它们又看见了太阳，小伙伴也跑过来，一起看得认真。",
+        "小鸟睡在树枝上，听见了花开的声音。",
         "night|flower,bird,child,sun"
       ],
       [
-        "风轻轻吹过来，天气真好。它们又看见了花朵，它们向前走，又看见了新东西。它们又看见了小鸟，它把看到的事情记在心里。",
+        "它飞下来，用嘴碰了碰花瓣。",
         "night|flower,bird,child,cloud"
       ],
       [
-        "它和小伙伴一起走呀走。它们又看见了花朵，它们玩了一会儿，一点都不想回家。它们又看见了小鸟，小伙伴也跑过来，一起看得认真。",
+        "花瓣上有露水，凉凉的，亮亮的。",
         "night|flower,bird,child,sun"
       ],
       [
-        "太阳快下山了，该回家啦。它们又看见了花朵，它把看到的事情记在心里。它们又看见了小鸟，“你看，就在这里！”它轻轻地说。",
+        "小鸟又飞回树上，陪着小花一起睡。",
         "night|flower,bird,child,cloud"
       ]
     ],
@@ -3232,28 +3096,28 @@ const RAW_BOOKS = [
     "id": "en-k1-2026w50-2",
     "lang": "en",
     "level": "k1",
-    "title": "Mia's Sunny Walk",
-    "titleEn": "第 2026w50 周 · 2",
+    "title": "Sue and the Duck",
+    "titleEn": "苏和小鸭",
     "tag": "Sight words · CVC",
     "pages": [
       [
-        "Sue wakes up early. It is a bright day. Then they see a duck. They look up and see a big cloud. Then they see a box. They laugh and play together.",
+        "Sue sees a duck by the tree.",
         "day|duck,box,child,tree"
       ],
       [
-        "Sue can see a duck and a box. Then they see a sun. Look! It is so nice. A friend comes to play. The little friend runs over, too.",
+        "The duck looks into a box.",
         "day|duck,box,child,sun"
       ],
       [
-        "The duck is big. The box is small. Then they see a tree. \"I like it!\" says the little one. A friend comes to play. The sun is warm and the sky is blue.",
+        "There is bread in the box.",
         "day|duck,box,child,tree"
       ],
       [
-        "Sue and a friend walk to the library. Then they see a duck. They look up and see a big cloud. Then they see a box. They stop and look at it.",
+        "The duck eats the bread.",
         "day|duck,box,child,sun"
       ],
       [
-        "They play together until the sun goes down. Then they see a duck. \"I like it!\" says the little one. Then they see a box. The sun is warm and the sky is blue.",
+        "\"You were hungry!\" says Sue, and she laughs.",
         "day|duck,box,child,tree"
       ]
     ],
@@ -3263,32 +3127,32 @@ const RAW_BOOKS = [
     "id": "zh-k2-2026w50-3",
     "lang": "zh",
     "level": "k2",
-    "title": "小熊的礼物",
-    "titleEn": "Week 2026w50 · 3",
+    "title": "夜里的小鸟",
+    "titleEn": "The Bird at Night",
     "tag": "自然 · 观察",
     "pages": [
       [
-        "小猫醒来了。今天要去外面玩。它们又看见了小鸟，“你看，就在这里！”它轻轻地说。它们又看见了云朵，它把看到的事情记在心里。",
+        "夜里，小朋友站在窗边，看天上的云。",
         "night|bird,cloud,child"
       ],
       [
-        "它看见了小鸟，还有云朵。它们又看见了小朋友，大家一起数了数，都很惊喜。它们又看见了太阳，这真是一个快乐的早上。",
+        "一只小鸟也站在窗台上，抬头看。",
         "night|bird,cloud,child,sun"
       ],
       [
-        "风轻轻吹过来，天气真好。它们又看见了小鸟，风吹过来，它们开心地笑呀笑。它们又看见了云朵，它们玩了一会儿，一点都不想回家。",
+        "云是灰的，慢慢遮住了星星。",
         "night|bird,cloud,child"
       ],
       [
-        "它和小伙伴一起走呀走。它们又看见了小鸟，它把看到的事情记在心里。它们又看见了云朵，“你看，就在这里！”它轻轻地说。",
+        "小鸟想：“星星会不会冷？”",
         "night|bird,cloud,child,sun"
       ],
       [
-        "太阳快下山了，该回家啦。它们又看见了小鸟，太阳照在身上，暖暖的，真舒服。它们又看见了云朵，妈妈在远处招手，它们高兴地跑过去。",
+        "云飘走了，星星又出来了，一闪一闪。",
         "night|bird,cloud,child"
       ],
       [
-        "“明天再来玩吧！”它开心地说。它们又看见了小鸟，这真是一个快乐的早上。它们又看见了云朵，小伙伴也跑过来，一起看得认真。",
+        "小朋友笑了：“原来星星不怕冷。”",
         "night|bird,cloud,child,sun"
       ]
     ],
@@ -3298,73 +3162,37 @@ const RAW_BOOKS = [
     "id": "en-p1-2026w50-4",
     "lang": "en",
     "level": "p1",
-    "title": "May's Little Friend",
-    "titleEn": "第 2026w50 周 · 4",
+    "title": "Lily and the Star",
+    "titleEn": "莉莉和星星",
     "tag": "Short sentences",
     "pages": [
       [
-        "Lily wakes up early. It is a bright day. Then they see a star. The sun is warm and the sky is blue. Then they see a cloud. \"I like it!\" says the little one.",
+        "It is night. Lily looks out of the window.",
         "room|star,cloud,child,tree"
       ],
       [
-        "Lily can see a star and a cloud. Then they see a sun. They laugh and play together. A friend comes to play. The birds sing in the tree.",
+        "She can see one star. It is very small.",
         "room|star,cloud,child,sun"
       ],
       [
-        "The star is big. The cloud is small. Then they see a tree. They walk on and see something new. A friend comes to play. They are not in a hurry at all.",
+        "A cloud comes. The star is gone.",
         "room|star,cloud,child,tree"
       ],
       [
-        "Lily and a friend walk to the park. Then they see a star. The birds sing in the tree. Then they see a cloud. The little friend runs over, too.",
+        "Lily waits by the window.",
         "room|star,cloud,child,sun"
       ],
       [
-        "They play together until the sun goes down. Then they see a star. Mom waves from far away. Then they see a cloud. The sun is warm and the sky is blue.",
+        "The cloud moves away. The star is back.",
         "room|star,cloud,child,tree"
       ],
       [
-        "\"See you tomorrow!\" says Lily. Then they see a star. Mom waves from far away. Then they see a cloud. It is a very happy day.",
+        "\"You came back,\" says Lily, and she goes to sleep.",
         "room|star,cloud,child,sun"
       ]
     ],
     "__EXP": true
   },
-  {
-    "id": "zh-p2-2026w50-5",
-    "lang": "zh",
-    "level": "p2",
-    "title": "小熊的一天",
-    "titleEn": "Week 2026w50 · 5",
-    "tag": "友谊 · 小故事",
-    "pages": [
-      [
-        "小猫醒来了。今天要去外面玩。它们又看见了小鱼，它停下来仔细看了看，心里很喜欢。它们又看见了云朵，这真是一个快乐的早上。",
-        "sea|fish,cloud,child"
-      ],
-      [
-        "它看见了小鱼，还有云朵。它们又看见了小朋友，它们玩了一会儿，一点都不想回家。它们又看见了太阳，小伙伴也跑过来，一起看得认真。",
-        "sea|fish,cloud,child,sun"
-      ],
-      [
-        "风轻轻吹过来，天气真好。它们又看见了小鱼，它们向前走，又看见了新东西。它们又看见了云朵，大家一起数了数，都很惊喜。",
-        "sea|fish,cloud,child"
-      ],
-      [
-        "它和小伙伴一起走呀走。它们又看见了小鱼，它们向前走，又看见了新东西。它们又看见了云朵，路边的小花也点头，好像在说你好。",
-        "sea|fish,cloud,child,sun"
-      ],
-      [
-        "太阳快下山了，该回家啦。它们又看见了小鱼，小伙伴也跑过来，一起看得认真。它们又看见了云朵，妈妈在远处招手，它们高兴地跑过去。",
-        "sea|fish,cloud,child"
-      ],
-      [
-        "“明天再来玩吧！”它开心地说。它们又看见了小鱼，小伙伴也跑过来，一起看得认真。它们又看见了云朵，这真是一个快乐的早上。",
-        "sea|fish,cloud,child,sun"
-      ]
-    ],
-    "__EXP": true
-  },
-
   /* ---------- v123 小智冒险系列（上线即读 · 真实立绘 + 完整故事） ---------- */
   /* __REWRITE123 */
   {
@@ -5149,558 +4977,6 @@ const RAW_BOOKS = [
     ]
   },
   {
-    "id": "zh-p1-b-gastly-2026w51-4",
-    "lang": "zh",
-    "level": "p1",
-    "title": "火箭队又来了",
-    "titleEn": "Team Rocket Strikes Again",
-    "tag": "经典场景 · 团结协作",
-    "always": true,
-    "pages": [
-      [
-        "这一天，火箭队的武藏、小次郎和喵喵收到坂木老大的命令：“这次一定要抓住小智的鬼斯！”",
-        "day|jessie,james,meowth,boss"
-      ],
-      [
-        "他们在岩洞设下一张大网，还把红白气球停在旁边。果然翁站在气球上，望着远方。",
-        "day|jessie,james,meowth,boss"
-      ],
-      [
-        "小智和伙伴们来到岩洞。他刚走两步，脚下一滑，差点踩到网绳。皮卡丘急忙叫了一声。",
-        "day|ash,pikachu,bulbasaur,gastly"
-      ],
-      [
-        "“不好，是陷阱！”小智话音刚落，大网“哗”地从天而降，把鬼斯罩在了里面。",
-        "day|ash,pikachu,bulbasaur,gastly"
-      ],
-      [
-        "武藏得意地大笑：“哈哈，这次你们跑不掉了！”小次郎举着气球绳，喵喵蹦蹦跳跳。",
-        "day|ash,pikachu,bulbasaur,gastly"
-      ],
-      [
-        "小智没有慌。他蹲下来，凑近伙伴们小声说：“别怕，我们一起用力，一定能救出鬼斯。”",
-        "day|ash,pikachu,bulbasaur,gastly"
-      ],
-      [
-        "“一、二、三！”小智大喊。妙蛙种子的藤蔓撑开大网，小火龙的火烧断了绳结。",
-        "day|ash,pikachu,bulbasaur,gastly"
-      ],
-      [
-        "大网破了一个大洞！杰尼龟喷出凉凉的水，把网彻底冲开。鬼斯一下子跳了出来。",
-        "day|ash,pikachu,bulbasaur,gastly"
-      ],
-      [
-        "“大家一起上！”小智举起手。四道光亮聚在一起，像一道彩虹冲向红白气球。",
-        "day|ash,pikachu,bulbasaur,gastly"
-      ],
-      [
-        "“轰”的一声，武藏、小次郎、喵喵和果然翁连同气球一起飞上了天，越来越小。",
-        "night|jessie,james,meowth,wobbuffet,bolt"
-      ],
-      [
-        "天上飘来一句大声的话：“好讨厌的感觉！我们还会回来的！”喵喵的声音最后传来：“喵——下次一定！”",
-        "night|jessie,james,meowth,wobbuffet,bolt"
-      ],
-      [
-        "小智挥挥手说：“随时欢迎，不过下次要先把网收好哦！”夕阳下，伙伴们围着鬼斯，开心地笑了。",
-        "night|jessie,james,meowth,wobbuffet,bolt"
-      ]
-    ],
-    "pinyin": [
-      [
-        "zhè",
-        "yī",
-        "tiān",
-        "",
-        "huǒ",
-        "jiàn",
-        "duì",
-        "de",
-        "wǔ",
-        "cáng",
-        "",
-        "xiǎo",
-        "cì",
-        "láng",
-        "hé",
-        "miāo",
-        "miāo",
-        "shōu",
-        "dào",
-        "bǎn",
-        "mù",
-        "lǎo",
-        "dà",
-        "de",
-        "mìng",
-        "lìng",
-        "",
-        "",
-        "zhè",
-        "cì",
-        "yī",
-        "dìng",
-        "yào",
-        "zhuā",
-        "zhù",
-        "xiǎo",
-        "zhì",
-        "de",
-        "",
-        "",
-        "",
-        ""
-      ],
-      [
-        "tā",
-        "men",
-        "zài",
-        "yán",
-        "dòng",
-        "shè",
-        "xià",
-        "yī",
-        "zhāng",
-        "dà",
-        "wǎng",
-        "",
-        "hái",
-        "bǎ",
-        "hóng",
-        "bái",
-        "qì",
-        "qiú",
-        "tíng",
-        "zài",
-        "páng",
-        "biān",
-        "",
-        "guǒ",
-        "rán",
-        "wēng",
-        "zhàn",
-        "zài",
-        "qì",
-        "qiú",
-        "shàng",
-        "",
-        "wàng",
-        "zhe",
-        "yuǎn",
-        "fāng",
-        ""
-      ],
-      [
-        "xiǎo",
-        "zhì",
-        "hé",
-        "huǒ",
-        "bàn",
-        "men",
-        "lái",
-        "dào",
-        "yán",
-        "dòng",
-        "",
-        "tā",
-        "gāng",
-        "zǒu",
-        "liǎng",
-        "bù",
-        "",
-        "jiǎo",
-        "xià",
-        "yī",
-        "huá",
-        "",
-        "chà",
-        "diǎn",
-        "cǎi",
-        "dào",
-        "wǎng",
-        "shéng",
-        "",
-        "pí",
-        "kǎ",
-        "qiū",
-        "jí",
-        "máng",
-        "jiào",
-        "le",
-        "yī",
-        "shēng",
-        ""
-      ],
-      [
-        "",
-        "bù",
-        "hǎo",
-        "",
-        "shì",
-        "xiàn",
-        "jǐng",
-        "",
-        "",
-        "xiǎo",
-        "zhì",
-        "huà",
-        "yīn",
-        "gāng",
-        "luò",
-        "",
-        "dà",
-        "wǎng",
-        "",
-        "huā",
-        "",
-        "dì",
-        "cóng",
-        "tiān",
-        "ér",
-        "jiàng",
-        "",
-        "bǎ",
-        "",
-        "",
-        "zhào",
-        "zài",
-        "le",
-        "lǐ",
-        "miàn",
-        ""
-      ],
-      [
-        "wǔ",
-        "cáng",
-        "dé",
-        "yì",
-        "dì",
-        "dà",
-        "xiào",
-        "",
-        "",
-        "hā",
-        "hā",
-        "",
-        "zhè",
-        "cì",
-        "nǐ",
-        "men",
-        "pǎo",
-        "bù",
-        "diào",
-        "le",
-        "",
-        "",
-        "xiǎo",
-        "cì",
-        "láng",
-        "jǔ",
-        "zhe",
-        "qì",
-        "qiú",
-        "shéng",
-        "",
-        "miāo",
-        "miāo",
-        "bèng",
-        "bèng",
-        "tiào",
-        "tiào",
-        ""
-      ],
-      [
-        "xiǎo",
-        "zhì",
-        "méi",
-        "yǒu",
-        "huāng",
-        "",
-        "tā",
-        "dūn",
-        "xià",
-        "lái",
-        "",
-        "còu",
-        "jìn",
-        "huǒ",
-        "bàn",
-        "men",
-        "xiǎo",
-        "shēng",
-        "shuō",
-        "",
-        "",
-        "bié",
-        "pà",
-        "",
-        "wǒ",
-        "men",
-        "yī",
-        "qǐ",
-        "yòng",
-        "lì",
-        "",
-        "yī",
-        "dìng",
-        "néng",
-        "",
-        "chū",
-        "",
-        "",
-        "",
-        ""
-      ],
-      [
-        "",
-        "yī",
-        "",
-        "èr",
-        "",
-        "sān",
-        "",
-        "",
-        "xiǎo",
-        "zhì",
-        "dà",
-        "hǎn",
-        "",
-        "miào",
-        "wā",
-        "zhǒng",
-        "zi",
-        "de",
-        "téng",
-        "màn",
-        "chēng",
-        "kāi",
-        "dà",
-        "wǎng",
-        "",
-        "xiǎo",
-        "huǒ",
-        "lóng",
-        "de",
-        "huǒ",
-        "shāo",
-        "duàn",
-        "le",
-        "shéng",
-        "jié",
-        ""
-      ],
-      [
-        "dà",
-        "wǎng",
-        "pò",
-        "le",
-        "yī",
-        "gè",
-        "dà",
-        "dòng",
-        "",
-        "jié",
-        "ní",
-        "guī",
-        "pēn",
-        "chū",
-        "liáng",
-        "liáng",
-        "de",
-        "shuǐ",
-        "",
-        "bǎ",
-        "wǎng",
-        "chè",
-        "dǐ",
-        "chōng",
-        "kāi",
-        "",
-        "",
-        "",
-        "yī",
-        "xià",
-        "zi",
-        "tiào",
-        "le",
-        "chū",
-        "lái",
-        ""
-      ],
-      [
-        "",
-        "dà",
-        "jiā",
-        "yī",
-        "qǐ",
-        "shàng",
-        "",
-        "",
-        "xiǎo",
-        "zhì",
-        "jǔ",
-        "qǐ",
-        "shǒu",
-        "",
-        "sì",
-        "dào",
-        "guāng",
-        "liàng",
-        "jù",
-        "zài",
-        "yī",
-        "qǐ",
-        "",
-        "xiàng",
-        "yī",
-        "dào",
-        "cǎi",
-        "hóng",
-        "chōng",
-        "xiàng",
-        "hóng",
-        "bái",
-        "qì",
-        "qiú",
-        ""
-      ],
-      [
-        "",
-        "hōng",
-        "",
-        "de",
-        "yī",
-        "shēng",
-        "",
-        "wǔ",
-        "cáng",
-        "",
-        "xiǎo",
-        "cì",
-        "láng",
-        "",
-        "miāo",
-        "miāo",
-        "hé",
-        "guǒ",
-        "rán",
-        "wēng",
-        "lián",
-        "tóng",
-        "qì",
-        "qiú",
-        "yī",
-        "qǐ",
-        "fēi",
-        "shàng",
-        "le",
-        "tiān",
-        "",
-        "yuè",
-        "lái",
-        "yuè",
-        "xiǎo",
-        ""
-      ],
-      [
-        "tiān",
-        "shàng",
-        "piāo",
-        "lái",
-        "yī",
-        "jù",
-        "dà",
-        "shēng",
-        "de",
-        "huà",
-        "",
-        "",
-        "hǎo",
-        "tǎo",
-        "yàn",
-        "de",
-        "gǎn",
-        "jué",
-        "",
-        "wǒ",
-        "men",
-        "hái",
-        "huì",
-        "huí",
-        "lái",
-        "de",
-        "",
-        "",
-        "miāo",
-        "miāo",
-        "de",
-        "shēng",
-        "yīn",
-        "zuì",
-        "hòu",
-        "chuán",
-        "lái",
-        "",
-        "",
-        "miāo",
-        "",
-        "",
-        "xià",
-        "cì",
-        "yī",
-        "dìng",
-        "",
-        ""
-      ],
-      [
-        "xiǎo",
-        "zhì",
-        "huī",
-        "huī",
-        "shǒu",
-        "shuō",
-        "",
-        "",
-        "suí",
-        "shí",
-        "huān",
-        "yíng",
-        "",
-        "bù",
-        "guò",
-        "xià",
-        "cì",
-        "yào",
-        "xiān",
-        "bǎ",
-        "wǎng",
-        "shōu",
-        "hǎo",
-        "ó",
-        "",
-        "",
-        "xī",
-        "yáng",
-        "xià",
-        "",
-        "huǒ",
-        "bàn",
-        "men",
-        "wéi",
-        "zhe",
-        "",
-        "",
-        "",
-        "kāi",
-        "xīn",
-        "dì",
-        "xiào",
-        "le",
-        ""
-      ]
-    ]
-  },
-  {
     "id": "en-k2-a-bulbasaur-2026w51-5",
     "lang": "en",
     "level": "k2",
@@ -5769,51 +5045,51 @@ const RAW_BOOKS = [
     "always": true,
     "pages": [
       [
-        "Ash and Pikachu come to the forest. The sun is warm and the birds are singing. \"We will find a new friend today!\" says Ash.",
+        "Ash and Pikachu walk into a quiet forest. \"Someone is hiding here,\" says Ash.",
         "day|ash,eevee,bulbasaur,tree"
       ],
       [
-        "They hear a soft sound in the grass. Ash looks closer. A Eevee is looking back with big round eyes.",
+        "Something small and brown peeks out from behind a tree. It is an Eevee!",
         "day|pikachu,eevee,tree"
       ],
       [
-        "\"Eevee!\" Ash calls softly. But the Eevee uses its fluffy tail to block the way.",
+        "Eevee's fur stands up. It is scared of the two strangers.",
         "day|ash,eevee,bulbasaur,tree,cloud"
       ],
       [
-        "The Eevee is very strong. Pikachu can hardly keep up. Ash steps back and watches carefully.",
+        "Pikachu steps forward slowly and says hello in a soft voice.",
         "day|pikachu,eevee,tree"
       ],
       [
-        "Ash sees the Eevee is not angry. It only wants to guard its little home. \"Do not worry,\" he says. \"We will not hurt you.\"",
+        "Eevee takes one step, then another. Its tail is shaking.",
         "day|ash,eevee,bulbasaur,tree"
       ],
       [
-        "Pikachu comes closer and rubs the Eevee. The Eevee stops. Its fluffy tail slowly goes away.",
+        "A loud crack! A branch falls across the path.",
         "day|pikachu,eevee,tree,cloud"
       ],
       [
-        "Bulbasaur and Charmander come to help. Together they tidy up everything. The Eevee watches with bright eyes.",
+        "Eevee is trapped between the branch and the tree. It cries out.",
         "day|ash,eevee,bulbasaur,tree"
       ],
       [
-        "\"So you came to help me,\" says the Eevee. It looks down, a little shy.",
+        "Ash lifts the branch with both hands. Bulbasaur holds it with two vines.",
         "day|pikachu,eevee,tree"
       ],
       [
-        "Ash takes out a Poké Ball. \"Eevee, will you travel with me?\" he asks gently.",
+        "The path is clear. Eevee looks at Ash, then at Pikachu.",
         "day|ash,eevee,bulbasaur,tree,cloud"
       ],
       [
-        "The Eevee looks at Ash and his friends. It nods with a smile.",
+        "Eevee rubs its cheek on Pikachu's arm. They are friends now.",
         "day|pikachu,eevee,tree"
       ],
       [
-        "A flash of light, and the Eevee jumps into the Ball. \"Hooray! We have a new friend!\" Ash cheers.",
+        "Ash holds out a ball. \"Will you come with us?\" Eevee nods.",
         "night|ash,eevee,bulbasaur,tree"
       ],
       [
-        "The sunset paints the forest gold. \"Who will we meet tomorrow?\" Ash asks. It is a very happy day.",
+        "The sun goes down. Ash looks at the ball and smiles. \"A new friend!\"",
         "night|pikachu,eevee,tree,cloud"
       ]
     ]
@@ -5877,66 +5153,7 @@ const RAW_BOOKS = [
       ]
     ]
   },
-  {
-    "id": "en-p1-b-rattata-2026w51-8",
-    "lang": "en",
-    "level": "p1",
-    "title": "Team Rocket Strikes Again",
-    "titleEn": "火箭队又来了",
-    "tag": "Classic scene · Teamwork",
-    "always": true,
-    "pages": [
-      [
-        "One day, Jessie, James and Meowth get an order from their boss Giovanni: \"Catch Ash's Rattata this time!\"",
-        "day|jessie,james,meowth,boss"
-      ],
-      [
-        "They set a big net in the cave and park their red-and-white balloon nearby. Wobbuffet stands on the balloon, looking far away.",
-        "day|jessie,james,meowth,boss"
-      ],
-      [
-        "Ash and his friends come to the cave. He slips and almost steps on the net rope. Pikachu calls out a warning.",
-        "day|ash,pikachu,bulbasaur,rattata"
-      ],
-      [
-        "\"It is a trap!\" Ash cries. The net falls with a whoosh and catches the Rattata.",
-        "day|ash,pikachu,bulbasaur,rattata"
-      ],
-      [
-        "Jessie laughs, \"Now you cannot escape!\" James holds the balloon rope, and Meowth bounces up and down.",
-        "day|ash,pikachu,bulbasaur,rattata"
-      ],
-      [
-        "Ash does not panic. He leans close and whispers, \"Do not worry. We will work together and save Rattata.\"",
-        "day|ash,pikachu,bulbasaur,rattata"
-      ],
-      [
-        "\"One, two, three!\" Ash shouts. Bulbasaur's vines hold the net open, and Charmander's flame burns the rope.",
-        "day|ash,pikachu,bulbasaur,rattata"
-      ],
-      [
-        "The net tears open! Squirtle sprays cool water and washes it away. The Rattata jumps out in one bound.",
-        "day|ash,pikachu,bulbasaur,rattata"
-      ],
-      [
-        "\"All together now!\" Ash raises his hand. Four beams of light join like a rainbow and rush at the balloon.",
-        "day|ash,pikachu,bulbasaur,rattata"
-      ],
-      [
-        "With a boom, Jessie, James, Meowth and Wobbuffet fly into the sky with their balloon, getting smaller and smaller.",
-        "night|jessie,james,meowth,wobbuffet,bolt"
-      ],
-      [
-        "A loud voice floats down: \"We are blasting off again!\" And Meowth's voice trails behind: \"Meow -- next time for sure!\"",
-        "night|jessie,james,meowth,wobbuffet,bolt"
-      ],
-      [
-        "\"You are welcome anytime. But put away your net next time,\" Ash waves. Under the sunset, the friends gather around Rattata and smile.",
-        "night|jessie,james,meowth,wobbuffet,bolt"
-      ]
-    ]
-  },
-];
+  ];
 
 /* 规范化：pages 由 [text, art] 转成对象，并补上顺序号 */
 const BOOKS = RAW_BOOKS.map((b,i)=>({

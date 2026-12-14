@@ -53,8 +53,28 @@ for (const b of BOOKS) {
   if (!svg.startsWith('<svg') || svg.length < 300) err(tag + ' 封面 SVG 渲染异常');
 }
 
-const per = BOOK_RELEASE.perWeek;
-const rem = BOOKS.length % per;
+/* 查重：云端每周自动补书时最容易出的问题——同一套句型换几个名词就上架，
+   孩子在书架上看到两本一样的书。这里按正文 4-gram Jaccard 与标题双重把关。 */
+function shingles(s, n) {
+  const out = new Set(), t = s.replace(/[\s，。、“”？！：；…—'"]/g, '');
+  for (let i = 0; i + n <= t.length; i++) out.add(t.slice(i, i + n));
+  return out;
+}
+const SH = BOOKS.map(b => shingles(b.pages.map(p => p.t).join(''), 4));
+const DUP_LIMIT = 0.75;
+for (let i = 0; i < BOOKS.length; i++) for (let j = i + 1; j < BOOKS.length; j++) {
+  if (BOOKS[i].lang !== BOOKS[j].lang) continue;
+  let n = 0; for (const x of SH[i]) if (SH[j].has(x)) n++;
+  const jac = n / (SH[i].size + SH[j].size - n);
+  if (jac >= DUP_LIMIT) err(`[${BOOKS[i].id}] 与 [${BOOKS[j].id}] 正文重复（相似度 ${jac.toFixed(2)} ≥ ${DUP_LIMIT}）`);
+}
+const titleSeen = new Map();
+for (const b of BOOKS) {
+  if (titleSeen.has(b.title)) err(`[${b.id}] 标题「${b.title}」与 [${titleSeen.get(b.title)}] 重复`);
+  else titleSeen.set(b.title, b.id);
+}
+
+const per = BOOK_RELEASE.perWeek;const rem = BOOKS.length % per;
 if (rem !== 0) console.log(`  ⚠ 共 ${BOOKS.length} 本，除以每周 ${per} 本余 ${rem}（余数会随下一批一起放出，可接受）`);
 
 const wk = currentBookWeek();

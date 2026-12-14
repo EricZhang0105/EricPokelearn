@@ -743,7 +743,9 @@ body.kb-open #screen-lesson{padding-bottom:250px;}   /* 键盘约 220px，留出
 .rare-reset{border-color:#9AAEC0;background:#fff;color:#5B6B7C;}
 .rare-quiz{position:fixed;inset:0;z-index:120;background:rgba(28,38,58,.55);display:flex;align-items:center;justify-content:center;padding:18px;}
 .rare-quiz.hidden{display:none;}
-.rq-box{background:#fff;border-radius:22px;padding:24px 26px;max-width:440px;width:100%;position:relative;box-shadow:0 16px 40px rgba(0,0,0,.25);text-align:center;}
+.rq-box{background:#fff;border-radius:22px;padding:24px 26px;max-width:440px;width:100%;position:relative;box-shadow:0 16px 40px rgba(0,0,0,.25);text-align:center;
+  /* v129：系统键盘弹出时由 JS 上移整张卡片，过渡别太生硬 */
+  transition:transform .16s ease;}
 .rq-close{position:absolute;right:12px;top:12px;font-size:18px;background:#F0F3FA;border:0;border-radius:50%;width:32px;height:32px;cursor:pointer;color:#5B6B7C;}
 .rq-title{font-size:15px;font-weight:800;color:#C4661B;}
 .rq-word{font-size:64px;font-weight:900;color:#2A3E56;margin:10px 0 4px;line-height:1.1;}
@@ -752,15 +754,21 @@ body.kb-open #screen-lesson{padding-bottom:250px;}   /* 键盘约 220px，留出
 .rq-py-parts{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:0 0 12px;}
 .rq-part{font-size:13px;color:#5B6B7C;background:#F0F3FA;border-radius:10px;padding:6px 10px;}
 .rq-part b{color:#2A3E56;font-size:15px;}
-.rq-input{width:100%;font-size:26px;font-weight:800;text-align:center;padding:12px;border:2px solid #E4EFFB;border-radius:14px;outline:none;color:#2A3E56;}
-.rq-input:focus{border-color:#5B6EF5;}
+/* v129：输入框常驻、可点、可选中（body 是 user-select:none，表单控件要显式放开） */
+.rq-input{width:100%;box-sizing:border-box;font-size:26px;font-weight:800;text-align:center;
+  padding:12px;border:2px solid #E4EFFB;border-radius:14px;outline:none;color:#2A3E56;
+  background:#FFFDF9;caret-color:#5B6EF5;touch-action:auto;
+  -webkit-user-select:text;user-select:text;-webkit-touch-callout:default;}
+.rq-input::placeholder{color:#B9C6D4;font-weight:700;font-size:20px;}
+.rq-input:focus{border-color:#5B6EF5;box-shadow:0 0 0 4px rgba(91,110,245,.12);}
 .rq-tip{font-size:12px;color:#9AAEC0;margin-top:8px;}
 .rq-feedback{font-size:15px;font-weight:700;margin:14px 0 4px;min-height:22px;color:#5B6B7C;line-height:1.5;}
 .rq-feedback.ok{color:#1B9E66;}
 .rq-feedback.bad{color:#D64545;}
-.rq-actions{display:flex;gap:10px;justify-content:center;margin-top:12px;}
-.rq-check,.rq-quit{font-size:16px;font-weight:800;padding:11px 24px;border-radius:999px;border:0;cursor:pointer;background:#5B6EF5;color:#fff;}
+.rq-actions{display:flex;gap:10px;justify-content:center;margin-top:12px;flex-wrap:wrap;}
+.rq-check,.rq-quit,.rq-kb{font-size:16px;font-weight:800;padding:11px 24px;border-radius:999px;border:0;cursor:pointer;background:#5B6EF5;color:#fff;}
 .rq-quit{background:#EEF1FB;color:#5B6B7C;}
+.rq-kb{background:#FFF4E2;color:#C4661B;padding:11px 18px;}
 
 /* 阅读记录 */
 #readingLog .stat-grid{grid-template-columns:repeat(4,1fr);}
