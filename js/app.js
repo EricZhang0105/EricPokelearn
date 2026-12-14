@@ -51,6 +51,9 @@ const FAB_SCREENS=['screen-home','screen-subject','screen-library','screen-readi
 function show(id){
   $$('.screen').forEach(s=>s.classList.add('hidden'));
   $('#keyboard').classList.add('hidden');
+  /* v130：屏幕键盘的展开标记必须一起清掉，否则离开带键盘的页面后
+     下一屏还留着底部空白（body.kb-open 的 padding） */
+  document.body.classList.remove('kb-open');
   /* v89 · 进入答题页前必须先清场。旧实现只切 screen 的 hidden，
      #questionArea 里的上一道题还在；万一新课组题失败，孩子看到的就是
      「打开拼读练习却显示声母认读最后一道题」。清场后即使出错也不会串题。 */
@@ -114,6 +117,8 @@ function goBack(){
     return;
   }
   if(cur==='screen-reader'){ reader.book=null; show('screen-library'); return; }
+  /* v130 · 生词测试是独立页面：返回 = 退出测试，回生词库列表（不留在半截题里） */
+  if(cur==='screen-rare-quiz'){ closeRareQuiz(); return; }
   if(cur==='screen-ref'){ if(state.subject) openSubject(state.subject); else show('screen-home'); return; }
   if(cur==='screen-result' || cur==='screen-subject'){
     if(cur==='screen-result' && state.subject) openSubject(state.subject);
@@ -2078,37 +2083,68 @@ function bindMatch(q,item){
 
 /* ---------- 屏幕键盘 ---------- */
 let kbInput=null;
-function buildKeyboard(input){
+/* v130 · 屏幕键盘支持「拼音声调行」与自定义动作（生词测试复用同一套键盘）：
+ *   opts.tones        → 顶部加一排 ˉ ˊ ˇ ˋ，点了交给 opts.onTone(n) 处理
+ *   opts.umlaut       → 加一个 ü 键（拼音 lǜ / nǚ 用得上）
+ *   opts.onEnter      → ⏎ 键的行为，默认点 #checkBtn（打字题）
+ *   opts.submitLabel  → ⏎ 键文字
+ *   opts.onChange     → 每次改值后回调，页面可即时更新 */
+function buildKeyboard(input, opts){
+  opts = opts || {};
   kbInput=input;
   const kb=$('#keyboard'); kb.innerHTML=''; kb.classList.remove('hidden');
   document.body.classList.add('kb-open');   // 给题目区留出底部空间，Check 不会被盖住
+  const changed=()=>{ if(opts.onChange){ try{ opts.onChange(input.value); }catch(_){} } };
+  const put=v=>{ input.value=v; changed(); };
   /* 顶部工具条：随时收起键盘 + 回车提交；键盘展开时这两个键永远可见 */
   const bar=document.createElement('div'); bar.className='kb-bar';
   const done=document.createElement('button');
   done.className='key kb-done'; done.type='button'; done.textContent='⌨️ 收起键盘';
+  done.dataset.key='done';
   done.onclick=()=>{ hideKeyboard(); if(input) input.blur(); updateKbToggle(); };
   const enter=document.createElement('button');
-  enter.className='key kb-enter'; enter.type='button'; enter.textContent='⏎ 提交 Check';
+  enter.className='key kb-enter'; enter.type='button'; enter.dataset.key='enter';
+  enter.textContent=opts.submitLabel || '⏎ 提交 Check';
   enter.onclick=()=>{
+    if(opts.onEnter){ opts.onEnter(); return; }
     const b=$('#checkBtn');
     if(b && !b.disabled && input && input.value.trim()) b.click();
   };
   bar.appendChild(done); bar.appendChild(enter); kb.appendChild(bar);
 
+  /* 声调行：中文拼音专用，字母行之上单独一排（4 个大键，孩子一眼能点中） */
+  if(opts.tones){
+    const row=document.createElement('div'); row.className='kb-tone-row';
+    [[1,'ā'],[2,'á'],[3,'ǎ'],[4,'à']].forEach(([n,mark])=>{
+      const b=document.createElement('button');
+      b.type='button'; b.className='key kb-tone'; b.dataset.tone=String(n);
+      b.innerHTML=`${mark}<span class="tone-no">${n}声</span>`;
+      b.onclick=()=>{ if(opts.onTone) opts.onTone(n); };
+      row.appendChild(b);
+    });
+    kb.appendChild(row);
+  }
+
   const rows=['qwertyuiop','asdfghjkl','zxcvbnm'];
   rows.forEach(r=>{
     r.split('').forEach(ch=>{
-      const k=document.createElement('button'); k.className='key'; k.textContent=ch;
-      k.onclick=()=>{ input.value+=ch; };
+      const k=document.createElement('button'); k.className='key'; k.textContent=ch; k.dataset.key=ch;
+      k.onclick=()=>put(input.value+ch);
       kb.appendChild(k);
     });
     kb.appendChild(spacer());
   });
-  const bk=document.createElement('button'); bk.className='key wide'; bk.textContent='⌫';
-  bk.onclick=()=>{ input.value=input.value.slice(0,-1); };
+  if(opts.umlaut){
+    const um=document.createElement('button');
+    um.className='key kb-umlaut'; um.type='button'; um.textContent='ü'; um.dataset.key='umlaut';
+    um.onclick=()=>put(input.value+'ü');
+    kb.appendChild(um);
+  }
+  const bk=document.createElement('button'); bk.className='key wide'; bk.textContent='⌫'; bk.dataset.key='backspace';
+  bk.onclick=()=>put(input.value.slice(0,-1));
   kb.appendChild(bk);
-  const cl=document.createElement('button'); cl.className='key wide'; cl.textContent='Clear';
-  cl.onclick=()=>{ input.value=''; };
+  const cl=document.createElement('button'); cl.className='key wide'; cl.textContent='Clear'; cl.dataset.key='clear';
+  cl.onclick=()=>put('');
   kb.appendChild(cl);
   function spacer(){ const s=document.createElement('div'); s.style.width='100%'; s.style.height='1px'; return s; }
   updateKbToggle();
@@ -3454,7 +3490,7 @@ function stepRare(delta){
 $('#rarePrev').onclick=()=>stepRare(-1);
 $('#rareNext').onclick=()=>stepRare(1);
 document.addEventListener('keydown', e=>{
-  if(!$('#rareQuiz').classList.contains('hidden')) return;
+  if(currentScreen()==='screen-rare-quiz') return;   // v130：测试页里方向键不翻生词
   if(currentScreen()!=='screen-rare-words') return;
   if(e.key==='ArrowLeft') stepRare(-1);
   if(e.key==='ArrowRight') stepRare(1);
@@ -3499,74 +3535,79 @@ function rareSplitPy(s){
   const ym = bare.slice(sm.length);
   return {sm:sm||'（无）', ym:ym||'—', tone:tone||'—'};
 }
-let rareQuizKey='', rareQuizItem=null, rqVvBound=false;
+let rareQuizKey='', rareQuizItem=null;
 
-/* ---------- v129 · 生词测试「键盘优先」 ----------
- * 症状：孩子点「✏️ 测试」后，输入框有光标但 iPad 系统键盘不弹出，只能拿 Apple Pencil
- * 在输入框里写字（iPadOS 随手写把笔迹转成文字）→ 变成「必须用笔写」。
- * 根因：iOS/Safari 只允许「用户手势的同一个调用栈里」同步 focus 才弹系统键盘；
- * 之前是 setTimeout(...,80) 里 focus，手势链已断，键盘被系统拒开。
- * 修法三条：
- *   1. 输入框常驻 DOM（index.html 静态节点），不随题目重建 —— 少一次布局抖动；
- *   2. 在测试按钮的 click 调用栈里同步 focus（先读一次 offsetHeight 强制布局）；
- *   3. 兜底：整张卡片点一下 / 「⌨️ 键盘」按钮都是真实手势，必定弹键盘。
- * 另外用 visualViewport 把卡片抬到键盘上方，避免输入框和 Check 被键盘挡住。 */
-function focusRqInput(){
-  const input=$('#rqInput'), box=$('#rareQuiz');
-  if(!input || !box || box.classList.contains('hidden')) return false;
-  try{ input.disabled=false; input.readOnly=false; }catch(_){}
-  void input.offsetHeight;                       // 强制布局：iOS 只把键盘给「已布局可见」的输入框
-  try{ input.focus({preventScroll:true}); }catch(_){ try{ input.focus(); }catch(__){} }
-  try{ const n=input.value.length; input.setSelectionRange(n,n); }catch(_){}
-  rqFitToKeyboard();
-  return document.activeElement===input;
+/* ---------- v130 · 生词测试：独立页面 + 屏幕键盘（不再赌 iPad 系统软键盘） ----------
+ * v129 走的是「系统软键盘 + 手势栈内同步 focus」：iPadOS 只在用户手势的同一调用栈里
+ * 才把键盘交给输入框，这条链太脆 —— 有光标、键盘就是不弹，孩子只能拿笔手写。
+ * 这一版换成错题库打字题已经验证过的做法：
+ *   1. 测试本身是一个独立页面（#screen-rare-quiz），进来就 buildKeyboard() 铺开
+ *      app 自绘键盘 —— 键盘一定出现，也不会遮挡输入框（页面留了底部空间）；
+ *   2. 输入框 inputmode="none"：手指误落到框上也不会叠一层系统键盘；
+ *   3. 中文题在字母行之上多一排 4 个声调键（ˉ ˊ ˇ ˋ）：先敲声母韵母，再点声调，
+ *      声调直接标到韵母上（mao + ˇ → mǎo），孩子看到的就是一个完整拼音；
+ *   4. 题面不再提示声母/韵母/第几声（那等于半个答案），只留「听一听」。
+ */
+
+/* 声调的显示字符：键 = 裸元音（ü 一律用 v 走，显示出来仍是 ǖǘǚǜ） */
+const PY_TONE_CHARS = { a:'āáǎà', o:'ōóǒò', e:'ēéěè', i:'īíǐì', u:'ūúǔù', v:'ǖǘǚǜ' };
+
+/* 一个音节 → 裸字母串（去数字调、去声调符号、ü→v） */
+function rqBareSyllable(syl){
+  return String(syl||'').toLowerCase().replace(/[1-5]$/,'').split('').map(ch=>{
+    const m=RARE_TONE_MAP[ch];
+    return m ? m[0] : ch;
+  }).join('');
 }
-/* 键盘弹出后可视区高度变小，把卡片整体上移（fixed 弹层不会自动避让系统键盘） */
-function rqFitToKeyboard(){
-  const box=$('#rareQuiz .rq-box');
-  if(!box) return;
-  box.style.transform=''; box.style.maxHeight=''; box.style.overflowY='';
-  /* v129：优先用 visualViewport（iOS 键盘压缩的就是它），没有就退回 innerHeight */
-  const vv=window.visualViewport;
-  const vh = vv ? vv.height : window.innerHeight;
-  const vTop = (vv ? vv.offsetTop : 0) + 8;
-  const vBottom = (vv ? vv.offsetTop : 0) + vh - 8;
-  let r=box.getBoundingClientRect();
-  /* 键盘吃掉半屏时卡片本身就比可视区高：先限高 + 内部滚动，比硬塞更实在 */
-  if(r.height > vBottom-vTop){
-    box.style.maxHeight = Math.max(200, vBottom-vTop) + 'px';
-    box.style.overflowY = 'auto';
-    box.style.webkitOverflowScrolling = 'touch';
-    r = box.getBoundingClientRect();
-    if(r.bottom<=vBottom && r.top>=vTop) return;   // 限高后已经放得下
-  }
-  if(r.bottom<=vBottom && r.top>=vTop) return;
-  let dy=0;
-  if(r.bottom>vBottom) dy=r.bottom-vBottom;      // 底部被键盘遮住：往上抬
-  dy=Math.min(dy, Math.max(0, r.top-vTop));      // 但别把卡片顶出屏幕上方
-  if(dy>0) box.style.transform=`translateY(${-Math.round(dy)}px)`;
+/* 该标在哪个字母上（《汉语拼音方案》）：a > o > e 优先；
+   iu 标 u、ui 标 i；其余标最后一个元音 */
+function rqToneAt(base){
+  const a=base.lastIndexOf('a'); if(a>=0) return a;
+  const o=base.lastIndexOf('o'); if(o>=0) return o;
+  const e=base.lastIndexOf('e'); if(e>=0) return e;
+  const iu=base.lastIndexOf('iu'); if(iu>=0) return iu+1;
+  const ui=base.lastIndexOf('ui'); if(ui>=0) return ui+1;
+  for(let k=base.length-1;k>=0;k--) if('aeiouv'.indexOf(base[k])>=0) return k;
+  return -1;
 }
-function bindRqViewport(){
-  if(rqVvBound) return;
-  rqVvBound=true;
-  const fit=()=>{ const q=$('#rareQuiz'); if(q && !q.classList.contains('hidden')) rqFitToKeyboard(); };
-  if(window.visualViewport){
-    window.visualViewport.addEventListener('resize', fit);
-    window.visualViewport.addEventListener('scroll', fit);
-  }
-  /* 键盘弹起在部分 WebKit/桌面浏览器只走 window resize，两条都听 */
-  window.addEventListener('resize', fit);
-  window.addEventListener('orientationchange', ()=>setTimeout(fit,240));
+/* 把第 tone 声标到输入框「最后一个音节」上；返回是否标成功 */
+function rqApplyTone(tone){
+  const input=$('#rqInput'); if(!input) return false;
+  const val=String(input.value||'');
+  const m=val.match(/[A-Za-zü\u00C0-\u024F]+[1-5]?$/);   // 正在拼的末尾音节
+  if(!m) return false;                                   // 还没敲字母：声调键先不生效
+  const tail=m[0], head=val.slice(0, val.length-tail.length);
+  const base=rqBareSyllable(tail).replace(/[^a-z]/g,'');
+  if(!base) return false;
+  const at=rqToneAt(base);
+  if(at<0) return false;
+  const chars=PY_TONE_CHARS[base[at]];
+  if(!chars) return false;
+  input.value = head + base.slice(0,at) + chars[tone-1] + base.slice(at+1);
+  rqSyncHint();
+  return true;
 }
-/* 整张卡片可点 = 聚焦（真实手势，iOS 必定弹键盘） */
-function bindRqTapFocus(){
-  const box=$('#rareQuiz');
-  if(!box || box.dataset.tapFocus==='1') return;
-  box.dataset.tapFocus='1';
-  box.addEventListener('click', e=>{
-    if(e.target.closest('button, input, a')) return;
-    focusRqInput();
-  });
+/* 键盘占掉下半屏时，把输入框滚到键盘上方（页面可滚动，见 body.kb-open 的 padding） */
+function rqScrollInputIntoView(){
+  const input=$('#rqInput'); if(!input) return;
+  const kb=$('#keyboard');
+  const open = kb && !kb.classList.contains('hidden');
+  const limit = open ? kb.getBoundingClientRect().top : window.innerHeight;
+  const target = $('#rqFeedback') || input;
+  const r = target.getBoundingClientRect();
+  const need = Math.round(r.bottom + 14 - limit);
+  if(need > 0) window.scrollBy({ top: need, behavior: 'smooth' });
+}
+/* 输入变化时同步提示行与「检查」按钮状态 */
+function rqSyncHint(){
+  const input=$('#rqInput'); if(!input) return;
+  const v=String(input.value||'').trim();
+  const zh = rareLang!=='en';
+  const btn=$('#rqCheck'); if(btn) btn.disabled = !v;
+  const tip=$('#rqTip');
+  if(tip) tip.textContent = v
+    ? '点「检查 ✓」看看对不对，错了用退格改'
+    : (zh ? '先用字母敲声母和韵母，再点 ā á ǎ à 标声调' : '先点下面的字母把单词拼出来');
 }
 
 function startRareQuiz(key){
@@ -3576,88 +3617,79 @@ function startRareQuiz(key){
   cancelSpeech();
   /* 先朗读一遍：先认识，再测试 */
   rareSpeak(rareLang,key);
-  const q=$('#rareQuiz'); q.classList.remove('hidden');
-  q.style.transform='';
-  $('#rqTitle').textContent = rareLang==='en' ? '拼写小测试 · 默写单词' : '拼音小测试 · 填完整拼音';
+  const zh = rareLang!=='en';
+  $('#rqTitle').textContent = zh ? '拼音小测试' : '拼写小测试';
+  const all=Store.rareWordsByLang(rareLang);
+  const pos=Math.max(0, all.findIndex(x=>x.key===key));
+  $('#rqProgress').textContent = `${pos+1} / ${all.length}`;
   $('#rqWord').textContent = key;
-  const body=$('#rqBody'), fb=$('#rqFeedback'), acts=$('#rqActions'), input=$('#rqInput');
-  fb.textContent=''; fb.className='rq-feedback';
-  input.value=''; input.disabled=false;
-  input.setAttribute('inputmode','latin');
-  input.setAttribute('placeholder', rareLang==='en'?'在这里拼写…':'例如 huo3 或 huǒ');
-  $('#rqTip').textContent = rareLang==='en'
-    ? '点输入框弹出键盘 · 按 Enter 提交'
-    : '带声调字母或数字调都可以 · 按 Enter 提交';
-  if(rareLang==='en'){
-    body.innerHTML=`<div class="rq-hint">听一听，把单词拼出来</div>`;
-  }else{
-    const d=(typeof RARE_ZH_DICT!=='undefined'?RARE_ZH_DICT:{})[key]||{};
-    const sp=rareSplitPy(d.py||'');
-    body.innerHTML=`<div class="rq-hint">这个字的完整拼音是？（声母 + 韵母 + 声调）</div>
-      <div class="rq-py-parts">
-        <span class="rq-part">声母 <b>${rareEsc(sp.sm)}</b></span>
-        <span class="rq-part">韵母 <b>${rareEsc(sp.ym)}</b></span>
-        <span class="rq-part">第 <b>${sp.tone==='—'?'?':sp.tone}</b> 声</span>
-      </div>`;
-  }
-  /* 键盘按钮与「检查」并排：自动弹键盘被系统拦下时，孩子点一下必定有键盘 */
-  acts.innerHTML=`<button class="rq-kb" id="rqKb" type="button">⌨️ 键盘</button>
-    <button class="rq-check" id="rqCheck" type="button">检查 ✓</button>`;
-  const submit=()=>checkRareQuiz(input.value);
-  $('#rqCheck').onclick=submit;
-  $('#rqKb').onclick=()=>{ focusRqInput(); };
-  input.onkeydown=e=>{
-    if(e.key==='Enter' && !e.isComposing && e.keyCode!==229){ e.preventDefault(); submit(); }
-  };
-  /* 输入时若被键盘挡住，跟着抬卡片 */
-  input.onfocus=()=>{ setTimeout(rqFitToKeyboard, 120); setTimeout(rqFitToKeyboard, 360); };
-  bindRqTapFocus(); bindRqViewport();
-  /* 关键：同步聚焦（还在 click 的手势栈里）→ 系统键盘才会弹出来 */
-  focusRqInput();
-  /* 极少数 WebKit 首个手势会被丢弃：让输入框保持聚焦，靠「⌨️ 键盘」按钮或点卡片补一次 */
-  requestAnimationFrame(()=>{ if(document.activeElement!==input) focusRqInput(); });
+  $('#rqBody').innerHTML = `<div class="rq-hint">${zh?'听一听，把这个字的拼音拼出来':'听一听，把单词拼出来'}</div>`;
+  const fb=$('#rqFeedback'); fb.textContent=''; fb.className='rq-feedback';
+  const input=$('#rqInput');
+  setTopTitle('🔤 生词小测试');
+  const fab=$('#rareFab'); if(fab) fab.classList.add('hidden');   // 别压住键盘左下角的键
+  input.value='';
+  input.placeholder = zh ? '声母 + 韵母，再点声调' : '拼写单词…';
+  $('#rqActions').innerHTML=`<button class="rq-check" id="rqCheck" type="button">检查 ✓</button>
+    <button class="rq-quit" id="rqQuit" type="button">先退出</button>`;
+  $('#rqCheck').onclick=()=>checkRareQuiz(input.value);
+  $('#rqQuit').onclick=closeRareQuiz;
+  show('screen-rare-quiz');           // 切到独立页面（内部会先收起旧键盘）
+  /* 键盘随页面一起出来：不需要焦点、不需要系统软键盘 */
+  buildKeyboard(input, {
+    tones: zh, umlaut: zh,
+    submitLabel: '✓ 检查',
+    onEnter: ()=>checkRareQuiz(input.value),
+    onTone: t=>{ if(!rqApplyTone(t)) rqSyncHint(); },
+    onChange: rqSyncHint
+  });
+  rqSyncHint();
+  requestAnimationFrame(rqScrollInputIntoView);   // 键盘是 fixed，必须主动把输入框滚进视野
 }
+
 function checkRareQuiz(val){
   const key=rareQuizKey;
-  let right=false;
-  if(rareLang==='en'){
-    right = String(val||'').trim().toLowerCase()===key.toLowerCase();
-  }else{
-    const d=(typeof RARE_ZH_DICT!=='undefined'?RARE_ZH_DICT:{})[key]||{};
-    right = rareNormPy(val)===rareNormPy(d.py);
-  }
+  const zh = rareLang!=='en';
+  const d = zh ? ((typeof RARE_ZH_DICT!=='undefined'?RARE_ZH_DICT:{})[key]||{}) : {};
+  const answer = zh ? (d.py||'') : key;
+  const right = zh ? rareNormPy(val)===rareNormPy(answer)
+                   : String(val||'').trim().toLowerCase()===String(key||'').toLowerCase();
   const fb=$('#rqFeedback');
+  if(!String(val||'').trim()){
+    fb.className='rq-feedback';
+    fb.textContent='先用键盘敲点东西，再点「检查 ✓」';
+    return;
+  }
   if(right){
     fb.className='rq-feedback ok';
     fb.textContent='✅ 答对啦！这个词/字已经学会，移到「已学习」。';
     Store.markRareLearned(rareQuizItem);
     sfx && sfx('good');
-    /* 答对后收起键盘：否则系统键盘会盖住「完成」，孩子点不到 */
-    const inp=$('#rqInput'); try{ inp && inp.blur(); }catch(_){}
-    const bx=$('#rareQuiz .rq-box'); if(bx) bx.style.transform='';
-    $('#rqActions').innerHTML=`<button class="rq-check" id="rqDone">完成</button>`;
+    /* 答对就收起键盘：页面立刻变干净，「完成」不用跟键盘挤在一起 */
+    hideKeyboard();
+    $('#rqActions').innerHTML=`<button class="rq-check" id="rqDone">完成 ✓</button>`;
     $('#rqDone').onclick=closeRareQuiz;
     updateRareFab();
   }else{
     fb.className='rq-feedback bad';
-    fb.textContent=`❌ 再想想～正确答案是「${rareLang==='en'?key:((typeof RARE_ZH_DICT!=='undefined'?RARE_ZH_DICT:{})[key]||{}).py||key}」。这道题已收进错题库。`;
-    Store.addMistake(rareLang==='en'?'english':'chinese','rare-quiz',
-      {type:key===''?'type':'type', kind:'rare-'+rareLang, key, prompt:(rareLang==='en'?'Spell: '+key:'写出拼音：'+key), answer:(rareLang==='en'?key:((typeof RARE_ZH_DICT!=='undefined'?RARE_ZH_DICT:{})[key]||{}).py||key)},
+    fb.textContent=`❌ 再想想～正确答案是「${answer}」。这道题已收进错题库。`;
+    Store.addMistake(zh?'chinese':'english','rare-quiz',
+      {type:key===''?'type':'type', kind:'rare-'+rareLang, key, prompt:(zh?'写出拼音：'+key:'Spell: '+key), answer},
       String(val||''));
-    $('#rqActions').innerHTML=`<button class="rq-kb" id="rqKb" type="button">⌨️ 键盘</button><button class="rq-check" id="rqRetry">🔊 再听</button><button class="rq-check" id="rqRecheck">再检查 ✓</button><button class="rq-quit" id="rqQuit">先退出</button>`;
-    $('#rqKb').onclick=()=>{ focusRqInput(); };
-    $('#rqRetry').onclick=()=>{ rareSpeak(rareLang,key); focusRqInput(); };
+    $('#rqActions').innerHTML=`<button class="rq-check" id="rqRetry">🔊 再听</button><button class="rq-check" id="rqRecheck">再检查 ✓</button><button class="rq-quit" id="rqQuit2">先退出</button>`;
+    $('#rqRetry').onclick=()=>rareSpeak(rareLang,key);
     $('#rqRecheck').onclick=()=>checkRareQuiz($('#rqInput').value);
-    $('#rqQuit').onclick=closeRareQuiz;
+    $('#rqQuit2').onclick=closeRareQuiz;
     rareSpeak(rareLang,key);
-    setTimeout(rqFitToKeyboard, 150);
   }
 }
 function closeRareQuiz(){
-  const inp=$('#rqInput'); try{ inp && inp.blur(); }catch(_){}
-  const bx=$('#rareQuiz .rq-box'); if(bx) bx.style.transform='';
-  $('#rareQuiz').classList.add('hidden');
+  const input=$('#rqInput'); try{ input && input.blur(); }catch(_){}
+  hideKeyboard();
   cancelSpeech();
+  const fab=$('#rareFab'); if(fab) fab.classList.remove('hidden');
+  show('screen-rare-words');       // 先切页面再渲染：列表才能滚到当前词
+  setTopTitle('🔤 生僻词库');
   renderRareWords();
 }
 $('#rqClose').onclick=closeRareQuiz;

@@ -440,6 +440,13 @@ body.ipad-standalone .topbar-title{ flex:1 1 auto; min-width:0;
   font-size:15px;}
 .key.kb-done{background:#FFE3BC;color:#8A4B00;box-shadow:0 3px 0 #D8B98D;}
 .key.kb-enter{background:#C7EBD2;color:#1E6B40;box-shadow:0 3px 0 #9DCBAE;}
+/* v130 · 拼音四声键：点一下把当前音节的韵母标上声调（ˉ ˊ ˇ ˋ），
+   与孩子刚用字母键敲的声母/韵母拼成一个完整拼音 */
+.kb-tone-row{width:100%;display:flex;gap:6px;justify-content:center;margin-bottom:2px;}
+.key.kb-tone{width:auto;flex:1 1 0;max-width:150px;padding:6px 0;font-size:23px;
+  background:#FFF0D8;color:#8A4B00;box-shadow:0 3px 0 #E3C79A;line-height:1.1;}
+.key.kb-tone .tone-no{display:block;font-size:9.5px;font-weight:800;color:#B98C4E;letter-spacing:0;}
+.key.kb-umlaut{background:#EFF4FF;color:#3C4E8A;box-shadow:0 3px 0 #C6D4EE;}
 body.kb-open #screen-lesson{padding-bottom:250px;}   /* 键盘约 220px，留出滚动空间 */
 .type-actions{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;align-items:center;margin-top:12px;}
 .type-actions .check-btn{margin-top:0;}
@@ -741,12 +748,31 @@ body.kb-open #screen-lesson{padding-bottom:250px;}   /* 键盘约 220px，留出
 .rare-foot{margin-top:10px;display:flex;justify-content:flex-end;}
 .rare-test,.rare-reset{font-size:15px;font-weight:800;padding:8px 18px;border-radius:999px;cursor:pointer;border:2px solid #5B6EF5;background:#5B6EF5;color:#fff;}
 .rare-reset{border-color:#9AAEC0;background:#fff;color:#5B6B7C;}
-.rare-quiz{position:fixed;inset:0;z-index:120;background:rgba(28,38,58,.55);display:flex;align-items:center;justify-content:center;padding:18px;}
-.rare-quiz.hidden{display:none;}
-.rq-box{background:#fff;border-radius:22px;padding:24px 26px;max-width:440px;width:100%;position:relative;box-shadow:0 16px 40px rgba(0,0,0,.25);text-align:center;
-  /* v129：系统键盘弹出时由 JS 上移整张卡片，过渡别太生硬 */
-  transition:transform .16s ease;}
-.rq-close{position:absolute;right:12px;top:12px;font-size:18px;background:#F0F3FA;border:0;border-radius:50%;width:32px;height:32px;cursor:pointer;color:#5B6B7C;}
+/* v130 · 生词小测试 = 独立页面（不再是居中弹层）。
+   与错题库的打字题一致：页面本身就是答题区，屏幕键盘 fixed 在底部，
+   进来就展开 —— 不碰 iPad 系统软键盘，不存在「弹不出来」这条路。 */
+#screen-rare-quiz{padding-bottom:24px;}
+.rq-page{max-width:620px;margin:0 auto;}
+.rq-head{display:flex;align-items:center;gap:10px;margin:2px 0 12px;}
+.rq-progress{font-size:12.5px;font-weight:800;color:#8A7A62;background:#FFF4E2;
+  border-radius:999px;padding:5px 10px;}
+.rq-card{position:relative;background:#fff;border-radius:22px;padding:20px 20px 22px;
+  text-align:center;box-shadow:var(--shadow);}
+.rq-close{margin-left:auto;flex:0 0 auto;font-size:17px;font-weight:800;background:#F0F3FA;
+  border:0;border-radius:50%;width:34px;height:34px;cursor:pointer;color:#5B6B7C;}
+.rq-close:active{transform:scale(.94);}
+/* 键盘展开时给页面留出底部空间，输入框和「检查」永远露在键盘上方 */
+body.kb-open #screen-rare-quiz{padding-bottom:300px;}
+@media(max-width:480px){body.kb-open #screen-rare-quiz{padding-bottom:290px;}}
+/* 键盘占掉下半屏后（iPad 横屏 768 高最明显），把题目卡片收紧一档，
+   让「输入框 + 检查」整块留在键盘上方；仍放不下时 JS 会把输入框滚进视野 */
+body.kb-open .rq-card{padding:14px 16px 16px;}
+body.kb-open .rq-word{font-size:46px;margin:6px 0 2px;}
+body.kb-open .rq-hint{margin:8px 0 6px;}
+body.kb-open .rq-input{font-size:24px;padding:10px;}
+/* 键盘展开时卡片里的「检查 / 退出」先收起来：键盘顶部工具条已有「✓ 检查」，
+   两个一样的按钮只会让孩子犯迷糊，也省出 55px 让输入框和反馈留在键盘上方 */
+body.kb-open #rqActions{display:none;}
 .rq-title{font-size:15px;font-weight:800;color:#C4661B;}
 .rq-word{font-size:64px;font-weight:900;color:#2A3E56;margin:10px 0 4px;line-height:1.1;}
 .rq-say,.rq-say:active{font-size:16px;font-weight:800;padding:9px 18px;border-radius:999px;border:0;background:#FFF4E2;color:#C4661B;cursor:pointer;}

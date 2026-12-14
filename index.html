@@ -11,7 +11,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="PokeLearn" />
   <link rel="icon" type="image/png" href="icon-192.png" />
-  <link rel="stylesheet" href="css/styles.css?v=129" />
+  <link rel="stylesheet" href="css/styles.css?v=130" />
   <script>
     /* v106 · 缓存自救：带 ?fresh=1 打开时，先清掉所有旧缓存 + 注销旧 Service Worker，
        再跳回干净地址重新拉最新版。专门解决 iPad 主屏 PWA 卡在旧版 JS 的问题。 */
@@ -183,25 +183,31 @@
       </div>
       <div id="rareList" class="rare-list"></div>
     </section>
-    <!-- v123 生词测试：英文拼写默写 / 中文填声母+韵母+声调 -->
-    <div id="rareQuiz" class="rare-quiz hidden">
-      <div class="rq-box">
-        <button class="rq-close" id="rqClose">✕</button>
-        <div class="rq-title" id="rqTitle">小测试</div>
-        <div class="rq-word" id="rqWord"></div>
-        <button class="rq-say" id="rqSay">🔊 再听一遍</button>
-        <div id="rqBody"></div>
-        <!-- v129：输入框常驻 DOM（不随题目重建），点一下必出系统键盘；
-             自动聚焦在 iOS 上必须在用户手势里同步调用才生效，见 startRareQuiz -->
-        <input id="rqInput" class="rq-input" type="text" inputmode="latin"
-               autocomplete="off" autocapitalize="none" autocorrect="off"
-               spellcheck="false" enterkeyhint="done" lang="en"
-               placeholder="在这里输入…" />
-        <div class="rq-tip" id="rqTip">点输入框即可弹出键盘，按 Enter 提交</div>
-        <div class="rq-feedback" id="rqFeedback"></div>
-        <div class="rq-actions" id="rqActions"></div>
+    <!-- v130 生词测试：独立页面（与错题库题型同一套：进来就铺开屏幕键盘）
+         英文 = 拼写默写；中文 = 键盘输声母/韵母 + 一排 4 个声调键 -->
+    <section id="screen-rare-quiz" class="screen hidden">
+      <div class="rq-page">
+        <div class="rq-head">
+          <div class="rq-title" id="rqTitle">小测试</div>
+          <div class="rq-progress" id="rqProgress"></div>
+          <button class="rq-close" id="rqClose" type="button" aria-label="退出测试">✕</button>
+        </div>
+        <div class="rq-card">
+          <div class="rq-word" id="rqWord"></div>
+          <button class="rq-say" id="rqSay" type="button">🔊 再听一遍</button>
+          <div id="rqBody"></div>
+          <!-- 显示框：文字全部由屏幕键盘写入；inputmode="none" 保证点它也不弹
+               iPad 系统键盘（屏幕上永远只有下面这一层 app 自绘键盘） -->
+          <input id="rqInput" class="rq-input" type="text" inputmode="none"
+                 autocomplete="off" autocapitalize="none" autocorrect="off"
+                 spellcheck="false" enterkeyhint="done" lang="en"
+                 placeholder="用下面的键盘输入…" />
+          <div class="rq-tip" id="rqTip">用下面的键盘拼出拼音</div>
+          <div class="rq-feedback" id="rqFeedback"></div>
+          <div class="rq-actions" id="rqActions"></div>
+        </div>
       </div>
-    </div>
+    </section>
 
     <!-- 阅读记录 -->
     <section id="screen-reading-log" class="screen hidden">
@@ -289,36 +295,36 @@
   <!-- 保存提示气泡 -->
   <div id="toast" class="toast hidden"></div>
 
-  <script src="js/pokemon.js?v=129"></script>
-  <script src="js/zh-phonics.js?v=129"></script>
-  <script src="js/phonics-sounds.js?v=129"></script>
-  <script src="js/ipa-audio-list.js?v=129"></script>
-  <script src="js/ref-pages.js?v=129"></script>
-  <script src="js/fact-family.js?v=129"></script>
-  <script src="js/math-v2.js?v=129"></script>
-  <script src="js/data.js?v=129"></script>
-  <script src="js/english-v2.js?v=129"></script>
-  <script src="js/audio-denoise.js?v=129"></script>
-  <script src="js/parent-blend.js?v=129"></script>
-  <script src="js/blend-cloud.js?v=129"></script>
-  <script src="js/question-bank.js?v=129"></script>
-  <script src="js/question-forge.js?v=129"></script>
-  <script src="js/read-passages.js?v=129"></script>
-  <script src="js/books.js?v=129"></script>
-  <script src="js/book-pinyin.js?v=129"></script>
-  <script src="js/book-audio.js?v=129"></script>
-  <script src="js/rare-word-dict.js?v=129"></script>
-  <script src="js/storage.js?v=129"></script>
-  <script src="js/audio-map.js?v=129"></script>
-  <script src="js/question-engine.js?v=129"></script>
-  <script src="js/moves.js?v=129"></script>
-  <script src="js/pencil-ink.js?v=129"></script>
-  <script src="js/glyph-recognizer.js?v=129"></script>
-  <script src="js/scribble-text.js?v=129"></script>
-  <script src="js/circle-utils.js?v=129"></script>
-  <script src="js/app.js?v=129"></script>
-  <script src="js/cloud-config.js?v=129"></script>
-  <script src="js/cloud-sync.js?v=129"></script>
+  <script src="js/pokemon.js?v=130"></script>
+  <script src="js/zh-phonics.js?v=130"></script>
+  <script src="js/phonics-sounds.js?v=130"></script>
+  <script src="js/ipa-audio-list.js?v=130"></script>
+  <script src="js/ref-pages.js?v=130"></script>
+  <script src="js/fact-family.js?v=130"></script>
+  <script src="js/math-v2.js?v=130"></script>
+  <script src="js/data.js?v=130"></script>
+  <script src="js/english-v2.js?v=130"></script>
+  <script src="js/audio-denoise.js?v=130"></script>
+  <script src="js/parent-blend.js?v=130"></script>
+  <script src="js/blend-cloud.js?v=130"></script>
+  <script src="js/question-bank.js?v=130"></script>
+  <script src="js/question-forge.js?v=130"></script>
+  <script src="js/read-passages.js?v=130"></script>
+  <script src="js/books.js?v=130"></script>
+  <script src="js/book-pinyin.js?v=130"></script>
+  <script src="js/book-audio.js?v=130"></script>
+  <script src="js/rare-word-dict.js?v=130"></script>
+  <script src="js/storage.js?v=130"></script>
+  <script src="js/audio-map.js?v=130"></script>
+  <script src="js/question-engine.js?v=130"></script>
+  <script src="js/moves.js?v=130"></script>
+  <script src="js/pencil-ink.js?v=130"></script>
+  <script src="js/glyph-recognizer.js?v=130"></script>
+  <script src="js/scribble-text.js?v=130"></script>
+  <script src="js/circle-utils.js?v=130"></script>
+  <script src="js/app.js?v=130"></script>
+  <script src="js/cloud-config.js?v=130"></script>
+  <script src="js/cloud-sync.js?v=130"></script>
   <script>
     /* 自动更新：同一个链接永远跑最新版
        · 回到前台 / 切回标签页就检查一次新版本
