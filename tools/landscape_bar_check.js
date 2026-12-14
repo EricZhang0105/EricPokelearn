@@ -113,8 +113,18 @@ const MEASURE = `(()=>{
 
     /* ---------- A/B/C：横屏速算档 ---------- */
     console.log('== 横屏 1024×768 · 速算档（m-family-hard） ==');
-    await cdp.eval(`(()=>{ localStorage.clear(); Store.load(); beginSession('math','m-family-hard','hard'); return 1; })()`);
+    /* 速算档会按几率出「缺数版」（只有两式）或「四式版」（四张卡）。四式版纵向压力更大，
+       所以这里先连抽到四式版再断言，避免断言跟着题型随机抖。 */
+    const drew4 = await cdp.eval(`(()=>{
+      localStorage.clear(); Store.load();
+      for(let i=0;i<10;i++){
+        beginSession('math','m-family-hard','hard');
+        if(document.querySelectorAll('#questionArea .ff-card').length===4) return i+1;
+      }
+      return 0;
+    })()`);
     await sleep(900);
+    ok(drew4 > 0, `抽到四式版（第 ${drew4} 次组题，缺数版只有两式是正常的）`);
     const h0 = await cdp.eval(MEASURE);
     ok(h0.bar && h0.bar.h <= 72, `工具条单行：高 ${h0.bar && h0.bar.h}px（旧代码固定定位收缩成 512px 宽 → 折两行 115px）`);
     ok(h0.bar && h0.bar.w > 600, `工具条按内容展开：宽 ${h0.bar && h0.bar.w}px`);
