@@ -1,5 +1,19 @@
 /* PokeLearn service worker — offline-capable PWA
- * 缓存策略（v133）：
+ * 缓存策略（v134）：
+ * v134（2026-12-15）：
+ *   ① 横屏 1024×768 手写工具条横在四式卡片中间（第四张卡底部 671，工具条上沿 641）：
+ *      根因是 .ink-tools 用 left:50% + translateX(-50%) 居中，fixed 元素的收缩宽度只能
+ *      取到视口的一半（512px），内容被迫折成两行、工具条高 115px，而 #screen-lesson
+ *      只写死预留 86px。现在 width:max-content 单行展开（横屏 64px），底部留位改由
+ *      pencil-ink.js 把实测高度写进 --ink-bar-h（窄屏两行 111px 也留得下）。
+ *   ② 同一处「手写工具条」问题里还有一条：转文字面板固定吊在右上角，1024×768 下
+ *      正好盖住题头第一行「Fact family · speed」，iPhone 竖屏也压住题面。横屏改为
+ *      与手写工具条叠成底部一条工具带（转文字在上、手写在下，宽度对齐），
+ *      面板高度由 scribble-text.js 写进 --scribble-h，页面按两层留位。
+ *   ③ Fact Family 横屏紧凑档：题面 32px、选项 38px、卡内留白减档，Listen 浮到题头
+ *      右侧同行（:has 限定，老浏览器自动退回原布局）。四式整族从 398px 降到约 330px，
+ *      首屏放下四张卡且答题后的解题卡也不被工具带压住（末排底部 557，工具带上沿 590）。
+ *   ④ 窄屏（≤520px）工具条原来折三行吃掉 166px，收紧间距去掉竖分隔后回到两行 111px。
  * v133（2026-12-14）：四个真机问题的修复——
  *   ① 生词库「圈了字却没有拼音」：词典覆盖检查过去整批豁免云周更 / 宝可梦故事书，
  *      这 14 个字（守、鬼、斯、察 …）没进 RARE_ZH_DICT → 卡片「拼音 —」、
@@ -118,7 +132,7 @@
  * v108（2026-12-13）：手写防误触——笔书写期间/抬笔宽限期内忽略手掌 touch，
  *   只有当前笔自身抬起才结束笔迹，解决手掌贴屏时写不出字的问题。
  * v107（2026-12-12）：新增 18 种阿罗拉地区形态 + ALOLA 角标；补齐臭泥/蛋蛋/卡拉卡拉链。
- * v106（2026-12-12）：静态资源引用统一加 ?v=133 破除 iPad 主屏 PWA 旧缓存锁死；
+ * v106（2026-12-12）：静态资源引用统一加 ?v=134 破除 iPad 主屏 PWA 旧缓存锁死；
  *   新增 ?fresh=1 自救参数：清全部缓存+注销旧 SW 后重载，家长端可一键强制刷新。
  * v105（2026-12-11）：
  *   喷火龙/雷丘的 MEGA X·Y 从「二选一分支」改成伊布式顺序进化：
@@ -327,45 +341,45 @@
  * v40（2026-11-16 语音统一）：所有音频 URL 带 ?a=2 版本参数，旧缓存（Flo 时代发闷的
  *   录音 + 63 只宝可梦的多音色鼓励语）不会再被复用；鼓励语改为统一女声 TTS。
  */
-const CACHE = 'pokelearn-v133';
+const CACHE = 'pokelearn-v134';
 const SHELL = [
   './',
   './index.html',
-  './css/styles.css?v=133',
-  './js/pokemon.js?v=133',
-  './js/zh-phonics.js?v=133',
-  './js/phonics-sounds.js?v=133',
-  './js/ref-pages.js?v=133',
-  './js/fact-family.js?v=133',
-  './js/math-v2.js?v=133',
-  './js/data.js?v=133',
-  './js/english-v2.js?v=133',
-  './js/audio-denoise.js?v=133',
-  './js/parent-blend.js?v=133',
-  './js/blend-cloud.js?v=133',
-  './js/question-bank.js?v=133',
-  './js/question-forge.js?v=133',
-  './js/question-engine.js?v=133',
-  './js/read-passages.js?v=133',
-  './js/books.js?v=133',
-  './js/book-pinyin.js?v=133',
-  './js/book-audio.js?v=133',
-  './js/moves.js?v=133',
-  './js/pencil-ink.js?v=133',
-  './js/glyph-recognizer.js?v=133',
-  './js/scribble-text.js?v=133',
-  './js/storage.js?v=133',
-  './js/audio-map.js?v=133',
-  './js/zh-audio-list.js?v=133',
-  './js/ipa-audio-list.js?v=133',
-  './js/app.js?v=133',
-  './js/cloud-config.js?v=133',
-  './js/cloud-sync.js?v=133',
+  './css/styles.css?v=134',
+  './js/pokemon.js?v=134',
+  './js/zh-phonics.js?v=134',
+  './js/phonics-sounds.js?v=134',
+  './js/ref-pages.js?v=134',
+  './js/fact-family.js?v=134',
+  './js/math-v2.js?v=134',
+  './js/data.js?v=134',
+  './js/english-v2.js?v=134',
+  './js/audio-denoise.js?v=134',
+  './js/parent-blend.js?v=134',
+  './js/blend-cloud.js?v=134',
+  './js/question-bank.js?v=134',
+  './js/question-forge.js?v=134',
+  './js/question-engine.js?v=134',
+  './js/read-passages.js?v=134',
+  './js/books.js?v=134',
+  './js/book-pinyin.js?v=134',
+  './js/book-audio.js?v=134',
+  './js/moves.js?v=134',
+  './js/pencil-ink.js?v=134',
+  './js/glyph-recognizer.js?v=134',
+  './js/scribble-text.js?v=134',
+  './js/storage.js?v=134',
+  './js/audio-map.js?v=134',
+  './js/zh-audio-list.js?v=134',
+  './js/ipa-audio-list.js?v=134',
+  './js/app.js?v=134',
+  './js/cloud-config.js?v=134',
+  './js/cloud-sync.js?v=134',
   './audio/sfx/rocket_line.m4a',
   './manifest.webmanifest'
 ];
-try { importScripts('./js/zh-audio-list.js?v=133'); } catch (e) {}
-try { importScripts('./js/ipa-audio-list.js?v=133'); } catch (e) {}
+try { importScripts('./js/zh-audio-list.js?v=134'); } catch (e) {}
+try { importScripts('./js/ipa-audio-list.js?v=134'); } catch (e) {}
 const ZH_AUDIO_FILES = self.ZH_AUDIO_LIST || [];
 const IPA_AUDIO_FILES = self.IPA_AUDIO_LIST || [];
 const IMG_EXT = /\.(png|jpe?g|svg|webp|gif)$/i;

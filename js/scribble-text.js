@@ -592,12 +592,25 @@ function markToggle(){
   }
   markUndo();
 }
+/* v134：把转文字面板实测高度写进 --scribble-h。
+ * 横屏把面板从右上角挪到底部工具带上（原来它压住题头第一行），
+ * 页面要按「手写工具条 + 转文字面板」两层来留位；关闭时置 0。 */
+function reportMiniHeight(){
+  var de=document.documentElement;
+  if(!de||!de.style||typeof de.style.setProperty!=='function'||typeof de.style.getPropertyValue!=='function') return;
+  var h=0;
+  if(mini && !mini.classList.contains('hidden') && mini.getBoundingClientRect){
+    h=Math.round(mini.getBoundingClientRect().height)||0;
+  }
+  if(de.style.getPropertyValue('--scribble-h')!==h+'px') de.style.setProperty('--scribble-h',h+'px');
+}
 function refresh(){
   var on=isOn();
   if(paper) paper.classList.toggle('hidden',!on);
   if(mini) mini.classList.toggle('hidden',!on);
   syncScope(on);
   markToggle();
+  reportMiniHeight();
 }
 function setOpen(v){
   open=!!v;
@@ -912,6 +925,10 @@ function init(){
   if(!toggleBtn) buildToggle();
   /* 滚动锁：捕获阶段监听，任何滚动（含内部容器）都立刻拉回 */
   try{ window.addEventListener('scroll',guardScroll,true); }catch(e){}
+  /* v134：横竖屏切换 / 键盘收起后工具带高矮会变，重新量一次面板高度 */
+  try{ window.addEventListener('resize',reportMiniHeight); }catch(e){}
+  try{ window.addEventListener('orientationchange',function(){ setTimeout(reportMiniHeight,250); }); }catch(e){}
+  if(window.ResizeObserver && mini){ try{ new ResizeObserver(reportMiniHeight).observe(mini); }catch(e){} }
   refresh();
   if(window.MutationObserver){
     try{

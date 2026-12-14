@@ -1435,6 +1435,10 @@ img.img-dead,img.result-dead{filter:grayscale(1) opacity(.6);}
 html.ink-active,html.ink-active body{touch-action:none !important;}
 .ink-tools{position:fixed;left:50%;transform:translateX(-50%);
   bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:62;   /* v115：高于转文字纸，工具栏原生可点 */
+  /* v134 · 关键修复：left:50% 下 fixed 元素的收缩宽度只能取到视口的一半（512px），
+     内容被迫折成两行、工具条高 115px，而页面只预留 86px → 压住最后一排卡片。
+     width:max-content 让工具条按内容单行展开，真正折行只由 max-width 决定。 */
+  width:max-content;
   background:rgba(255,255,255,.96);border:2px solid var(--line,#F0E4D0);
   border-radius:20px;padding:8px 11px;display:flex;gap:7px;align-items:center;
   flex-wrap:wrap;justify-content:center;max-width:96vw;
@@ -1447,13 +1451,22 @@ html.ink-active,html.ink-active body{touch-action:none !important;}
   padding:0 14px;font-size:15px;white-space:nowrap;}
 .ink-tools.ink-off{opacity:.62;}
 .ink-tools.ink-off .ink-mode{background:var(--good,#46C98B);border-color:var(--good,#46C98B);}
+/* v134 · 窄屏（手机竖屏）工具条原来折成三行、吃掉 166px；收紧间距、去掉两根竖分隔
+   后回到两行约 107px，底部留位也跟着变小，卡片能多露出一截。 */
+@media(max-width:520px){
+  .ink-tools{gap:5px;padding:7px 8px;}
+  .ink-tools button{min-width:42px;}
+  .ink-tools .ink-sep{display:none;}
+}
 .ink-sep{width:1px;height:26px;background:var(--line,#F0E4D0);margin:0 2px;}
 .ink-swatches{display:flex;gap:5px;}
 .ink-sw{width:28px;height:28px;border-radius:50%;border:3px solid #fff;
   cursor:pointer;display:inline-block;box-shadow:0 0 0 1px rgba(0,0,0,.12);}
 .ink-sw.on{outline:3px solid #34302B;outline-offset:1px;}
-/* 给底部工具栏留位，避免遮住「下一题 / Check」（键盘打开时由 kb-open 规则覆盖） */
-#screen-lesson{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px));}
+/* 给底部工具栏留位，避免遮住「下一题 / Check」（键盘打开时由 kb-open 规则覆盖）
+   v134：留位不再写死 86px，改由 pencil-ink.js 把工具条实测高度写进 --ink-bar-h。
+   竖屏两行工具条（约 115px）也留得下，横屏单行则只留 64px，页面不再多出空白。 */
+#screen-lesson{padding-bottom:calc(var(--ink-bar-h,64px) + 16px + env(safe-area-inset-bottom,0px));}
 
 /* ===== v114 · 全屏随手写转文字（ScribbleText）=====
    iPadOS 随手写只作用于真实可编辑文本；把整个答题视口做成一张【看不见的可编辑纸】：
@@ -1513,3 +1526,42 @@ html.ink-active,html.ink-active body{touch-action:none !important;}
 html.ink-active.scribble-open,html.ink-active.scribble-open body{touch-action:auto !important;}
 /* v117：书写期间页面不许滚（滚动手势不链到 document，避免笔尖带着页面跑） */
 html.scribble-open,html.scribble-open body{overscroll-behavior:none;}
+
+/* ===== v134 · Fact Family 横屏紧凑档（1024×768 一屏放下四式） =====
+   横屏平板上四式仍是 2×2，但题头与卡片按横屏收紧：题面、选项、卡内留白一起减档，
+   整族高度从 398px 降到约 300px，末排底部落在手写工具条（单行 64px，上沿 692）
+   之上 100px，滚动条都不用出。竖屏（orientation:portrait）与窄屏一概不受影响。 */
+@media (orientation:landscape) and (min-width:820px){
+  #questionArea .q-prompt{font-size:20px;margin:2px 0 2px;}
+  #questionArea .q-sub{font-size:14px;margin-bottom:6px;}
+  #questionArea .speak-btn{padding:5px 15px;font-size:15px;margin:3px auto;}
+  /* 题头的 Listen 独占一行，横屏白占 40px：Fact Family 页把它浮到右侧与题头同行。
+     用 :has 限定，只有四式页才这样排；老浏览器不支持 :has 时整条失效、退回原布局。 */
+  #questionArea:has(.ff-family) .speak-btn{
+    float:right;margin:-38px 8px 0 14px;padding:3px 14px;font-size:14px;}
+  #questionArea:has(.ff-family)::after{content:'';display:block;clear:both;}
+  #questionArea .ff-family{gap:10px;}
+  #questionArea .ff-card{padding:8px 10px 9px;}
+  #questionArea .ff-card.ff-hard{padding:10px 8px 9px;}
+  #questionArea .ff-q{font-size:24px;margin:2px 0 6px;}
+  #questionArea .ff-card.ff-hard .ff-q{font-size:32px;margin:4px 0 2px;}
+  #questionArea .ff-opts{margin-top:5px;}
+  #questionArea .ff-opt{min-height:38px;font-size:17px;}
+  #questionArea .ff-mini{margin-top:4px;}
+  /* 缺数版题面「3 + □ = 9」在横屏更宽，字号回正，避免与小屏同档 */
+  #questionArea .ff-card.ff-hard .ff-q .ff-op{margin:0 3px;}
+
+  /* v134 · 转文字面板不再吊在右上角压题头（原来 1024×768 下它挡住
+     「Fact family · speed」整个第一行）。横屏改成两个字面板 + 手写工具条
+     叠成底部一条工具带：转文字在上、手写在下，宽度都跟工具条对齐。 */
+  .scribble-mini{top:auto;left:50%;right:auto;
+    transform:translateX(-50%);bottom:calc(var(--ink-bar-h,64px) + 10px);
+    max-width:96vw;padding:4px 7px;}
+  .scribble-mini .scribble-tip{display:none;}                 /* 横屏省掉那行提示，整条更低 */
+  .scribble-mini button{height:40px;min-width:42px;font-size:16px;}
+  .scribble-mini .scribble-undo,.scribble-mini .scribble-redo{height:44px;font-size:30px;}
+  .scribble-sym{min-width:40px;height:36px;font-size:19px;}
+  /* 底部两条工具带都要留位：键盘展开时由 kb-open 的规则接管 */
+  html.scribble-open #screen-lesson{
+    padding-bottom:calc(var(--ink-bar-h,64px) + var(--scribble-h,0px) + 22px);}
+}

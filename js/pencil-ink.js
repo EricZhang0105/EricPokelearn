@@ -93,6 +93,20 @@ function fitSection(){
   var mh=Math.max(0,Math.round(vh-topH))+'px';
   if(section.style.minHeight!==mh) section.style.minHeight=mh;  // 值不变则不触发重排/观察回调
 }
+/* v134：把工具条实测高度写进 CSS 变量 --ink-bar-h。
+ * 起因：横屏平板工具条折成两行（115px），而 #screen-lesson 只预留了写死的 86px，
+ * → 工具条固定叠在最后一排 Fact Family 卡片上（第四张卡底部正好 671）。
+ * 让页面留位跟着工具条真实高度走：单行 64px、窄屏两行 115px 都能留够；
+ * 键盘展开时工具条 display:none（高度取到 0），跳过更新，沿用 kb-open 的 250px 档。 */
+function reportBarHeight(){
+  if(!bar||!bar.getBoundingClientRect) return;
+  var de=document.documentElement;
+  if(!de||!de.style||typeof de.style.setProperty!=='function'||typeof de.style.getPropertyValue!=='function') return;
+  var h=Math.round(bar.getBoundingClientRect().height)||0;
+  if(h>0 && de.style.getPropertyValue('--ink-bar-h')!==h+'px'){
+    de.style.setProperty('--ink-bar-h', h+'px');
+  }
+}
 function resize(){
   if(!canvas||!section) return;
   var dpr=window.devicePixelRatio||1;
@@ -104,6 +118,7 @@ function resize(){
   if(canvas.width!==w||canvas.height!==h){ canvas.width=w; canvas.height=h; }
   ctx.setTransform(dpr,0,0,dpr,0,0);
   ctx.lineCap='round'; ctx.lineJoin='round';
+  reportBarHeight();   // v134：横竖屏切换后工具条行数会变，底部留位同步跟随
 }
 function drawStroke(s){
   if(!s||!s.pts||!s.pts.length) return;
@@ -244,6 +259,12 @@ function makeBar(){
     '<button type="button" class="ink-undo" title="撤销一笔">↩️</button>'+
     '<button type="button" class="ink-clear" title="清空本题笔迹">🗑️</button>';
   section.appendChild(bar);
+  reportBarHeight();                                   // v134：首屏就按真实高度留位
+  if(window.ResizeObserver){                           // 转文字按钮等后加进来时再量一次
+    try{ new ResizeObserver(reportBarHeight).observe(bar); }catch(e){}
+  }
+  window.addEventListener('load',reportBarHeight);
+  setTimeout(reportBarHeight,300);
 
   bar.querySelector('.ink-mode').onclick=function(){ writeMode=!writeMode; applyMode(); };
   bar.querySelector('.ink-pen').onclick=function(){
