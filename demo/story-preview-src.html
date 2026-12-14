@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>绘本升级 · 效果测试页（待确认，不影响正式 App）</title>
+<style>
+  :root{
+    --bg:#f4f7ff; --card:#fff; --ink:#1f2740; --sub:#646d86; --line:#e3e9f6;
+    --brand:#5b6ef5; --warn:#b45309; --ok:#0f9d6b;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:"PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-serif;line-height:1.65}
+  .wrap{max-width:1080px;margin:0 auto;padding:24px 18px 80px}
+  .top{background:linear-gradient(135deg,#5b6ef5,#8b5cf6);color:#fff;border-radius:22px;
+    padding:26px 30px;box-shadow:0 12px 30px rgba(91,110,245,.28)}
+  .top h1{margin:0 0 6px;font-size:25px}
+  .top p{margin:4px 0;opacity:.94;font-size:14px}
+  .badge{display:inline-block;background:rgba(255,255,255,.2);border-radius:999px;
+    padding:3px 12px;font-size:12px;margin-bottom:10px}
+  h2{font-size:19px;margin:30px 0 12px;display:flex;align-items:center;gap:9px}
+  h2 .n{background:var(--brand);color:#fff;width:27px;height:27px;border-radius:9px;
+    display:inline-flex;align-items:center;justify-content:center;font-size:14px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 20px;
+    box-shadow:0 4px 14px rgba(40,60,120,.05);margin-bottom:12px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
+  .note{border-left:4px solid var(--warn);background:#fffbeb;border-radius:10px;padding:12px 16px;font-size:13.5px;color:#7c4a03}
+  .note.ok{border-color:var(--ok);background:#ecfdf5;color:#065f46}
+  .tag{display:inline-block;font-size:11px;font-weight:700;padding:2px 9px;border-radius:999px;color:#fff}
+  .tpl h3{margin:0 0 6px;font-size:16px}
+  .tpl p{margin:0;color:var(--sub);font-size:13.5px}
+  .flow{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+  .flow span{background:#f0f3ff;border:1px solid #dfe5ff;border-radius:9px;padding:4px 9px;font-size:12px;color:#3b4570}
+
+  /* 播放器 */
+  .player{display:grid;grid-template-columns:1.05fr .95fr;gap:16px}
+  @media(max-width:760px){.player{grid-template-columns:1fr}}
+  .stage{background:linear-gradient(180deg,#eaf3ff,#f8fbff);border-radius:16px;padding:16px;
+    min-height:330px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .scene{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:flex-end;margin-bottom:14px}
+  .actor{display:flex;flex-direction:column;align-items:center;width:82px}
+  .actor img{width:72px;height:72px;object-fit:contain;filter:drop-shadow(0 3px 4px rgba(0,0,0,.15))}
+  .actor .face{width:66px;height:66px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+    font-size:36px;background:#fff;box-shadow:0 3px 8px rgba(0,0,0,.12)}
+  .actor .nm{font-size:11px;color:var(--sub);margin-top:3px}
+  .bubble{background:#fff;border:2px solid var(--line);border-radius:16px;padding:14px 18px;
+    font-size:17px;max-width:420px;text-align:center;box-shadow:0 4px 12px rgba(40,60,120,.08)}
+  .bubble .who{display:block;font-size:12px;font-weight:700;margin-bottom:4px}
+  .ctrl{display:flex;gap:8px;align-items:center;margin-top:14px;flex-wrap:wrap}
+  button{font:inherit;cursor:pointer;border:0;border-radius:11px;padding:9px 17px;font-size:14px;font-weight:600}
+  .btn-p{background:var(--brand);color:#fff;box-shadow:0 4px 10px rgba(91,110,245,.3)}
+  .btn-s{background:#eef1fb;color:#39427a}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  .lines{max-height:360px;overflow:auto;border:1px solid var(--line);border-radius:14px;background:#fff}
+  .line{display:flex;gap:9px;padding:9px 12px;border-bottom:1px solid #f0f3fa;cursor:pointer;font-size:13.5px}
+  .line:last-child{border-bottom:0}
+  .line:hover{background:#f7f9ff}
+  .line.active{background:#eef1ff}
+  .line .dot{width:9px;height:9px;border-radius:50%;margin-top:6px;flex:none}
+  .line .tx{flex:1}
+  .line .rn{font-size:11px;font-weight:700}
+
+  /* 试听 */
+  .voice{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--line);
+    border-radius:12px;background:#fff;margin-bottom:8px}
+  .voice .av{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+    color:#fff;font-size:16px;font-weight:700;flex:none}
+  .voice .info{flex:1;min-width:0}
+  .voice .info b{font-size:14px}
+  .voice .info span{display:block;font-size:12px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .voice button{padding:7px 13px;font-size:12.5px;background:#eef1fb;color:#39427a}
+  .voice audio{height:34px;max-width:190px;flex:none}
+  .voice .wave{display:flex;flex-direction:column;gap:4px;flex:none;width:220px}
+  .voice .wave audio{width:220px;max-width:none}
+  audio{outline:none}
+  .native-tip{font-size:12px;color:var(--sub);margin-top:8px}
+  .story-audio{width:100%;margin-top:12px;height:40px}
+  .cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media(max-width:760px){.cols{grid-template-columns:1fr}}
+  .ask{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px 20px}
+  .ask li{margin:7px 0;font-size:14px}
+  .cmp{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media(max-width:760px){.cmp{grid-template-columns:1fr}}
+  .cmp .old{background:#fff5f5;border-color:#fecaca}
+  .cmp .new{background:#f0fdf6;border-color:#bbf7d0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <span class="badge">仅测试页 · 未改动正式 App · 未上传</span>
+    <h1>绘本升级效果测试</h1>
+    <p>① 真实宝可梦立绘 + 分角色配音　② 完整故事结构（两种模板）　③ 逐句预录，消除机械感与卡顿</p>
+    <p style="font-size:12.5px;opacity:.85">请点角色卡片或故事里的<b>原生播放条 ▶</b>试听（已知问题：预览面板会拦截脚本播放，原生播放条不受影响）。</p>
+  </div>
+
+  <h2><span class="n">1</span>素材处理方式（请过目）</h2>
+  <div class="grid">
+    <div class="card">
+      <span class="tag" style="background:#dc2626">版权红线</span>
+      <h3 style="margin:8px 0 4px;font-size:15px">动画原声 → 神经音色扮演</h3>
+      <p style="margin:0;color:var(--sub);font-size:13px">动画角色的原声是版权音频，无合法来源内嵌。本页用<b>神经音色扮演</b>（小智少年音/武藏压低/喵喵升调…），请你判断够不够像。</p>
+    </div>
+    <div class="card">
+      <span class="tag" style="background:#ea580c">角色形象</span>
+      <h3 style="margin:8px 0 4px;font-size:15px">AI 生成的动画风格形象</h3>
+      <p style="margin:0;color:var(--sub);font-size:13px">宝可梦用项目已有 <b>248 张官方立绘</b>；小智/武藏/小次郎/喵喵/坂木老大用 <b>AI 生成的动画风格形象</b>（风格接近，非官方原图——官方图是版权素材，不能内嵌进公开仓库）。</p>
+    </div>
+    <div class="card">
+      <span class="tag" style="background:#059669">卡顿根因</span>
+      <h3 style="margin:8px 0 4px;font-size:15px">整段实时朗读 → 逐句预录</h3>
+      <p style="margin:0;color:var(--sub);font-size:13px">现在绘本是设备实时 TTS 读整页，所以又平又卡。样片改为<b>每句预录音轨 + 按句衔接</b>，播放流畅、可配情绪、还能高亮当前说话人。</p>
+    </div>
+  </div>
+  <div class="note" style="margin-top:2px">🔊 <b>播放说明</b>：每个试听卡片右侧是<b>浏览器原生播放条</b>，直接点它的 ▶ 就能出声；整段故事也可用左下角播放条。点自定义按钮若无反应，请改用原生播放条（预览面板 iframe 会拦截脚本触发的播放）。</div>
+
+  <h2><span class="n">2</span>两种故事模板（确认后按此重写宝可梦系列，每本 10~20 页）</h2>
+  <div class="grid">
+    <div class="card tpl">
+      <span class="tag" style="background:#2563eb">模板 A · 收服新伙伴</span>
+      <h3 style="margin-top:8px">冒险 → 遇新宝可梦 → 吃瘪 → 协作收服</h3>
+      <p>小智和现有宝可梦冒险，遇到一只陌生宝可梦；一开始被它的能力搞得手忙脚乱，最后大家通力协作，让它成为小智的新伙伴。</p>
+      <div class="flow"><span>出发冒险</span><span>遇到新宝可梦</span><span>被能力压制 😵</span><span>想出配合办法</span><span>收服成功 🎉</span></div>
+    </div>
+    <div class="card tpl">
+      <span class="tag" style="background:#db2777">模板 B · 火箭队篇</span>
+      <h3 style="margin-top:8px">坂木下令 → 设陷阱 → 解救 → 打飞收尾</h3>
+      <p>武藏、小次郎、喵喵、果然翁奉坂木老大之命抓小智的宝可梦；小智和伙伴们识破诡计、救回同伴、打败火箭队，最后火箭队被打飞上天。</p>
+      <div class="flow"><span>坂木下令</span><span>武藏设陷阱</span><span>宝可梦被抓</span><span>协作解救</span><span>打飞 🎈「好讨厌的感觉…我们还会回来的！」</span></div>
+    </div>
+  </div>
+
+  <h2><span class="n">3</span>整段示范：模板 B《火箭队被打飞啦》（中文）</h2>
+  <div class="note ok">下方为<b>真实官方立绘</b> + <b>预录分角色配音</b>串联播放。点「▶ 播放整段」体验；也可点右侧任一句从那里开始。说话人气泡会随声音高亮。</div>
+  <div class="card player">
+    <div>
+      <div class="stage" id="stage">
+        <div class="scene" id="scene"></div>
+        <div class="bubble"><span class="who" id="bWho"></span><span id="bText">点「播放整段」开始听故事</span></div>
+        <div class="ctrl">
+          <button class="btn-p" id="playAll">▶ 播放整段</button>
+          <button class="btn-s" id="stopAll">⏹ 停止</button>
+          <span id="progress" style="font-size:12px;color:var(--sub)"></span>
+        </div>
+        <audio class="story-audio" id="storyAudio" controls preload="auto"></audio>
+        <div class="native-tip">↑ 若上面按钮无声，请直接点这个播放条的 ▶（浏览器原生播放，任何环境都能出声）</div>
+      </div>
+    </div>
+    <div class="lines" id="lines"></div>
+  </div>
+
+  <h2><span class="n">4</span>角色音色试听（同一句，不同角色）</h2>
+  <div class="cols">
+    <div class="card">
+      <h3 style="margin-top:0;font-size:15px">中文角色</h3>
+      <div id="zhVoices"></div>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0;font-size:15px">英文角色（神经音色扮演）</h3>
+      <div id="enVoices"></div>
+    </div>
+  </div>
+
+  <h2><span class="n">5</span>新旧播报对比</h2>
+  <div class="cmp">
+    <div class="card old">
+      <b>旧方案 · 设备实时 TTS（现状）</b>
+      <p style="color:var(--sub);font-size:13px">单一女声平铺整段，无角色区分、语速生硬、易卡顿。</p>
+      <button class="btn-s" id="oldDemo">▶ 听旧效果（浏览器实时朗读）</button>
+    </div>
+    <div class="card new">
+      <b>新方案 · 预录神经配音（本页样片）</b>
+      <p style="color:var(--sub);font-size:13px">每个角色独立音色 + 情绪语速，逐句预录衔接，流畅自然。</p>
+      <button class="btn-s" id="newDemo">▶ 听新效果（武藏那句）</button>
+    </div>
+  </div>
+
+  <h2><span class="n">6</span>已确认条件 &amp; 最后一项</h2>
+  <div class="ask">
+    <p style="margin:0 0 8px;font-size:13.5px;color:var(--sub)">你已确认：</p>
+    <ul style="margin:0 0 12px">
+      <li>故事结构：模板 A（收服新伙伴）+ 模板 B（火箭队篇），每本 <b>10~20 页</b></li>
+      <li>范围：<b>只重写宝可梦系列</b>，其余绘本不动</li>
+      <li>上新节奏：该系列每周<b>中文 4 本 + 英文 4 本</b></li>
+      <li>人类角色：加入小智/武藏/小次郎/喵喵/坂木老大的动画风格形象（本页已加）</li>
+    </ul>
+    <p style="margin:0 0 6px;font-size:13.5px"><b>最后请你确认一件事</b>：上面的<strong>声音效果</strong>（神经音色扮演角色 + 逐句预录）你听了满意吗？</p>
+    <div class="note">你回复「声音 OK，全量更新」我就按已确认条件动手；正式 App 在此之前保持现状不动。</div>
+  </div>
+</div>
+
+<script src="story-data.js"></script>
+<script>
+(function(){
+  var D = window.STORY_DATA || {roles:{},story:[],samples:[],enSamples:[]};
+  var IMG = '../img/pokemon/';
+  var HUMAN = 'img/';
+  // 每句登场的角色（宝可梦=官方立绘，人类=AI生成的动画风格形象）
+  var CAST = {
+    ash:{type:'human',file:'ash',name:'小智'}, jessie:{type:'human',file:'jessie',name:'武藏'},
+    james:{type:'human',file:'james',name:'小次郎'}, boss:{type:'human',file:'boss',name:'坂木老大'},
+    pikachu:{type:'img',id:25,name:'皮卡丘'}, bulbasaur:{type:'img',id:1,name:'妙蛙种子'},
+    charmander:{type:'img',id:4,name:'小火龙'}, squirtle:{type:'img',id:7,name:'杰尼龟'},
+    meowth:{type:'human',file:'meowth',name:'喵喵'}, rocket:{type:'emoji',face:'🎈',name:'火箭队气球'}
+  };
+  var SCENES = [
+    ['rocket','pikachu'], ['jessie','rocket'], ['james','rocket'], ['meowth','rocket'],
+    ['ash','pikachu'], ['ash','pikachu','bulbasaur','charmander','squirtle'],
+    ['pikachu','bulbasaur','charmander','squirtle'], ['jessie','james','meowth','rocket'],
+    ['jessie','james','meowth','rocket'], ['meowth','rocket'],
+    ['ash','pikachu','bulbasaur','charmander','squirtle']
+  ];
+
+  var $=function(id){return document.getElementById(id)};
+  var audio=$('storyAudio'), idx=-1, playing=false;
+  // 让用户激活状态可供后续 play() 使用；预览面板 iframe 常因无用户激活拒绝脚本 play()
+  function unlockAudio(){
+    try{ if(!audio._unlocked){ audio.play().then(function(){audio.pause();}).catch(function(){}); audio._unlocked=true; } }catch(e){}
+  }
+  function safePlay(el, onFail){
+    var p;
+    try{ p=el.play(); }catch(e){ if(onFail)onFail(e); return; }
+    if(p&&p.catch) p.catch(function(e){ if(onFail)onFail(e); });
+  }
+
+  function renderLines(){
+    var box=$('lines'); box.innerHTML='';
+    D.story.forEach(function(s,i){
+      var role=D.roles[s.role]||{name:s.role,color:'#888'};
+      var el=document.createElement('div'); el.className='line'; el.dataset.i=i;
+      el.innerHTML='<span class="dot" style="background:'+role.color+'"></span>'+
+        '<span class="tx"><span class="rn" style="color:'+role.color+'">'+role.name+'</span><br>'+s.text+'</span>';
+      el.onclick=function(){ playFrom(i); };
+      box.appendChild(el);
+    });
+  }
+  function highlight(i){
+    document.querySelectorAll('.line').forEach(function(el){
+      el.classList.toggle('active', Number(el.dataset.i)===i);
+    });
+    var el=document.querySelector('.line[data-i="'+i+'"]');
+    if(el) el.scrollIntoView({block:'nearest',behavior:'smooth'});
+  }
+  function renderScene(i){
+    var wrap=$('scene'); wrap.innerHTML='';
+    (SCENES[i]||[]).forEach(function(k){
+      var c=CAST[k]; if(!c) return;
+      var d=document.createElement('div'); d.className='actor';
+      if(c.type==='img') d.innerHTML='<img src="'+asset(IMG+c.id+'.webp')+'" alt="'+c.name+'">';
+      else if(c.type==='human') d.innerHTML='<img src="'+asset(HUMAN+c.file+'.webp')+'" alt="'+c.name+'">';
+      else d.innerHTML='<div class="face">'+c.face+'</div>';
+      d.innerHTML+='<div class="nm">'+c.name+'</div>';
+      wrap.appendChild(d);
+    });
+    var s=D.story[i], role=D.roles[s.role]||{name:s.role,color:'#888'};
+    var w=$('bWho'); w.textContent=role.name; w.style.color=role.color;
+    $('bText').textContent=s.text;
+  }
+  function playFrom(i){
+    stopAudio(); idx=i; playing=true;
+    step();
+  }
+  function step(){
+    if(!playing||idx>=D.story.length){ playing=false; $('playAll').textContent='▶ 播放整段'; return; }
+    renderScene(idx); highlight(idx);
+    $('progress').textContent=(idx+1)+' / '+D.story.length;
+    $('playAll').textContent='⏸ 播放中…';
+    audio.src=asset('audio/'+D.story[idx].file);
+    audio.onended=function(){ if(playing){ idx++; step(); } };
+    safePlay(audio, function(e){
+      $('progress').textContent='声音被浏览器拦截 — 请点播放条 ▶';
+    });
+  }
+  function stopAudio(){
+    playing=false;
+    if(audio){ try{audio.pause();audio.currentTime=0;}catch(e){} }
+    $('playAll').textContent='▶ 播放整段';
+  }
+  $('playAll').onclick=function(){
+    unlockAudio();
+    if(playing){stopAudio()} else {playFrom(0)}
+  };
+  $('stopAll').onclick=function(){ stopAudio(); idx=-1; $('progress').textContent='';
+    $('bWho').textContent=''; $('bText').textContent='已停止'; $('scene').innerHTML=''; highlight(-1); };
+
+  function voiceRow(av,color,name,text,file){
+    var d=document.createElement('div'); d.className='voice';
+    d.innerHTML='<div class="av" style="background:'+color+'">'+av+'</div>'+
+      '<div class="info"><b>'+name+'</b><span>'+text+'</span></div>'+
+      '<div class="wave"><audio controls preload="auto" src="'+asset('audio/'+file)+'"></audio></div>';
+    var a=d.querySelector('audio');
+    a.addEventListener('play',function(){ stopAudio(); });
+    return d;
+  }
+  D.samples.forEach(function(s){
+    var r=D.roles[s.role]||{name:s.role,color:'#888'};
+    $('zhVoices').appendChild(voiceRow(r.name.slice(0,1),r.color,r.name,s.text,s.file));
+  });
+  D.enSamples.forEach(function(s){
+    $('enVoices').appendChild(voiceRow(s.name.slice(0,1),s.color,s.name,s.text,s.file));
+  });
+
+  $('oldDemo').onclick=function(){
+    stopAudio();
+    if(!window.speechSynthesis){alert('当前浏览器不支持实时朗读');return;}
+    window.speechSynthesis.cancel();
+    var u=new SpeechSynthesisUtterance('小智，这次你逃不掉了！皮卡丘是我们的啦！');
+    u.lang='zh-CN'; u.rate=1; window.speechSynthesis.speak(u);
+  };
+  var cmpAudio=new Audio(asset('audio/v_jessie.m4a'));
+  $('newDemo').onclick=function(){
+    stopAudio(); unlockAudio(); var b=this;
+    b.textContent='🔊 播放中';
+    cmpAudio.onended=cmpAudio.onerror=function(){b.textContent='▶ 听新效果（武藏那句）'};
+    safePlay(cmpAudio,function(){ b.textContent='点这里重试'; });
+  };
+
+  renderLines();
+})();
+</script>
+</body>
+</html>

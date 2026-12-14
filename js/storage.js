@@ -64,6 +64,9 @@ const Store = {
     const prevSchema = Number(this.data.schema)||0;
     this.data.lessonDone = this.data.lessonDone || {};
     this.data.mistakes   = this.data.mistakes   || [];
+    /* v119 生僻词库：孩子圈出的词/字，结构 {lang:'en'|'zh', key, ts, count, src} */
+    this.data.rareWords  = Array.isArray(this.data.rareWords)
+      ? this.data.rareWords.filter(w => w && (w.lang==='en' || w.lang==='zh') && w.key) : [];
     this.data.attempts   = this.data.attempts   || [];
     this.data.books      = (this.data.books && typeof this.data.books==='object') ? this.data.books : {};
     this.data.readDone   = (this.data.readDone && typeof this.data.readDone==='object') ? this.data.readDone : {};
@@ -209,6 +212,8 @@ const Store = {
       schema:8, pokemon:p,
       lessonDone: (d.lessonDone && typeof d.lessonDone==='object') ? d.lessonDone : {},
       mistakes: Array.isArray(d.mistakes) ? d.mistakes.filter(m=>m && m.q && m.subject) : [],
+      rareWords: Array.isArray(d.rareWords)
+        ? d.rareWords.filter(w=>w && (w.lang==='en'||w.lang==='zh') && w.key) : [],
       attempts: Array.isArray(d.attempts) ? d.attempts.filter(a=>a && a.date) : [],
       books: this.sanitizeBooks(d.books),
       readDone: this.sanitizeReadDone(d.readDone),
@@ -248,7 +253,7 @@ const Store = {
   },
   fresh(){
     const p={}; POKEMON.forEach(pk=>p[pk.id]=this.freshMon());
-    return { schema:8, pokemon:p, lessonDone:{}, mistakes:[], attempts:[], books:{}, readDone:{},
+    return { schema:8, pokemon:p, lessonDone:{}, mistakes:[], rareWords:[], attempts:[], books:{}, readDone:{},
              qSeen:{}, qMastered:{}, qGrown:{}, extraPassages:[],
              settings:{ autoread:true, sound:true, zhread:true, mic:true },
              lastSession:null, currentSession:Date.now() };
@@ -605,6 +610,45 @@ const Store = {
   },
   allMistakes(){ return this.data.mistakes; },
 
+  /* ---- 生僻词库（绘本里圈出来的词/字） ---- */
+  addRareWord(lang,key,src){
+    if(!key || (lang!=='en' && lang!=='zh')) return false;
+    if(!Array.isArray(this.data.rareWords)) this.data.rareWords=[];
+    const k = lang==='en' ? String(key).toLowerCase() : String(key);
+    const hit = this.data.rareWords.find(w=>w.lang===lang && w.key===k);
+    if(hit){ hit.count=(Number(hit.count)||1)+1; hit.ts=Date.now(); }
+    else this.data.rareWords.push({lang,key:k,ts:Date.now(),count:1,src:src||''});
+    this.save();
+    return !hit;
+  },
+  /* v123 生词库：未学 / 已学。测试通过调用 markRareLearned；答错保留在未学并进错题库。 */
+  markRareLearned(item){
+    if(!item) return;
+    item.learned=true; item.learnedTs=Date.now();
+    this.save();
+  },
+  unmarkRareLearned(item){
+    if(!item) return;
+    item.learned=false; delete item.learnedTs;
+    this.save();
+  },
+  removeRareWord(item){
+    this.data.rareWords = (this.data.rareWords||[]).filter(w=>w!==item);
+    this.save();
+  },
+  clearRareWords(lang){
+    this.data.rareWords = lang
+      ? (this.data.rareWords||[]).filter(w=>w.lang!==lang) : [];
+    this.save();
+  },
+  allRareWords(){ return this.data.rareWords||[]; },
+  rareWordsByLang(lang){ return (this.data.rareWords||[]).filter(w=>w.lang===lang); },
+  /* learned: true=已学 / false=未学 / undefined=全部 */
+  rareWordsByLang(lang,learned){
+    return (this.data.rareWords||[]).filter(w=>w.lang===lang &&
+      (learned===undefined || !!w.learned===learned));
+  },
+
   rotateSession(){
     this.data.lastSession = this.data.currentSession;
     this.data.currentSession = Date.now();
@@ -682,6 +726,7 @@ const Store = {
     });
     if(!Array.isArray(m.extraPassages)) m.extraPassages=[];
     if(!Array.isArray(m.mistakes)) m.mistakes=[];
+    if(!Array.isArray(m.rareWords)) m.rareWords=[];
     if(!Array.isArray(m.attempts)) m.attempts=[];
     const seenP=new Set((m.extraPassages||[]).map(x=>x.id));
     (other.extraPassages||[]).forEach(x=>{
@@ -691,6 +736,11 @@ const Store = {
     (other.mistakes||[]).forEach(x=>{
       const k=`${x.ts}|${x.subject}|${x.lessonId}`;
       if(!seenM.has(k)){ m.mistakes.push(x); seenM.add(k); }
+    });
+    const seenR=new Set((m.rareWords||[]).map(x=>`${x.lang}|${x.key}`));
+    (other.rareWords||[]).forEach(x=>{
+      const k=`${x.lang}|${x.key}`;
+      if(x && !seenR.has(k)){ m.rareWords.push(x); seenR.add(k); }
     });
     const seenA=new Set((m.attempts||[]).map(x=>`${x.date}|${x.subject}|${x.correct}`));
     (other.attempts||[]).forEach(x=>{

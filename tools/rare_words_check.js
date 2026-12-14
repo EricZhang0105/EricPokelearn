@@ -1,0 +1,169 @@
+/* v119 绘本加长 / 拼音标注 / 生僻词库 回归测试
+ *   node tools/rare_words_check.js
+ * 断言：
+ *   1) 加长后中文 ≥35 字/页、英文 ≥18 词/页，且原句未被截断
+ *   2) 每本中文绘本每页的拼音数组与正文逐字对齐，多音字取语境音
+ *   3) 生僻词库词典覆盖绘本全部用字用词；英文 IPA / 中文拼音格式合法
+ *   4) Store 的圈词入库、去重、分语言、删除、重新 load 持久化
+ *   5) HTML/CSS/JS 接线完整（圈词按钮、生僻词页、ruby 样式、脚本顺序）
+ */
+const fs = require('fs'), path = require('path'), vm = require('vm');
+const R = path.resolve(__dirname, '..');
+const read = p => fs.readFileSync(path.join(R, p), 'utf8');
+
+const mem = {};
+const localStorage = {
+  getItem: k => (k in mem ? mem[k] : null),
+  setItem: (k, v) => { mem[k] = String(v); },
+  removeItem: k => { delete mem[k]; },
+  clear: () => { Object.keys(mem).forEach(k => delete mem[k]); }
+};
+const ctx = { console, Math, JSON, Date, localStorage, setTimeout, clearTimeout };
+ctx.globalThis = ctx; ctx.window = undefined;
+vm.createContext(ctx);
+vm.runInContext([
+  'js/books.js', 'js/book-pinyin.js', 'js/rare-word-dict.js',
+  'js/circle-utils.js', 'js/pokemon.js', 'js/storage.js'
+].map(read).join('\n;\n') +
+  '\n;globalThis.__X={BOOKS,BOOK_PINYIN,ZH_CHAR_PINYIN,RARE_EN_DICT,RARE_ZH_DICT,Store,CircleUtils};',
+ctx, { filename: 'rare-bundle.js' });
+const X = ctx.__X;
+
+const html = read('index.html');
+const app = read('js/app.js');
+const css = read('css/styles.css');
+
+let fail = 0;
+const ok = (c, m) => { if (c) console.log('  ✓ ' + m); else { fail++; console.log('  ✗ ' + m); } };
+const zhBooks = X.BOOKS.filter(b => b.lang === 'zh');
+const enBooks = X.BOOKS.filter(b => b.lang === 'en');
+
+console.log('== 绘本长度 ==');
+const zhAvg = zhBooks.reduce((s, b) => s + b.pages.reduce((m, p) => m + p.t.length, 0), 0)
+  / zhBooks.reduce((s, b) => s + b.pages.length, 0);
+const enAvg = enBooks.reduce((s, b) => s + b.pages.reduce((m, p) => m + p.t.split(/\s+/).length, 0), 0)
+  / enBooks.reduce((s, b) => s + b.pages.length, 0);
+ok(zhAvg >= 35, `中文 ${zhAvg.toFixed(1)} 字/页（≥35）`);
+ok(enAvg >= 18, `英文 ${enAvg.toFixed(1)} 词/页（≥18）`);
+const rewritten = b => /(bulbasaur|charmander|squirtle|rocket-final)$/.test(b.id) ||
+  /-[ab]-.*w\d\d-\d+$/.test(b.id) || /宝可梦|收服|火箭队|Team Rocket|A New Friend/.test((b.tag||'')+(b.title||'')); // 宝可梦故事书原本就是完整故事，非加长书
+ok(X.BOOKS.every(b => b.__EXP === true || rewritten(b)), '全部绘本带 __EXP 加长标记（新重写书豁免）');
+
+console.log('== 拼音对齐 ==');
+let alignBad = 0, toneCnt = 0;
+for (const b of zhBooks) {
+  // 云周更书用内联 b.pinyin；其余用静态 BOOK_PINYIN
+  const pages = (b.pinyin && Array.isArray(b.pinyin) && b.pinyin.length === b.pages.length)
+    ? b.pinyin : (X.BOOK_PINYIN[b.id] || []);
+  if (pages.length !== b.pages.length) { alignBad++; continue; }
+  b.pages.forEach((p, i) => {
+    if (!Array.isArray(pages[i]) || pages[i].length !== Array.from(p.t).length) alignBad++;
+    (pages[i] || []).forEach(py => { if (/[āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜü]/.test(py)) toneCnt++; });
+  });
+}
+ok(alignBad === 0, `${zhBooks.length} 本中文绘本逐字拼音对齐（异常 ${alignBad}）`);
+ok(toneCnt > 1000, `带调拼音 ${toneCnt} 个`);
+ok(X.ZH_CHAR_PINYIN['猫'] === 'māo' && X.ZH_CHAR_PINYIN['小'] === 'xiǎo', '单字拼音表可读（猫/小）');
+
+console.log('== 生僻词典覆盖 ==');
+const zhChars = new Set(), enWords = new Set();
+let cloudOnly = 0; // 云周更书：词典为构建期生成，周更走内联拼音 + 设备兜底，豁免静态词典覆盖
+for (const b of X.BOOKS) {
+  if (/-[ab]-.*w\d\d-\d+$/.test(b.id)) { cloudOnly++; continue; }
+  for (const p of b.pages) {
+    if (b.lang === 'zh') Array.from(p.t).forEach(c => { if (/[\u3400-\u9fff]/.test(c)) zhChars.add(c); });
+    else p.t.toLowerCase().replace(/[^a-z'\- ]/g, ' ').split(/\s+/).forEach(w => { if (/^[a-z]/.test(w)) enWords.add(w); });
+  }
+}
+const missZh = Array.from(zhChars).filter(c => !X.RARE_ZH_DICT[c]);
+const missEn = Array.from(enWords).filter(w => !X.RARE_EN_DICT[w]);
+ok(missZh.length === 0, `中文 ${zhChars.size} 字全覆盖（缺 ${missZh.length}；云周更书 ${cloudOnly} 本豁免）`);
+ok(missEn.length === 0, `英文 ${enWords.size} 词全覆盖（缺 ${missEn.length}；云周更书 ${cloudOnly} 本豁免）`);
+const enVals = Object.values(X.RARE_EN_DICT);
+ok(enVals.filter(v => /^\/.*\/$/.test(v.ipa)).length / enVals.length > 0.98, '英文 IPA 格式合法（>98%）');
+ok(enVals.filter(v => v.def && v.zh && v.ex).length / enVals.length > 0.9, '英文释义/翻译/例句齐全（>90%）');
+const zhVals = Object.values(X.RARE_ZH_DICT);
+ok(zhVals.filter(v => v.py && v.def && v.ex).length / zhVals.length > 0.9, '中文拼音/解释/造句齐全（>90%）');
+ok(!!X.RARE_EN_DICT['cat'].ipa && !!X.RARE_ZH_DICT['猫'].py, '抽查：cat 有音标、猫有拼音');
+
+console.log('== 存储 API ==');
+localStorage.clear(); X.Store.load();
+ok(X.Store.allRareWords().length === 0, '新存档生僻词库为空');
+ok(X.Store.addRareWord('en', 'Cat', 'en-k1-big-red-ball') === true, '英文词入库（自动小写）');
+ok(X.Store.addRareWord('en', 'cat') === false, '重复圈同一词只计次数');
+ok(X.Store.addRareWord('zh', '猫', 'zh-k1-cat-mom') === true, '中文字入库');
+ok(X.Store.rareWordsByLang('en').length === 1 && X.Store.rareWordsByLang('zh').length === 1, '按语言分栏');
+ok(X.Store.rareWordsByLang('en')[0].count === 2, '重复次数累加');
+const item = X.Store.rareWordsByLang('zh')[0];
+X.Store.removeRareWord(item);
+ok(X.Store.rareWordsByLang('zh').length === 0, '移除词条');
+const restored = Object.assign(Object.create(Object.getPrototypeOf(X.Store)), X.Store);
+restored.data = null; restored.load();
+ok(restored.rareWordsByLang('en').length === 1, '重新 load 后仍在（localStorage 持久化）');
+
+console.log('== 圈选几何（v120：笔 + 完整包围）==');
+const CU = X.CircleUtils;
+const ellipse = (cx, cy, rx, ry, count) => {
+  const pts = [];
+  for (let i = 0; i <= count; i++) {
+    const a = i / count * Math.PI * 2;
+    pts.push({ x: cx + rx * Math.cos(a), y: cy + ry * Math.sin(a) });
+  }
+  return pts;
+};
+const word = { key: 'cat', rect: { left: 100, top: 100, right: 140, bottom: 130 } };
+const full = ellipse(120, 115, 40, 30, 24);
+const partial = ellipse(98, 115, 22, 22, 24);
+ok(CU.bounds(full).ok && !CU.bounds(full.slice(0, 13)).ok, '闭合圈成立、半圈不成立');
+ok(CU.rectFullyInside(word.rect, full), '整个词的四角都在圈内 → 放行');
+ok(!CU.rectFullyInside(word.rect, partial), '只圈到词的一部分 → 不放行');
+ok(CU.enclosedKeys(full, [word]).keys.join() === 'cat', '完整包围才返回可收录词');
+ok(CU.enclosedKeys(partial, [word]).keys.length === 0, '部分包围返回空');
+ok(app.includes("e.pointerType!=='pen'"), '只认触控笔，手指/鼠标不触发圈词');
+ok(app.includes('let circleMode=true') && app.includes('setCircleMode(true)'), '圈词模式默认开启');
+ok(app.includes('if(circlePts) return;'), '笔在画圈时才暂停滑动翻页，默认不挡手指翻页');
+
+console.log('== 全页面悬浮入口 ==');
+ok(html.includes('id="rareFab"') && html.includes('img/pokemon/700.webp'), '仙子伊布悬浮按钮存在（#700）');
+ok(html.includes('id="mistakeFab"') && html.includes('img/pokemon/6.webp'), '喷火龙错题库按钮保持原样（#6）');
+ok(app.includes('updateRareFab(id===\'screen-reader\')') && app.includes("function updateRareFab"), '每次切屏刷新词库角标');
+ok(css.includes('.rare-fab{position:fixed') && css.includes('.rare-fab.in-reader'), '左下常驻样式与阅读器避让');
+ok(app.includes("$('#rareFab').onclick=()=>openRareWords()"), '点击悬浮按钮直达词库');
+
+console.log('== 界面接线 ==');
+ok(html.includes('id="screen-rare-words"'), '生僻词库页面存在');
+ok(html.includes('id="circleModeBtn"') && app.includes('function setCircleMode'), '阅读器圈词按钮与模式切换');
+ok(app.includes('function readerTextHtml') && app.includes('BOOK_PINYIN'), '中文绘本逐字 ruby 渲染');
+ok(app.includes('function collectCircledWords') && app.includes('addRareWord'), '圈选命中后自动入库');
+ok(app.includes('function renderRareWords') && html.includes('id="rareList"'), '词库分栏列表渲染');
+ok(html.includes('id="rarePrev"') && html.includes('id="rareNext"') && html.includes('id="rarePos"'), '生词上一个/下一个导航条存在');
+ok(app.includes('function focusRareCard') && app.includes('function stepRare'), '翻页聚焦与切换逻辑');
+ok(app.includes('rareIdx=0') && css.includes('.rare-card.active'), '切栏重置到最新词 + 当前词高亮');
+ok(css.includes('ruby.rd-char rt') && css.includes('.rare-card'), 'ruby 拼音与词卡样式');
+const iP = html.indexOf('js/book-pinyin.js'), iD = html.indexOf('js/rare-word-dict.js'), iA = html.indexOf('js/app.js');
+ok(iP > 0 && iD > iP && iA > iD, '新脚本在 app.js 之前加载');
+
+console.log('== v123 生词库未学/已学 + 测试 ==');
+ok(html.includes('id="rareLearnTabs"'), '未学/已学子标签存在');
+ok(html.includes('id="rareQuiz"') && html.includes('id="rqBody"') && html.includes('id="rqActions"') && html.includes('id="rqSay"'), '测试弹层与动态输入区/发音按钮存在');
+ok(app.includes('function startRareQuiz') && app.includes('function rareSplitPy'), '英文默写/中文拼音测试入口与拼音拆分');
+ok(app.includes('markRareLearned') && app.includes('addMistake'), '测试通过移入已学 + 答错进错题库');
+ok(css.includes('.rare-quiz') && css.includes('.rare-learn-tabs'), '测试弹层与分栏样式');
+// 存储层：未学/已学标记 + 分栏过滤
+const S = X.Store;
+S.clearRareWords && S.clearRareWords();
+S.addRareWord('en', 'apple', 'unit-test');
+S.addRareWord('en', 'banana', 'unit-test');
+const raw = S.allRareWords();
+ok(raw.length >= 2 && !raw[0].learned, '新入库词默认未学');
+S.markRareLearned(raw[0]);
+ok(S.rareWordsByLang('en', true).some(w => w.key === raw[0].key), '已学过滤命中');
+ok(S.rareWordsByLang('en', false).some(w => w.key === raw[1].key), '未学过滤命中');
+S.unmarkRareLearned(raw[0]);
+ok(!S.rareWordsByLang('en', true).some(w => w.key === raw[0].key), '重置后回到未学');
+// 拼音拆分：带调音节 -> 声母/韵母/声调
+const py = app.match(/function rareSplitPy[\s\S]*?\n}/);
+ok(!!py && /tone|声调|RARE_TONE_MAP/.test(py[0]), '拼音拆分含声调处理');
+
+console.log(fail ? `\n✗ ${fail} 处失败，禁止发布` : '\n✅ 绘本/拼音/生僻词库全部通过');
+process.exit(fail ? 1 : 0);

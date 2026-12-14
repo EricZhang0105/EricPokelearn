@@ -1,6 +1,6 @@
 # PokeLearn 云端周更：即使 WorkBuddy / 你的电脑关机，GitHub 也会按点执行。
 # UTC 周日 23:45 = 北京时间周一 07:45（新加坡同 UTC+8）
-# 执行内容：+5 篇英文阅读短文、+5 本绘本 → 校验 → 升缓存版本 → push → Pages 自动发布
+# 执行内容：+5 篇英文阅读短文、+8 本宝可梦绘本（中文4+英文4）→ 校验 → 升缓存版本 → push → Pages 自动发布
 name: PokeLearn weekly release
 
 on:
@@ -30,7 +30,7 @@ jobs:
         with:
           node-version: '20'
 
-      - name: Generate 5 passages + 5 books, validate, bump cache version
+      - name: Generate 5 passages + 8 Pokemon books, validate, bump cache version
         run: node tools/weekly_release.js
 
       - name: Commit and push (triggers GitHub Pages deploy)
@@ -41,6 +41,6 @@ jobs:
           if git diff --cached --quiet; then
             echo "本周已上新，无改动"
           else
-            git commit -m "weekly reading + books: +5 passages / +5 books (cloud cron)"
+            git commit -m "weekly reading + Pokemon books: +5 passages / +8 books (zh4+en4)"
             git push origin main
           fi

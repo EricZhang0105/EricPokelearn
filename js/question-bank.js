@@ -22,7 +22,6 @@ function h32(s){
 }
 function hn(s){ return parseInt(h32(s),36)||0; }
 function uniq(a){ return Array.from(new Set(a)); }
-function rot(a,i){ return a[((i%a.length)+a.length)%a.length]; }
 function shuffle(a){
   a=a.slice();
   for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; }
@@ -498,9 +497,6 @@ function zclip(kind,key){
   return (typeof zhClip==='function')?zhClip(kind,key):null;
 }function tclip(base,t){
   return (typeof zhToneClip==='function')?zhToneClip(base,t):null;
-}
-function tmark(s,t){
-  return (typeof zhToneMark==='function')?zhToneMark(s,t):s;
 }
 /* ---------------------------------------------------------
    v69 中文词语题库（c-word）：反义词 / 近义词 / 量词 / 同音字 / 成语

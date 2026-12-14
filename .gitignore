@@ -23,6 +23,9 @@ mobile/*.idsig
 __pycache__/
 *.pyc
 
+# v119 词典构建期下载的大文件（CC-CEDICT / 新华字典 / 词表中间产物）
+tools/_dict_src/
+
 # 本地测试/发布临时产物，不进公开仓库
 _pk_*_cookie.txt
 _denoise_cookie.txt

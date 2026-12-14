@@ -15,8 +15,8 @@ const ROOT = path.join(__dirname, '..');
 const ctx = { console }; ctx.globalThis = ctx; vm.createContext(ctx);
 vm.runInContext(
   fs.readFileSync(path.join(ROOT, 'js', 'books.js'), 'utf8') +
-  ';globalThis.__X={BOOKS,SHAPES,BOOK_LEVELS,BOOK_RELEASE,bookArt,currentBookWeek,availableBooks};', ctx);
-const { BOOKS, SHAPES, BOOK_LEVELS, BOOK_RELEASE, bookArt, currentBookWeek, availableBooks } = ctx.__X;
+  ';globalThis.__X={BOOKS,SHAPES,PHOTO_KEYS,BOOK_LEVELS,BOOK_RELEASE,bookArt,currentBookWeek,availableBooks};', ctx);
+const { BOOKS, SHAPES, PHOTO_KEYS, BOOK_LEVELS, BOOK_RELEASE, bookArt, currentBookWeek, availableBooks } = ctx.__X;
 
 const BGS = new Set(['day', 'night', 'sea', 'room', 'rain', 'snow', 'forest', 'garden']);
 const LEVELS = new Set(BOOK_LEVELS.map(l => l.id));
@@ -33,7 +33,10 @@ for (const b of BOOKS) {
   if (!['zh', 'en'].includes(b.lang)) err(tag + ' lang 必须是 zh/en');
   if (!LEVELS.has(b.level)) err(tag + ` level 必须是 ${Array.from(LEVELS).join('/')}`);
   if (!b.title || !b.titleEn) err(tag + ' 缺标题');
-  if (!Array.isArray(b.pages) || b.pages.length < 5 || b.pages.length > 8) err(tag + ` 页数 ${b.pages && b.pages.length} 不在 5–8`);
+  const isPokeStory = /(bulbasaur|charmander|squirtle|rocket-final)$/.test(b.id) ||
+    /-[ab]-.*w\d\d-\d+$/.test(b.id) || /宝可梦|收服|火箭队|Team Rocket|A New Friend/.test((b.tag||'')+(b.title||''));
+  const maxPages = isPokeStory ? 20 : 8;
+  if (!Array.isArray(b.pages) || b.pages.length < 5 || b.pages.length > maxPages) err(tag + ` 页数 ${b.pages && b.pages.length} 不在 5–${maxPages}`);
   (b.pages || []).forEach((p, i) => {
     if (!p || !p.t || !String(p.t).trim()) err(tag + ` 第 ${i + 1} 页缺正文`);
     const spec = p && p.art;
@@ -42,8 +45,9 @@ for (const b of BOOKS) {
     const bg = bar < 0 ? String(spec).trim() : String(spec).slice(0, bar).trim();
     const items = bar < 0 ? [] : String(spec).slice(bar + 1).split(',').map(s => s.trim()).filter(Boolean);
     if (!BGS.has(bg)) err(tag + ` 第 ${i + 1} 页未知背景 ${bg}`);
-    if (items.length > 5) err(tag + ` 第 ${i + 1} 页图形过多（${items.length} > 5）`);
-    items.forEach(k => { if (!SHAPES[k]) err(tag + ` 第 ${i + 1} 页未知图形 ${k}`); });
+    const maxItems = isPokeStory ? 8 : 5;  // 宝可梦真实立绘场景角色更多
+    if (items.length > maxItems) err(tag + ` 第 ${i + 1} 页图形过多（${items.length} > ${maxItems}）`);
+    items.forEach(k => { if (!SHAPES[k] && !(typeof PHOTO_KEYS === 'object' && PHOTO_KEYS[k])) err(tag + ` 第 ${i + 1} 页未知图形 ${k}`); });
   });
   const svg = bookArt(b.pages[0] && b.pages[0].art);
   if (!svg.startsWith('<svg') || svg.length < 300) err(tag + ' 封面 SVG 渲染异常');
