@@ -6,11 +6,11 @@
  * 症状（用户报）：中文绘本《火箭队又来了》第 1 页还是旧机器人女声，第 2 页起正常。
  * 根因链：
  *   ① 旧版 sw.js 对 audio/books/* 用 caches.match(req,{ignoreSearch:true})，
- *      只按路径命中 —— 改了录音、把 ?b=1 升到 ?b=2 也照样吐设备里的旧 p01；
+ *      只按路径命中 —— 改了录音、把 ?b=1 升到 ?b=3 也照样吐设备里的旧 p01；
  *   ② readBookPage 在 play() 失败时 `if(force) sayText(...)` 回退系统 TTS，
  *      于是那一页变成 Ting-Ting 机器音。
  * 本脚本验证：
- *   1) 每页音频 URL 都带本次的版本号（b=2），12 页齐全；
+ *   1) 每页音频 URL 都带本次的版本号（b=3），12 页齐全；
  *   2) 进书自动读第 1 页走的是 <audio> + p01，不是 speechSynthesis；
  *   3) 翻到第 2 页走 p02；
  *   4) 人为让 play() 失败：只做一次 cache-buster 重试，绝不调用 speechSynthesis；
@@ -111,10 +111,10 @@ async function click(sel) {
       return {ver:BOOK_AUDIO.ver, ext:BOOK_AUDIO.ext, pages:n, urls:
         Array.from({length:n||0},(_,i)=>bookAudioUrl({id:'${BOOK}',pages:new Array(n)},i))};
     })()`);
-    ok(meta.ver === 'b=2', `音频版本号已升级（${meta.ver}）`);
+    ok(meta.ver === 'b=3', `音频版本号已升级（${meta.ver}）`);
     ok(meta.pages === 12, `《火箭队又来了》12 页全部有音频（${meta.pages}）`);
-    ok(meta.urls.every(u => /\?b=2$/.test(u)), '每页音频 URL 都带 ?b=2');
-    ok(/p01\.m4a\?b=2$/.test(meta.urls[0]), '第 1 页指向 p01.m4a?b=2');
+    ok(meta.urls.every(u => /\?b=3$/.test(u)), '每页音频 URL 都带 ?b=3');
+    ok(/p01\.m4a\?b=3$/.test(meta.urls[0]), '第 1 页指向 p01.m4a?b=3');
 
     console.log('== 播放路径 ==');
     await cdp.eval(`openLibrary(); renderLibrary();`);
@@ -131,7 +131,7 @@ async function click(sel) {
       src:(window._bookVoice&&(window._bookVoice.currentSrc||window._bookVoice.src))||'',
       tts:(window.__tts||[]).filter(t=>t && t.trim().length>1)
     }))()`);
-    ok(/p01\.m4a\?b=2/.test(first.src), `第 1 页走 <audio> p01（${first.src.replace(/^.*\//, '')}）`);
+    ok(/p01\.m4a\?b=3/.test(first.src), `第 1 页走 <audio> p01（${first.src.replace(/^.*\//, '')}）`);
     ok(first.tts.length === 0, '第 1 页没有调用系统语音合成（不会出机器音）');
 
     await cdp.eval(`window.__tts=[]`);
@@ -141,7 +141,7 @@ async function click(sel) {
       src:(window._bookVoice&&(window._bookVoice.currentSrc||window._bookVoice.src))||'',
       tts:(window.__tts||[]).filter(t=>t && t.trim().length>1)
     }))()`);
-    ok(/p02\.m4a\?b=2/.test(second.src), `第 2 页走 <audio> p02（${second.src.replace(/^.*\//, '')}）`);
+    ok(/p02\.m4a\?b=3/.test(second.src), `第 2 页走 <audio> p02（${second.src.replace(/^.*\//, '')}）`);
     ok(second.tts.length === 0, '第 2 页同样不调用系统语音合成');
 
     console.log('== 播放失败时的兜底 ==');
@@ -155,12 +155,12 @@ async function click(sel) {
       return {tts:(window.__tts||[]).filter(t=>t&&t.trim().length>1), tries:window.__tries};
     })()`);
     ok(fb.tts.length === 0, '播放被拦时不回退系统 TTS（0 次机器音）');
-    ok(fb.tries.length >= 2 && /[?&]b=2/.test(fb.tries[fb.tries.length - 1]) && /&r=\d+/.test(fb.tries[fb.tries.length - 1]),
+    ok(fb.tries.length >= 2 && /[?&]b=3/.test(fb.tries[fb.tries.length - 1]) && /&r=\d+/.test(fb.tries[fb.tries.length - 1]),
       `失败后带 cache-buster 重试一次（${fb.tries.length} 次请求）`);
 
     console.log('== Service Worker ==');
     const sw = fs.readFileSync(path.join(R, 'sw.js'), 'utf8');
-    ok(/caches\.match\(req\)/.test(sw) && !/ignoreSearch:\s*true/.test(sw), '音频缓存按完整 URL（含 ?b=2）命中，版本号能顶掉旧缓存');
+    ok(/caches\.match\(req\)/.test(sw) && !/ignoreSearch:\s*true/.test(sw), '音频缓存按完整 URL（含 ?b=3）命中，版本号能顶掉旧缓存');
     ok(/audio\\\/books/.test(sw), 'SW 仍有 audio/books 缓存优先分支');
 
     ok(cdp.errors.length === 0, `全程 0 个页面异常（${cdp.errors.slice(0, 2).join(' | ')}）`);

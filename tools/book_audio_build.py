@@ -29,7 +29,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BOOKS_JS = os.path.join(ROOT, 'js', 'books.js')
 OUTROOT = os.path.join(ROOT, 'audio', 'books')
 MAPJS = os.path.join(ROOT, 'js', 'book-audio.js')
-AUDIO_VER = 'b=2'                     # 改录音就 +1（顶掉设备旧缓存；v133 修「首页仍是机器音」）
+AUDIO_VER = 'b=3'                     # 改录音就 +1（顶掉设备旧缓存；v133 修「首页仍是机器音」）
 
 VOICE = {
     'zh': ('zh-CN-XiaoxiaoNeural', '-6%', '+0Hz'),
