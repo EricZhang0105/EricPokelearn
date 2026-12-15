@@ -34,7 +34,8 @@ for (const b of BOOKS) {
   if (!LEVELS.has(b.level)) err(tag + ` level 必须是 ${Array.from(LEVELS).join('/')}`);
   if (!b.title || !b.titleEn) err(tag + ' 缺标题');
   const isPokeStory = /(bulbasaur|charmander|squirtle|rocket-final)$/.test(b.id) ||
-    /-[ab]-.*w\d\d-\d+$/.test(b.id) || /宝可梦|收服|火箭队|Team Rocket|A New Friend/.test((b.tag||'')+(b.title||''));
+    /-(quarrel|charizard-obey|super-trap|pikachu-lost|shiny-eevee|charizard-training|meowth-disguise|battle-festival)$/.test(b.id) ||
+    /-[ab]-.*w\d\d-\d+$/.test(b.id) || /宝可梦|收服|火箭队|Team Rocket|A New Friend|小智冒险|Bedtime/.test((b.tag||'')+(b.title||''));
   const maxPages = isPokeStory ? 20 : 8;
   if (!Array.isArray(b.pages) || b.pages.length < 5 || b.pages.length > maxPages) err(tag + ` 页数 ${b.pages && b.pages.length} 不在 5–${maxPages}`);
   (b.pages || []).forEach((p, i) => {

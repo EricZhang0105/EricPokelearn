@@ -46,7 +46,8 @@ const enAvg = enBooks.reduce((s, b) => s + b.pages.reduce((m, p) => m + p.t.spli
 ok(zhAvg >= 35, `中文 ${zhAvg.toFixed(1)} 字/页（≥35）`);
 ok(enAvg >= 18, `英文 ${enAvg.toFixed(1)} 词/页（≥18）`);
 const rewritten = b => /(bulbasaur|charmander|squirtle|rocket-final)$/.test(b.id) ||
-  /-[ab]-.*w\d\d-\d+$/.test(b.id) || /宝可梦|收服|火箭队|Team Rocket|A New Friend/.test((b.tag||'')+(b.title||'')); // 宝可梦故事书原本就是完整故事，非加长书
+  /-(quarrel|charizard-obey|super-trap|pikachu-lost|shiny-eevee|charizard-training|meowth-disguise|battle-festival)$/.test(b.id) ||
+  /-[ab]-.*w\d\d-\d+$/.test(b.id) || /宝可梦|收服|火箭队|Team Rocket|A New Friend|小智冒险|Bedtime/.test((b.tag||'')+(b.title||'')); // 宝可梦故事书原本就是完整故事，非加长书
 ok(X.BOOKS.every(b => b.__EXP === true || rewritten(b)), '全部绘本带 __EXP 加长标记（新重写书豁免）');
 
 console.log('== 拼音对齐 ==');

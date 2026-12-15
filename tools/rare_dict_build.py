@@ -171,7 +171,8 @@ ZH_FIX = {
     'everyone':'大家', 'whoever':'无论谁', 'itself':'它自己',
     'if':'如果', 'hey':'嘿', 'shyly':'害羞地',
     'scatters':'散开', 'squints':'眯着眼', 'steadies':'稳住',
-    'wobbles':'摇晃', 'crouches':'蹲下'
+    'wobbles':'摇晃', 'crouches':'蹲下',
+    'eevee':'伊布', "eevee's":'伊布的', 'anytime':'任何时候'
 }
 
 
@@ -277,7 +278,8 @@ IPA_FIX = {
     'red-and-white':'/ˌred ən ˈwaɪt/',
     'scatters':'/ˈskætərz/', 'squints':'/skwɪnts/',
     'steadies':'/ˈstediz/', 'wobbles':'/ˈwɑːbəlz/',
-    'crouches':'/ˈkraʊtʃɪz/'
+    'crouches':'/ˈkraʊtʃɪz/',
+    'eevee':'/ˈiːvi/', "eevee's":'/ˈiːviz/'
 }
 
 
@@ -410,7 +412,10 @@ DEF_FIX = {
     'pikachu\'s':'belonging to Pikachu', 'meowth\'s':'belonging to Meowth',
     'friends\'':'belonging to friends', 'today\'s':'of today',
     'red-and-white':'red and white in color',
-    'because':'for the reason that'
+    'because':'for the reason that',
+    'eevee':"a small fox-like Pokemon that can change into many forms",
+    "eevee's":'belonging to Eevee',
+    'anytime':'at any time'
 }
 
 
@@ -510,7 +515,10 @@ OVERRIDE = {
     '哎':'表示惊讶或疼痛的叹词', '噜':'「咕噜」里形容滚动或吞咽的声音',
     '掰':'用手把东西分开或折断', '滋':'东西受热或导电时发出的声音',
     '瞪':'用力睁大眼睛看', '跤':'「摔跤」里指跌倒',
-    '踩':'用脚踩踏', '重':'分量大、不轻'
+    '踩':'用脚踩踏', '重':'分量大、不轻',
+    '嗖':'形容东西飞快穿过的声音', '参':'加入、参加',
+    '隆':'「轰隆」里形容打雷或爆炸的声音', '扩':'把声音或范围放大',
+    '砰':'形容撞击或爆炸的声音', '踢':'用脚去撞、打球'
 }
 
 
@@ -563,6 +571,20 @@ m = re.search(r'const ZH_CHAR_PINYIN = (\{.*?\});', py_src, re.S)
 char_pin = json.loads(m.group(1)) if m else {}
 for ch in ZH:
     ZH[ch]['py'] = char_pin.get(ch, '')
+
+# ---------- 合并旧词典：绘本改版后旧词不再出现在正文，但不能把历史词条弄丢 ----------
+# 回归脚本与老存档会用到 apple/farm/person 等旧词；词典必须是累积的。
+if os.path.exists(OUT):
+    with io.open(OUT, 'r', encoding='utf-8') as f:
+        old_src = f.read()
+    m_en = re.search(r'const RARE_EN_DICT = (\{.*?\});', old_src, re.S)
+    m_zh = re.search(r'const RARE_ZH_DICT = (\{.*?\});', old_src, re.S)
+    if m_en:
+        for k, v in json.loads(m_en.group(1)).items():
+            EN.setdefault(k, v)          # 新生成的优先，旧词条只补缺
+    if m_zh:
+        for k, v in json.loads(m_zh.group(1)).items():
+            ZH.setdefault(k, v)
 
 header = """/* 由 tools/rare_dict_build.py 生成，勿手工编辑
  * 生僻词库静态词典（离线）；IPA 为美式 GA，中文释义面向儿童简化。
