@@ -16,7 +16,20 @@
 const http = require('http'), fs = require('fs'), path = require('path'), { spawn } = require('child_process');
 const R = path.resolve(__dirname, '..');
 const PORT = 0;
-const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const CHROME = (function(){
+  if(process.env.CHROME) return process.env.CHROME;
+  const cands = process.platform === 'win32' ? [
+    'C:/Program Files/Google/Chrome/Application/chrome.exe',
+    'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',
+    (process.env.LOCALAPPDATA||'') + '/Google/Chrome/Application/chrome.exe'
+  ] : [
+    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+    '/usr/bin/google-chrome', '/usr/bin/chromium'
+  ];
+  for(const p of cands){ try{ if(p && fs.existsSync(p)) return p; }catch(e){} }
+  return process.platform === 'darwin' ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : 'google-chrome';
+})();
+const TMP = process.env.TEMP || process.env.TMPDIR || '/tmp';
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
   '.webp': 'image/webp', '.png': 'image/png', '.m4a': 'audio/mp4', '.mp3': 'audio/mpeg', '.svg': 'image/svg+xml',
   '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2' };
@@ -84,7 +97,7 @@ const onScreen = () => cdp.eval(`(()=>{const s=[...document.querySelectorAll('.s
   const WATCH = setTimeout(() => { console.log('  ✗ 超时退出（110s）'); process.exit(1); }, 110000);
   await new Promise(r => srv.listen(PORT, '127.0.0.1', r));
   const PORT_ = srv.address().port, DBG_ = 20000 + Math.floor(Math.random() * 8000);
-  const profile = '/tmp/pl_kb130_' + Date.now();
+  const profile = TMP + '/pl_kb130_' + Date.now();
   const proc = spawn(CHROME, [
     '--headless=new', '--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage',
     '--remote-debugging-port=' + DBG_, '--user-data-dir=' + profile,

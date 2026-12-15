@@ -18,7 +18,20 @@
  */
 const http = require('http'), fs = require('fs'), path = require('path'), { spawn } = require('child_process');
 const R = path.resolve(__dirname, '..');
-const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const CHROME = (function(){
+  if(process.env.CHROME) return process.env.CHROME;
+  const cands = process.platform === 'win32' ? [
+    'C:/Program Files/Google/Chrome/Application/chrome.exe',
+    'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',
+    (process.env.LOCALAPPDATA||'') + '/Google/Chrome/Application/chrome.exe'
+  ] : [
+    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+    '/usr/bin/google-chrome', '/usr/bin/chromium'
+  ];
+  for(const p of cands){ try{ if(p && fs.existsSync(p)) return p; }catch(e){} }
+  return process.platform === 'darwin' ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : 'google-chrome';
+})();
+const TMP = process.env.TEMP || process.env.TMPDIR || '/tmp';
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
   '.webp': 'image/webp', '.png': 'image/png', '.m4a': 'audio/mp4', '.mp3': 'audio/mpeg', '.svg': 'image/svg+xml',
   '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2' };
@@ -93,7 +106,7 @@ const MEASURE = `(()=>{
   await new Promise(r => srv.listen(0, '127.0.0.1', r));
   const PORT = srv.address().port, DBG = 20000 + Math.floor(Math.random() * 8000);
   const proc = spawn(CHROME, ['--headless=new', '--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage',
-    '--remote-debugging-port=' + DBG, '--user-data-dir=/tmp/pl_lbc_' + Date.now(),
+    '--remote-debugging-port=' + DBG, '--user-data-dir=' + TMP + '/pl_lbc_' + Date.now(),
     '--no-first-run', '--no-default-browser-check', '--autoplay-policy=no-user-gesture-required',
     '--window-size=1024,768', 'about:blank'], { stdio: 'ignore' });
   let cdp;
@@ -136,7 +149,7 @@ const MEASURE = `(()=>{
     ok(h0.covered.length === 0, `首屏 4 张卡都在工具带之上（带沿 ${h0.bandTop}，末排 b=${h0.cards.length ? h0.cards[h0.cards.length - 1].b : '-'}）`);
     ok(h0.overCtrls === 0, `没有选项按钮落在工具带内（${h0.overCtrls}）`);
     ok(h0.panelGone, '上方那块悬浮面板已经不存在（控制件全在底部工具带）');
-    await cdp.shot('/tmp/lbc_land_hard.png');
+    await cdp.shot(TMP + '/lbc_land_hard.png');
 
     /* ---------- B2：答题出解题卡后仍不遮 ---------- */
     console.log('== 答题后（点错选项 → 解题卡 + 汇总卡） ==');
@@ -151,7 +164,7 @@ const MEASURE = `(()=>{
     const h1 = await cdp.eval(MEASURE);
     ok(h1.covered.length === 0, `解题卡撑高后仍不遮（带沿 ${h1.bandTop}，末排 b=${h1.cards[h1.cards.length - 1].b}）`);
     ok(h1.overCtrls === 0, `答题后选项按钮也没被压住（${h1.overCtrls}）`);
-    await cdp.shot('/tmp/lbc_land_answered.png');
+    await cdp.shot(TMP + '/lbc_land_answered.png');
 
     /* ---------- D：图解档滚到底 ---------- */
     console.log('== 横屏 1024×768 · 图解档（m-family-easy，卡更高需要滚动） ==');
@@ -164,7 +177,7 @@ const MEASURE = `(()=>{
     const e1 = await cdp.eval(MEASURE);
     ok(e0.slack > 0, `图解档确实可滚动（slack ${e0.slack}px）`);
     ok(e1.covered.length === 0, `滚到底没有卡被工具带压住（带沿 ${e1.bandTop}）`);
-    await cdp.shot('/tmp/lbc_land_easy_bottom.png');
+    await cdp.shot(TMP + '/lbc_land_easy_bottom.png');
 
     /* ---------- E：iPhone 竖屏 ---------- */
     console.log('== iPhone 竖屏 390×844 ==');
@@ -177,7 +190,7 @@ const MEASURE = `(()=>{
     ok(p0.barVar === (p0.bar.h + 'px'), `竖屏 --ink-bar-h 同步（${p0.barVar}）`);
     ok(p0.secPad >= p0.bar.h, `竖屏底部留位 ≥ 工具条高（pad ${p0.secPad} ≥ ${p0.bar.h}）`);
     ok(p0.bar.w <= p0.vw, `工具条不超出视口（${p0.bar.w} ≤ ${p0.vw}）`);
-    await cdp.shot('/tmp/lbc_phone_portrait.png');
+    await cdp.shot(TMP + '/lbc_phone_portrait.png');
 
     /* ---------- iPad 竖屏不回归 ---------- */
     console.log('== iPad 竖屏 768×1024 ==');
@@ -192,7 +205,7 @@ const MEASURE = `(()=>{
     ok(t0.cards[t0.cards.length - 1].b <= t0.bar.t,
       `iPad 竖屏四张卡不被底部工具条压住（末排 b=${t0.cards[t0.cards.length - 1].b} ≤ ${t0.bar.t}）`);
     ok(t0.panelGone, 'iPad 竖屏同样没有上方悬浮面板');
-    await cdp.shot('/tmp/lbc_ipad_portrait.png');
+    await cdp.shot(TMP + '/lbc_ipad_portrait.png');
 
     ok(cdp.errors.length === 0, `全程 0 个页面异常（${cdp.errors.slice(0, 2).join(' | ')}）`);
   } catch (e) {

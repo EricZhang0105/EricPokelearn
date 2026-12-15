@@ -12,9 +12,20 @@
 const http = require('http'), fs = require('fs'), path = require('path'), { spawn } = require('child_process');
 
 const ROOT = path.resolve(__dirname, '..');
-const CHROME = process.platform === 'darwin'
-  ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
-  : (process.env.CHROME || 'google-chrome');
+const CHROME = (function(){
+  if(process.env.CHROME) return process.env.CHROME;
+  const cands = process.platform === 'win32' ? [
+    'C:/Program Files/Google/Chrome/Application/chrome.exe',
+    'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',
+    (process.env.LOCALAPPDATA||'') + '/Google/Chrome/Application/chrome.exe'
+  ] : [
+    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+    '/usr/bin/google-chrome', '/usr/bin/chromium'
+  ];
+  for(const p of cands){ try{ if(p && fs.existsSync(p)) return p; }catch(e){} }
+  return process.platform === 'darwin' ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : 'google-chrome';
+})();
+const TMP = process.env.TEMP || process.env.TMPDIR || '/tmp';
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
   '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.m4a': 'audio/mp4', '.mp3': 'audio/mpeg',
   '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2', '.ico': 'image/x-icon' };
@@ -80,7 +91,7 @@ const PEN = (x1, y1, x2, y2, steps) => `(()=>{
   await new Promise(r => srv.listen(0, '127.0.0.1', r));
   const PORT = srv.address().port, DBG = 20000 + Math.floor(Math.random() * 8000);
   const proc = spawn(CHROME, ['--headless=new', '--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage',
-    '--remote-debugging-port=' + DBG, '--user-data-dir=/tmp/pl_v135_' + Date.now(),
+    '--remote-debugging-port=' + DBG, '--user-data-dir=' + TMP + '/pl_v135_' + Date.now(),
     '--no-first-run', '--no-default-browser-check', '--autoplay-policy=no-user-gesture-required',
     '--window-size=1024,768', 'about:blank'], { stdio: 'ignore' });
 
@@ -212,7 +223,7 @@ const PEN = (x1, y1, x2, y2, steps) => `(()=>{
     ok('画 300px 长横 → 纸上是一串破折号', /—{2,}/.test(drew.long), `"${drew.long}"`);
     ok('画 130px 短横 → 纸上仍是减号', drew.short === '−', `"${drew.short}"`);
     ok('认出来的符号不吃掉笔迹（回删干净）', drew.strokes === 0, `n=${drew.strokes}`);
-    await cdp.shot('/tmp/v135_long_dash.png');
+    await cdp.shot(TMP + '/v135_long_dash.png');
 
     console.log('== ⑦ 符号条还能展开、点一个符号能落字 ==');
     const symFlow = await cdp.eval(`(async()=>{
@@ -242,7 +253,7 @@ const PEN = (x1, y1, x2, y2, steps) => `(()=>{
     ok('符号条里有长横线 —', symFlow.syms.indexOf('—') >= 0, symFlow.syms.join(''));
     ok('点 ÷ 能落字', symFlow.txt.indexOf('÷') >= 0, `"${symFlow.txt}"`);
     ok('再点 ± 收起，留位归零', symFlow.hiddenAgain && parseInt(symFlow.varH2, 10) === 0, symFlow.varH2);
-    await cdp.shot('/tmp/v135_syms_open.png');
+    await cdp.shot(TMP + '/v135_syms_open.png');
 
     console.log('== ⑧ 关掉转文字：那组按钮要让开 ==');
     const offFlow = await cdp.eval(`(async()=>{
