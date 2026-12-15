@@ -69,11 +69,30 @@ async def synth(text, lang, dst_mp3):
     raise RuntimeError('合成失败: %s' % last)
 
 
+def ffmpeg_bin():
+    """找一个可用的 ffmpeg：系统 PATH → imageio_ffmpeg（Windows 本机也有）。"""
+    if have('ffmpeg'):
+        return 'ffmpeg'
+    try:
+        import imageio_ffmpeg
+        return imageio_ffmpeg.get_ffmpeg_exe()
+    except Exception:                                  # noqa: BLE001
+        return None
+
+
 def to_m4a(mp3, m4a):
-    """macOS 自带 afconvert：48kbps mp3 → 32kbps 单声道 AAC(m4a)。
-       32k 对语音足够，体积约省 1/3，与仓库里 audio/words/*.m4a 一致。"""
-    subprocess.run(['afconvert', '-f', 'm4af', '-d', 'aac', '-b', '32000', '-c', '1',
-                    '-q', '127', mp3, m4a], check=True,
+    """mp3 → 32kbps 单声道 AAC(m4a)。优先 macOS afconvert，其次 ffmpeg。
+       32k 对语音足够，与仓库里 audio/words/*.m4a 一致。"""
+    if have('afconvert'):
+        subprocess.run(['afconvert', '-f', 'm4af', '-d', 'aac', '-b', '32000', '-c', '1',
+                        '-q', '127', mp3, m4a], check=True,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        return
+    ff = ffmpeg_bin()
+    if not ff:
+        raise RuntimeError('没有 afconvert / ffmpeg，无法转 m4a')
+    subprocess.run([ff, '-y', '-i', mp3, '-vn', '-ac', '1', '-b:a', '32k',
+                    '-movflags', '+faststart', m4a], check=True,
                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
@@ -86,7 +105,7 @@ async def main():
     books = load_books()
     if only:
         books = [b for b in books if b['id'] == only]
-    ext = 'm4a' if have('afconvert') else 'mp3'
+    ext = 'm4a' if (have('afconvert') or ffmpeg_bin()) else 'mp3'
     sem = asyncio.Semaphore(CONCURRENCY)
     done = skip = 0
     fail = []

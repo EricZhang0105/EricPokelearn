@@ -1,5 +1,13 @@
 /* PokeLearn service worker — offline-capable PWA
- * 缓存策略（v138）：
+ * 缓存策略（v139）：
+ * v139（2026-12-15）：
+ *   ① 补齐新上架 12 本故事绘本（中文8集 + 英文4本）的逐页朗读音频：
+ *      此前它们不在 BOOK_AUDIO 清单里，自动播报回退到 speechSynthesis，
+ *      孩子听到的是生硬卡顿的机器女声。现在 12×12=144 页全部用神经女声
+ *      （zh-CN-XiaoxiaoNeural -6% / en-US-JennyNeural -8%）预生成 m4a，
+ *      清单从 88→100 本，全库 100 本绘本朗读 100% 覆盖。
+ *   ② book_audio_build.py 跨平台：无 macOS afconvert 时改用 ffmpeg/imageio_ffmpeg
+ *      转 m4a，避免本机生成把清单 ext 改成 mp3 导致全库旧书路径失效。
  * v138（2026-12-15）：
  *   ① 书架新增英文绘本《Pokémon Bedtime Adventures》第一季 4 本（每本 12 页）：
  *      Pikachu and the Missing Stars / The Little Pokemon Who Was Afraid of Water /
@@ -170,7 +178,7 @@
  * v108（2026-12-13）：手写防误触——笔书写期间/抬笔宽限期内忽略手掌 touch，
  *   只有当前笔自身抬起才结束笔迹，解决手掌贴屏时写不出字的问题。
  * v107（2026-12-12）：新增 18 种阿罗拉地区形态 + ALOLA 角标；补齐臭泥/蛋蛋/卡拉卡拉链。
- * v106（2026-12-12）：静态资源引用统一加 ?v=138 破除 iPad 主屏 PWA 旧缓存锁死；
+ * v106（2026-12-12）：静态资源引用统一加 ?v=139 破除 iPad 主屏 PWA 旧缓存锁死；
  *   新增 ?fresh=1 自救参数：清全部缓存+注销旧 SW 后重载，家长端可一键强制刷新。
  * v105（2026-12-11）：
  *   喷火龙/雷丘的 MEGA X·Y 从「二选一分支」改成伊布式顺序进化：
@@ -379,45 +387,45 @@
  * v40（2026-11-16 语音统一）：所有音频 URL 带 ?a=2 版本参数，旧缓存（Flo 时代发闷的
  *   录音 + 63 只宝可梦的多音色鼓励语）不会再被复用；鼓励语改为统一女声 TTS。
  */
-const CACHE = 'pokelearn-v138';
+const CACHE = 'pokelearn-v139';
 const SHELL = [
   './',
   './index.html',
-  './css/styles.css?v=138',
-  './js/pokemon.js?v=138',
-  './js/zh-phonics.js?v=138',
-  './js/phonics-sounds.js?v=138',
-  './js/ref-pages.js?v=138',
-  './js/fact-family.js?v=138',
-  './js/math-v2.js?v=138',
-  './js/data.js?v=138',
-  './js/english-v2.js?v=138',
-  './js/audio-denoise.js?v=138',
-  './js/parent-blend.js?v=138',
-  './js/blend-cloud.js?v=138',
-  './js/question-bank.js?v=138',
-  './js/question-forge.js?v=138',
-  './js/question-engine.js?v=138',
-  './js/read-passages.js?v=138',
-  './js/books.js?v=138',
-  './js/book-pinyin.js?v=138',
-  './js/book-audio.js?v=138',
-  './js/moves.js?v=138',
-  './js/pencil-ink.js?v=138',
-  './js/glyph-recognizer.js?v=138',
-  './js/scribble-text.js?v=138',
-  './js/storage.js?v=138',
-  './js/audio-map.js?v=138',
-  './js/zh-audio-list.js?v=138',
-  './js/ipa-audio-list.js?v=138',
-  './js/app.js?v=138',
-  './js/cloud-config.js?v=138',
-  './js/cloud-sync.js?v=138',
+  './css/styles.css?v=139',
+  './js/pokemon.js?v=139',
+  './js/zh-phonics.js?v=139',
+  './js/phonics-sounds.js?v=139',
+  './js/ref-pages.js?v=139',
+  './js/fact-family.js?v=139',
+  './js/math-v2.js?v=139',
+  './js/data.js?v=139',
+  './js/english-v2.js?v=139',
+  './js/audio-denoise.js?v=139',
+  './js/parent-blend.js?v=139',
+  './js/blend-cloud.js?v=139',
+  './js/question-bank.js?v=139',
+  './js/question-forge.js?v=139',
+  './js/question-engine.js?v=139',
+  './js/read-passages.js?v=139',
+  './js/books.js?v=139',
+  './js/book-pinyin.js?v=139',
+  './js/book-audio.js?v=139',
+  './js/moves.js?v=139',
+  './js/pencil-ink.js?v=139',
+  './js/glyph-recognizer.js?v=139',
+  './js/scribble-text.js?v=139',
+  './js/storage.js?v=139',
+  './js/audio-map.js?v=139',
+  './js/zh-audio-list.js?v=139',
+  './js/ipa-audio-list.js?v=139',
+  './js/app.js?v=139',
+  './js/cloud-config.js?v=139',
+  './js/cloud-sync.js?v=139',
   './audio/sfx/rocket_line.m4a',
   './manifest.webmanifest'
 ];
-try { importScripts('./js/zh-audio-list.js?v=138'); } catch (e) {}
-try { importScripts('./js/ipa-audio-list.js?v=138'); } catch (e) {}
+try { importScripts('./js/zh-audio-list.js?v=139'); } catch (e) {}
+try { importScripts('./js/ipa-audio-list.js?v=139'); } catch (e) {}
 const ZH_AUDIO_FILES = self.ZH_AUDIO_LIST || [];
 const IPA_AUDIO_FILES = self.IPA_AUDIO_LIST || [];
 const IMG_EXT = /\.(png|jpe?g|svg|webp|gif)$/i;
