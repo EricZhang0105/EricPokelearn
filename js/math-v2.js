@@ -185,6 +185,8 @@ function make10Fill(a,b){
   ['ans','need','left'].forEach(k=>{ opts[k]=FS_DIGITS.slice(); });
   return {kind:'add', html:fillHtmlAdd(p),
     expect:{ans:String(p.ans),need:String(p.need),left:String(p.left)},
+    /* v141 · 答题顺序：从左到右、从下到上 —— 左下 need → 右下 left → 右上 ans */
+    order:['need','left','ans'],
     maxLen:{ans:2,need:1,left:1}, options:opts};
 }
 function break10Fill(a,take){
@@ -193,6 +195,8 @@ function break10Fill(a,take){
   ['ans','ones','rest'].forEach(k=>{ opts[k]=FS_DIGITS.slice(); });
   return {kind:'sub', html:fillHtmlSub(p),
     expect:{ans:String(p.ans),ones:String(p.ones),rest:String(p.rest)},
+    /* v141 · 答题顺序：左下 ones → 右下 rest → 右上 ans */
+    order:['ones','rest','ans'],
     maxLen:{ans:2,ones:1,rest:1}, options:opts};
 }
 

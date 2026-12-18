@@ -7,6 +7,7 @@
  *   3) 答案框可连点两次输入两位数（1 → 7 = 17），其余框只收一位
  *   4) app.js 渲染分支 / bindFill 接线、CSS 连线与触摸目标
  *   5) 用假 DOM 真跑 bindFill：答对计分、答错写回正确答案、填完锁定
+ *   6) v141：进题默认选中第一格（从左到右、从下到上），填完自动依次跳下一格
  */
 const fs=require('fs'), path=require('path'), vm=require('vm');
 const R=path.resolve(__dirname,'..');
@@ -163,22 +164,33 @@ if(src){
     vm.runInContext(src[0]+'\n;globalThis.bindFill=bindFill;',c,{filename:'bindFill.js'});
     c.bindFill(q,{q});
     const first=btn.disabled;
-    const choose=(slot,vals)=>{
-      cells.find(x=>x.dataset.slot===slot).onclick();
-      vals.forEach(v=>digits.find(x=>x.dataset.v===String(v)).onclick());
-    };
-    const e=q.fill.expect, keys=Object.keys(e);
-    const ansVals=e.ans.length===2?[e.ans[0],e.ans[1]]:[e.ans];
-    choose(keys[0],ansVals);
-    choose(keys[1],[pickWrong?String((Number(e[keys[1]])+1)%10):e[keys[1]]]);
-    choose(keys[2],[e[keys[2]]]);
+    /* v141 · 进题默认选中第一格 + 填完自动跳下一格（全程不点方框） */
+    const activeSlot=()=>{const a=cells.find(x=>x.classList.contains('active'));return a?a.dataset.slot:null;};
+    const trace=[activeSlot()];
+    const type=vals=>vals.forEach(v=>digits.find(x=>x.dataset.v===String(v)).onclick());
+    const e=q.fill.expect, order=q.fill.order;
+    const digitsOf=k=>String(e[k]).split('');
+    type(digitsOf(order[0]));
+    trace.push(activeSlot());
+    type(pickWrong?[String((Number(e[order[1]])+1)%10)]:digitsOf(order[1]));
+    trace.push(activeSlot());
+    type(digitsOf(order[2]));
+    trace.push(activeSlot());
     const ready=btn.disabled;
     btn.onclick();
-    return {cells,digits,btn,state,calls,first,ready,expect:e};
+    return {cells,digits,btn,state,calls,first,ready,expect:e,order,trace};
   }
 
   [['凑十',add],['破十',sub]].forEach(([name,q])=>{
     const A=runCase(q,false);
+    const wantOrder=name==='凑十'?['need','left','ans']:['ones','rest','ans'];
+    ok(name+'：三格顺序为从左到右、从下到上 '+wantOrder.join(' → '),
+      JSON.stringify(q.fill.order)===JSON.stringify(wantOrder)
+      &&wantOrder.every(k=>k in q.fill.expect));
+    ok(name+'：进题默认选中第一格 '+wantOrder[0],A.trace[0]===wantOrder[0]);
+    ok(name+'：填完第一格自动跳第二格、第二格填完自动跳第三格（三格填完停在原地待 Check）',
+      A.trace[1]===wantOrder[1]&&A.trace[2]===wantOrder[2]&&A.trace[3]===wantOrder[2],
+      JSON.stringify(A.trace));
     ok(name+'：未填满时 Check 禁用',A.first===true&&A.ready===false);
     ok(name+'：连点数字输入正确两位数并完成判对',A.calls.onCorrect===1&&A.calls.fbGood===1
       &&A.calls.bad===0&&A.state.correct===1&&A.state.settled[0].correct===true);

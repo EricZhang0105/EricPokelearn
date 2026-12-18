@@ -1458,6 +1458,11 @@ function bindFill(q,item){
   if(!card || !bar || !btn) return;
   const cells=Array.from(card.querySelectorAll('.fs-btn'));
   const spec=q.fill||{}, expect=spec.expect||{};
+  /* v141 · 答题顺序「从左到右、从下到上」：进题默认选中第一个空格
+     （凑十 need → left → ans；破十 ones → rest → ans），填完一格自动跳到下一格 */
+  const order=((spec.order&&spec.order.length)?spec.order:Object.keys(expect))
+    .filter(k=>k in expect);
+  if(!order.length) order.push(...Object.keys(expect));
   const values={}, maxOf={};
   cells.forEach(c=>{
     const k=c.dataset.slot;
@@ -1471,7 +1476,7 @@ function bindFill(q,item){
     c.classList.toggle('filled',!!values[k]);
     c.classList.remove('wrong','correct');
   });
-  const nextBlank=()=>Object.keys(expect).find(k=>!values[k])||null;
+  const nextBlank=()=>order.find(k=>!values[k])||null;
   const select=k=>{
     active=k;
     cells.forEach(c=>c.classList.toggle('active',c.dataset.slot===k));
