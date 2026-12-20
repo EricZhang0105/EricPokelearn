@@ -1,11 +1,19 @@
 /* PokeLearn service worker — offline-capable PWA
- * 缓存策略（v141）：
+ * 缓存策略（v142）：
+ * v142（2026-12-20）：
+ *   ① 进化库标题不再固定显示最初形态（小火龙 · Charmander）：打开时默认显示
+ *      实际进化到的形态（如 超级喷火龙X · Mega Charizard X）；普通进化家族标题
+ *      也同步改为当前形态。
+ *   ② 顺序进化链（小火龙 / 皮卡丘 / 伊布等）里所有「已获得」的形态现在都可以点选
+ *      查看（含当前形态），点前面的形态时上方名字同步切换、卡片变绿框「正在查看」，
+ *      当前形态仍保留橙框「现在这个」；没拿到的形态不可点。只切换查看，不改进度。
+ *   ③ 资源版本 ?v=141 → ?v=142，缓存名同步升级一档。
  * v141（2026-12-18）：
  *   ① 凑十 / 破十填空三格改为按「从左到右、从下到上」顺序作答：进题默认选中
  *      左下第一格（凑十 need / 破十 ones），填完一格自动跳到下一格（left / rest），
  *      第二格填完自动跳到右上第三格答案框 ans；答案框两位数连点时，输完第二位
  *      才跳下一格（已无下一格则停在原地待 Check）。fill.order 显式声明顺序。
- *   ② 资源版本 ?v=140 → ?v=141，SW 缓存名同步升级一档。
+ *   ② 资源版本 ?v=140 → ?v=142，SW 缓存名同步升级一档。
  * v140（2026-12-15）：
  *   ① 修复绘本「自动播报完全没声音」：首次触摸解锁 <audio> 用的是空 data URI
  *      （播放必失败 error:4，根本没解锁），自动播报（setTimeout 脱离手势栈）被
@@ -190,7 +198,7 @@
  * v108（2026-12-13）：手写防误触——笔书写期间/抬笔宽限期内忽略手掌 touch，
  *   只有当前笔自身抬起才结束笔迹，解决手掌贴屏时写不出字的问题。
  * v107（2026-12-12）：新增 18 种阿罗拉地区形态 + ALOLA 角标；补齐臭泥/蛋蛋/卡拉卡拉链。
- * v106（2026-12-12）：静态资源引用统一加 ?v=141 破除 iPad 主屏 PWA 旧缓存锁死；
+ * v106（2026-12-12）：静态资源引用统一加 ?v=142 破除 iPad 主屏 PWA 旧缓存锁死；
  *   新增 ?fresh=1 自救参数：清全部缓存+注销旧 SW 后重载，家长端可一键强制刷新。
  * v105（2026-12-11）：
  *   喷火龙/雷丘的 MEGA X·Y 从「二选一分支」改成伊布式顺序进化：
@@ -399,45 +407,45 @@
  * v40（2026-11-16 语音统一）：所有音频 URL 带 ?a=2 版本参数，旧缓存（Flo 时代发闷的
  *   录音 + 63 只宝可梦的多音色鼓励语）不会再被复用；鼓励语改为统一女声 TTS。
  */
-const CACHE = 'pokelearn-v141';
+const CACHE = 'pokelearn-v142';
 const SHELL = [
   './',
   './index.html',
-  './css/styles.css?v=141',
-  './js/pokemon.js?v=141',
-  './js/zh-phonics.js?v=141',
-  './js/phonics-sounds.js?v=141',
-  './js/ref-pages.js?v=141',
-  './js/fact-family.js?v=141',
-  './js/math-v2.js?v=141',
-  './js/data.js?v=141',
-  './js/english-v2.js?v=141',
-  './js/audio-denoise.js?v=141',
-  './js/parent-blend.js?v=141',
-  './js/blend-cloud.js?v=141',
-  './js/question-bank.js?v=141',
-  './js/question-forge.js?v=141',
-  './js/question-engine.js?v=141',
-  './js/read-passages.js?v=141',
-  './js/books.js?v=141',
-  './js/book-pinyin.js?v=141',
-  './js/book-audio.js?v=141',
-  './js/moves.js?v=141',
-  './js/pencil-ink.js?v=141',
-  './js/glyph-recognizer.js?v=141',
-  './js/scribble-text.js?v=141',
-  './js/storage.js?v=141',
-  './js/audio-map.js?v=141',
-  './js/zh-audio-list.js?v=141',
-  './js/ipa-audio-list.js?v=141',
-  './js/app.js?v=141',
-  './js/cloud-config.js?v=141',
-  './js/cloud-sync.js?v=141',
+  './css/styles.css?v=142',
+  './js/pokemon.js?v=142',
+  './js/zh-phonics.js?v=142',
+  './js/phonics-sounds.js?v=142',
+  './js/ref-pages.js?v=142',
+  './js/fact-family.js?v=142',
+  './js/math-v2.js?v=142',
+  './js/data.js?v=142',
+  './js/english-v2.js?v=142',
+  './js/audio-denoise.js?v=142',
+  './js/parent-blend.js?v=142',
+  './js/blend-cloud.js?v=142',
+  './js/question-bank.js?v=142',
+  './js/question-forge.js?v=142',
+  './js/question-engine.js?v=142',
+  './js/read-passages.js?v=142',
+  './js/books.js?v=142',
+  './js/book-pinyin.js?v=142',
+  './js/book-audio.js?v=142',
+  './js/moves.js?v=142',
+  './js/pencil-ink.js?v=142',
+  './js/glyph-recognizer.js?v=142',
+  './js/scribble-text.js?v=142',
+  './js/storage.js?v=142',
+  './js/audio-map.js?v=142',
+  './js/zh-audio-list.js?v=142',
+  './js/ipa-audio-list.js?v=142',
+  './js/app.js?v=142',
+  './js/cloud-config.js?v=142',
+  './js/cloud-sync.js?v=142',
   './audio/sfx/rocket_line.m4a',
   './manifest.webmanifest'
 ];
-try { importScripts('./js/zh-audio-list.js?v=141'); } catch (e) {}
-try { importScripts('./js/ipa-audio-list.js?v=141'); } catch (e) {}
+try { importScripts('./js/zh-audio-list.js?v=142'); } catch (e) {}
+try { importScripts('./js/ipa-audio-list.js?v=142'); } catch (e) {}
 const ZH_AUDIO_FILES = self.ZH_AUDIO_LIST || [];
 const IPA_AUDIO_FILES = self.IPA_AUDIO_LIST || [];
 const IMG_EXT = /\.(png|jpe?g|svg|webp|gif)$/i;

@@ -747,19 +747,33 @@ function renderCollection(){
    和其他宝可梦的「一次进化 + 多选一」完全不同：
    伊布每攒满 100 能量按固定顺序拿一颗石头，变成下一种形态；变过的不会再出现。
    整条路线一次铺开给孩子看，已经走过的打勾，当前的高亮，后面的上锁。 */
-function renderSequentialFamily(pk,info){
+/* v142 · 进化库标题 = 当前选中形态的名字（默认实际进化到的形态；点旧形态时跟着切） */
+function familyFormTitle(pk,form){
+  const f=form||pk;
+  return `${f.emoji||pk.emoji} ${f.cn||pk.cn} · ${f.name||pk.name}`;
+}
+function renderSequentialFamily(pk,info,viewStage){
   const chain=pk.stages;                       // 顺序链的每一阶（伊布 9 阶、走路草/蚊香蝌蚪/拉鲁拉丝 4 阶）
   const stones=chain.length-1;
-  $('#familyTitle').textContent=`${pk.emoji} ${pk.cn} · ${pk.name}`;
+  /* v142 · 上方标题不再固定显示最初形态（小火龙）：默认 = 当前进化到的形态（如 Mega X）；
+     已获得的形态都可以点选，选前面的形态时标题同步换成它，不改动实际进化进度。 */
+  const vStage=(Number.isInteger(viewStage) && viewStage>=0 && viewStage<=info.stage) ? viewStage : info.stage;
+  const vForm=chain[vStage] || info.form;
+  $('#familyTitle').textContent=familyFormTitle(pk,vForm);
   $('#familyHint').innerHTML=`<b>${pk.cn}有自己的能量石路线</b> 🪨<br>
-    每攒满 <b>${ENERGY_PER_STAGE}</b> 点能量就得到下一颗石头、按固定顺序变身；变过的形态不会再出现。`;
+    每攒满 <b>${ENERGY_PER_STAGE}</b> 点能量就得到下一颗石头、按固定顺序变身；变过的形态不会再出现。<br>
+    <span class="fam-pick-hint">点「已获得」的形态可以切换查看，上方名字会跟着变</span>`;
   let h='<div class="fam-seq">';
   chain.forEach((f,i)=>{
     const done=i<info.stage, cur=i===info.stage, locked=i>info.stage;
+    const obtained=!locked;                    // 已进化到过的形态（含当前）都能点选查看
+    const viewing=obtained && i===vStage;
     const tag = cur ? '<div class="fam-tag now">⭐ 现在这个</div>'
+              : viewing ? '<div class="fam-tag view">👀 正在查看</div>'
               : done ? '<div class="fam-tag ok">✔ 已获得</div>'
               : '<div class="fam-tag lock">🔒 还没拿到石头</div>';
-    h+=`<div class="fam-seq-node ${cur?'is-cur':''} ${done?'owned':''} ${locked?'locked':''}">
+    h+=`<div class="fam-seq-node ${cur?'is-cur':''} ${done?'owned':''} ${locked?'locked':''} ${(viewing&&!cur)?'sel':''} ${obtained?'pickable':''}"
+        ${obtained?`data-view="${i}" role="button" tabindex="0" aria-label="查看 ${f.cn}"`:''}>
         <div class="fam-seq-no">${i===0?'START':'STONE '+i}</div>
         <div class="fam-face">${pokeImgTag(f,'fam-img')}</div>
         <div class="fam-nm">${f.name}</div>
@@ -776,6 +790,15 @@ function renderSequentialFamily(pk,info){
          ${pk.cn}不会退化，已经变过的形态不会重复出现`}</div>`;
   $('#familyBody').innerHTML=h;
   bindPokeImages($('#familyBody'));
+  $$('#familyBody .fam-seq-node[data-view]').forEach(node=>{
+    const pick=()=>{
+      const i=Number(node.dataset.view);
+      if(!Number.isInteger(i) || i===vStage) return;
+      renderSequentialFamily(pk,info,i);
+    };
+    node.onclick=pick;
+    node.onkeydown=e=>{ if(e.key==='Enter' || e.key===' '){ e.preventDefault(); pick(); } };
+  });
   $('#familyModal').classList.remove('hidden');
 }
 
@@ -791,7 +814,7 @@ function openFamily(id){
   const multi=bIdx.length ? branchOptions(pk,bIdx[0]).length : 0;
   const branchStageNo=bIdx.length ? bIdx[0]+1 : 0;
 
-  $('#familyTitle').textContent=`${pk.emoji} ${pk.cn} · ${pk.name}`;
+  $('#familyTitle').textContent=familyFormTitle(pk,info.form);
   $('#familyHint').innerHTML = multi>1
     ? `${pk.cn} 只有 <b>1 次</b>进化，但第 ${branchStageNo} 阶可以变成 <b>${multi} 种</b>不同的样子（官方设定）✨`
     : `一共 ${pk.stages.length} 个阶段 · 每 ${ENERGY_PER_STAGE} 点能量进化一次 ⚡`;

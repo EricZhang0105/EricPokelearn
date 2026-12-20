@@ -869,6 +869,7 @@ body.kb-open .rq-ipa{font-size:26px;margin:8px 0 4px;}
 .fam-tag.now{background:#E6F9EE;color:#2E9E63;}
 .fam-tag.ok{background:#EFF4FF;color:#4A6FA5;}
 .fam-tag.pick{background:#FFF0D2;color:#B5501A;}
+.fam-tag.view{background:#E6F9EE;color:#2E9E63;}
 .fam-tag.lock{background:#F2EEE6;color:#9A8E7C;}
 .fam-card.is-cur{border-color:#FFD08A;}
 .fam-card.sel{border-color:var(--good);background:#F3FCF7;}
@@ -890,6 +891,11 @@ body.kb-open .rq-ipa{font-size:26px;margin:8px 0 4px;}
 .fam-seq-node.is-cur{border-color:#FFB15C;background:#FFF7EB;}
 .fam-seq-node.owned{opacity:.92;}
 .fam-seq-node.locked{opacity:.55;}
+/* v142 · 已获得的形态可点选查看：当前实际形态保持橙色，选中的旧形态用绿色框标出 */
+.fam-seq-node.pickable{cursor:pointer;}
+.fam-seq-node.pickable:active{transform:scale(.97);}
+.fam-seq-node.sel{border-color:var(--good);background:#F3FCF7;box-shadow:0 0 0 2px rgba(46,158,99,.14);}
+.fam-pick-hint{display:inline-block;margin-top:3px;font-size:12px;font-weight:700;color:#2E9E63;}
 @media(max-width:560px){
   .fam-seq-node{flex:0 0 calc(33.33% - 6px);}
   .fam-seq-arrow{display:none;}
