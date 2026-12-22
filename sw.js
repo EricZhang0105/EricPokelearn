@@ -1,5 +1,5 @@
 /* PokeLearn service worker — offline-capable PWA
- * 缓存策略（v142）：
+ * 缓存策略（v143）：
  * v142（2026-12-20）：
  *   ① 进化库标题不再固定显示最初形态（小火龙 · Charmander）：打开时默认显示
  *      实际进化到的形态（如 超级喷火龙X · Mega Charizard X）；普通进化家族标题
@@ -407,7 +407,7 @@
  * v40（2026-11-16 语音统一）：所有音频 URL 带 ?a=2 版本参数，旧缓存（Flo 时代发闷的
  *   录音 + 63 只宝可梦的多音色鼓励语）不会再被复用；鼓励语改为统一女声 TTS。
  */
-const CACHE = 'pokelearn-v142';
+const CACHE = 'pokelearn-v143';
 const SHELL = [
   './',
   './index.html',

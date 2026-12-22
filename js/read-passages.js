@@ -1394,6 +1394,271 @@ const READ_PASSAGES = [
       }
     ]
   },
+  {
+    "id": "rp-2026w52-1",
+    "level": 1,
+    "title": "Rex and the Rabbit",
+    "visual": "🐰",
+    "text": "Rex has a green rabbit. The rabbit is small and soft. Rex can play with the rabbit. Rex is excited.",
+    "qs": [
+      {
+        "q": "What does Rex have?",
+        "o": [
+          "a green rabbit",
+          "a big bus",
+          "a toy box"
+        ],
+        "a": "a green rabbit"
+      },
+      {
+        "q": "What color is the rabbit?",
+        "o": [
+          "green",
+          "yellow",
+          "purple"
+        ],
+        "a": "green"
+      },
+      {
+        "q": "Where do they go?",
+        "o": [
+          "the park",
+          "the zoo",
+          "the market"
+        ],
+        "a": "the park"
+      },
+      {
+        "q": "Is Rex excited?",
+        "o": [
+          "Yes",
+          "No"
+        ],
+        "a": "Yes"
+      },
+      {
+        "q": "Rex has a ___ rabbit.",
+        "short": true,
+        "a": "green",
+        "accept": [
+          "green"
+        ],
+        "hint": "g _ _ _"
+      }
+    ]
+  },
+  {
+    "id": "rp-2026w52-2",
+    "level": 1,
+    "title": "Jack and the Rabbit",
+    "visual": "🐰",
+    "text": "Jack has a white rabbit. The rabbit is small and soft. Jack can play with the rabbit. Jack is excited.",
+    "qs": [
+      {
+        "q": "What does Jack have?",
+        "o": [
+          "a white rabbit",
+          "a big bus",
+          "a toy box"
+        ],
+        "a": "a white rabbit"
+      },
+      {
+        "q": "What color is the rabbit?",
+        "o": [
+          "white",
+          "black",
+          "purple"
+        ],
+        "a": "white"
+      },
+      {
+        "q": "Where do they go?",
+        "o": [
+          "the beach",
+          "the zoo",
+          "the market"
+        ],
+        "a": "the beach"
+      },
+      {
+        "q": "Is Jack excited?",
+        "o": [
+          "Yes",
+          "No"
+        ],
+        "a": "Yes"
+      },
+      {
+        "q": "Jack has a ___ rabbit.",
+        "short": true,
+        "a": "white",
+        "accept": [
+          "white"
+        ],
+        "hint": "w _ _ _"
+      }
+    ]
+  },
+  {
+    "id": "rp-2026w52-3",
+    "level": 2,
+    "title": "Rex and the Cat",
+    "visual": "🐱",
+    "text": "On Monday, Rex and the red cat go to the shop. The cat runs fast on the path. They see a little frog near the gate. Rex looks at it and smiles. \"What a nice day!\" says Rex.",
+    "qs": [
+      {
+        "q": "What does Rex have?",
+        "o": [
+          "a red cat",
+          "a big bus",
+          "a toy box"
+        ],
+        "a": "a red cat"
+      },
+      {
+        "q": "What color is the cat?",
+        "o": [
+          "red",
+          "blue",
+          "purple"
+        ],
+        "a": "red"
+      },
+      {
+        "q": "Where do they go?",
+        "o": [
+          "the shop",
+          "the zoo",
+          "the market"
+        ],
+        "a": "the shop"
+      },
+      {
+        "q": "Is Rex happy?",
+        "o": [
+          "Yes",
+          "No"
+        ],
+        "a": "Yes"
+      },
+      {
+        "q": "Rex has a ___ cat.",
+        "short": true,
+        "a": "red",
+        "accept": [
+          "red"
+        ],
+        "hint": "r _ _ _"
+      }
+    ]
+  },
+  {
+    "id": "rp-2026w52-4",
+    "level": 2,
+    "title": "Ben and the Cat",
+    "visual": "🐱",
+    "text": "After school, Ben and the red cat go to the park. The cat runs fast on the path. They see a big tree near the gate. Ben looks at it and smiles. \"What a nice day!\" says Ben.",
+    "qs": [
+      {
+        "q": "What does Ben have?",
+        "o": [
+          "a red cat",
+          "a big bus",
+          "a toy box"
+        ],
+        "a": "a red cat"
+      },
+      {
+        "q": "What color is the cat?",
+        "o": [
+          "red",
+          "pink",
+          "purple"
+        ],
+        "a": "red"
+      },
+      {
+        "q": "Where do they go?",
+        "o": [
+          "the park",
+          "the zoo",
+          "the market"
+        ],
+        "a": "the park"
+      },
+      {
+        "q": "Is Ben proud?",
+        "o": [
+          "Yes",
+          "No"
+        ],
+        "a": "Yes"
+      },
+      {
+        "q": "Ben has a ___ cat.",
+        "short": true,
+        "a": "red",
+        "accept": [
+          "red"
+        ],
+        "hint": "r _ _ _"
+      }
+    ]
+  },
+  {
+    "id": "rp-2026w52-5",
+    "level": 3,
+    "title": "May and the Fish",
+    "visual": "🐟",
+    "text": "One morning, May takes the yellow fish to the farm. The sky is blue and the air is warm. Soon they find a little frog beside the big tree. The fish wants to play, but May wants to look at the map first. They walk a long way and stop near a little shop. May buys a cold drink and shares it with a friend. When the sun goes down, they walk home together. \"We will come back next week,\" says May.",
+    "qs": [
+      {
+        "q": "What does May have?",
+        "o": [
+          "a yellow fish",
+          "a big bus",
+          "a toy box"
+        ],
+        "a": "a yellow fish"
+      },
+      {
+        "q": "What color is the fish?",
+        "o": [
+          "yellow",
+          "white",
+          "purple"
+        ],
+        "a": "yellow"
+      },
+      {
+        "q": "Where do they go?",
+        "o": [
+          "the farm",
+          "the zoo",
+          "the market"
+        ],
+        "a": "the farm"
+      },
+      {
+        "q": "Is May glad?",
+        "o": [
+          "Yes",
+          "No"
+        ],
+        "a": "Yes"
+      },
+      {
+        "q": "May has a ___ fish.",
+        "short": true,
+        "a": "yellow",
+        "accept": [
+          "yellow"
+        ],
+        "hint": "y _ _ _"
+      }
+    ]
+  },
 ];
 
 /* ---------------- 题目 ID + 分级信息 ---------------- */
