@@ -19,4 +19,12 @@ fs.writeFileSync(pjPath,pj,'utf8');
 let cc=fs.readFileSync(ccPath,'utf8');
 cc=cc.replace(/(POKELEARN_BUILD\s*=\s*')v\d+(\s*·\s*[^']*')/, '$1v'+to+'$2');
 fs.writeFileSync(ccPath,cc,'utf8');
-console.log(`版本 v${from} → v${to}（sw / package / cloud-config 同步）`);
+// 同步静态资源 ?v= 版本（index.html + sw.js 非注释行），破 iPad 主屏 PWA 旧缓存锁死；
+// 周更自动升这一档后，新绘本的拼音/音频清单不会被设备旧缓存挡住。
+const idxPath=path.join(ROOT,'index.html');
+let idx=fs.readFileSync(idxPath,'utf8');
+idx=idx.split('?v='+from).join('?v='+to);
+fs.writeFileSync(idxPath,idx,'utf8');
+sw=sw.split('\n').map(line=>line.trimStart().startsWith('*')?line:line.split('?v='+from).join('?v='+to)).join('\n');
+fs.writeFileSync(swPath,sw,'utf8');
+console.log(`版本 v${from} → v${to}（sw / package / cloud-config / ?v= 同步）`);

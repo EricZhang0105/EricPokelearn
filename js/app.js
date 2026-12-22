@@ -3311,9 +3311,9 @@ function openBook(id){
 function readerTextHtml(b, pg){
   const t = String(pg.t||'');
   if(b.lang==='zh'){
-    /* 优先级：书内联 pinyin（云周更书自带，无 Python 管线）> 静态 BOOK_PINYIN */
-    const pins = (b.pinyin && Array.isArray(b.pinyin[reader.page]) && b.pinyin[reader.page]) ||
-      (typeof BOOK_PINYIN!=='undefined' && BOOK_PINYIN[b.id] && BOOK_PINYIN[b.id][reader.page]) || [];
+    /* 优先级：静态 BOOK_PINYIN（整句语境，解决多音字）> 书内联 pinyin（纯 Node 周更兜底） */
+    const pins = (typeof BOOK_PINYIN!=='undefined' && BOOK_PINYIN[b.id] && Array.isArray(BOOK_PINYIN[b.id][reader.page]) && BOOK_PINYIN[b.id][reader.page]) ||
+      (b.pinyin && Array.isArray(b.pinyin[reader.page]) && b.pinyin[reader.page]) || [];
     let h='';
     for(let i=0;i<t.length;i++){
       const ch=t[i];

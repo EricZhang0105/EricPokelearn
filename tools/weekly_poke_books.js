@@ -259,7 +259,9 @@ function generate(tag) {
       always: true,
       pages: pagesArr,
     };
-    if (sp.lang === 'zh') book.pinyin = story.pages.map(p => pagePinyin(p.t));
+    /* 内联拼音覆盖全部页（含 TAILS 追加页），作为纯 Node 离线兜底；
+       正式周更流程还会跑 book_pinyin_build.py 重建整句语境 BOOK_PINYIN（app 优先取它）。 */
+    if (sp.lang === 'zh') book.pinyin = pagesArr.map(p => pagePinyin(p[0]));
     books.push(book);
     n++;
   }

@@ -53,9 +53,9 @@ ok(X.BOOKS.every(b => b.__EXP === true || rewritten(b)), '全部绘本带 __EXP 
 console.log('== 拼音对齐 ==');
 let alignBad = 0, toneCnt = 0;
 for (const b of zhBooks) {
-  // 云周更书用内联 b.pinyin；其余用静态 BOOK_PINYIN
-  const pages = (b.pinyin && Array.isArray(b.pinyin) && b.pinyin.length === b.pages.length)
-    ? b.pinyin : (X.BOOK_PINYIN[b.id] || []);
+  // 静态 BOOK_PINYIN 优先（整句语境解决多音字）；无静态表时回退书内联 b.pinyin（纯 Node 周更兜底）
+  const pages = (X.BOOK_PINYIN[b.id] && X.BOOK_PINYIN[b.id].length === b.pages.length)
+    ? X.BOOK_PINYIN[b.id] : (b.pinyin || []);
   if (pages.length !== b.pages.length) { alignBad++; continue; }
   b.pages.forEach((p, i) => {
     if (!Array.isArray(pages[i]) || pages[i].length !== Array.from(p.t).length) alignBad++;

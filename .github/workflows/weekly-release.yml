@@ -18,7 +18,7 @@ concurrency:
 jobs:
   release:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -30,17 +30,33 @@ jobs:
         with:
           node-version: '20'
 
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install assets build deps
+        # edge-tts 合成逐页神经语音；pypinyin 生成整句语境拼音；imageio-ffmpeg 兜底转成 m4a
+        run: pip install --quiet edge-tts pypinyin imageio-ffmpeg
+
       - name: Generate 5 passages + 8 Pokemon books, validate, bump cache version
         run: node tools/weekly_release.js
+
+      - name: Build pinyin + narration audio for all books (idempotent, only missing)
+        run: |
+          mkdir -p tools/_dict_src
+          node tools/book_vocab.js > tools/_dict_src/vocab.json
+          python3 tools/book_pinyin_build.py
+          python3 tools/book_audio_build.py
 
       - name: Commit and push (triggers GitHub Pages deploy)
         run: |
           git config user.name "PokeLearn Bot"
           git config user.email "pokelearn-bot@users.noreply.github.com"
-          git add js/read-passages.js js/books.js sw.js package.json js/cloud-config.js
+          git add js/read-passages.js js/books.js js/book-pinyin.js js/book-audio.js sw.js index.html package.json js/cloud-config.js audio/books
           if git diff --cached --quiet; then
             echo "本周已上新，无改动"
           else
-            git commit -m "weekly reading + Pokemon books: +5 passages / +8 books (zh4+en4)"
+            git commit -m "weekly reading + Pokemon books: +5 passages / +8 books (zh4+en4) with pinyin + narration audio"
             git push origin main
           fi

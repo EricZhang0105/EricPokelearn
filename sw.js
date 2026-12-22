@@ -1,5 +1,11 @@
 /* PokeLearn service worker — offline-capable PWA
- * 缓存策略（v143）：
+ * 缓存策略（v144）：
+ * v144（2026-12-22）：
+ *   ① 周更流程自动配套音频与拼音：workflow 加 Python（edge-tts/pypinyin/
+ *      imageio-ffmpeg），新增绘本后自动重建 BOOK_PINYIN、补逐页神经语音 m4a、
+ *      更新 book-audio.js 清单并一并提交；bump_version 同步 ?v= 破 iPad 缓存。
+ *   ② 本批 8 本 2026w52 绘本补齐 128 页音频 + 4 本中文拼音（全库 108 本 / 57 本中文齐全）。
+ *   ③ app 拼音优先级改为 BOOK_PINYIN（整句语境）优先，内联仅作纯 Node 兜底。
  * v143（2026-12-22）：
  *   ① 修复 GitHub Actions 周更「PokeLearn weekly release」失败：
  *      books.js 的 RAW_BOOKS 数组结尾带缩进（\n  ];），旧脚本只认 \n];，
@@ -414,45 +420,45 @@
  * v40（2026-11-16 语音统一）：所有音频 URL 带 ?a=2 版本参数，旧缓存（Flo 时代发闷的
  *   录音 + 63 只宝可梦的多音色鼓励语）不会再被复用；鼓励语改为统一女声 TTS。
  */
-const CACHE = 'pokelearn-v143';
+const CACHE = 'pokelearn-v144';
 const SHELL = [
   './',
   './index.html',
-  './css/styles.css?v=143',
-  './js/pokemon.js?v=143',
-  './js/zh-phonics.js?v=143',
-  './js/phonics-sounds.js?v=143',
-  './js/ref-pages.js?v=143',
-  './js/fact-family.js?v=143',
-  './js/math-v2.js?v=143',
-  './js/data.js?v=143',
-  './js/english-v2.js?v=143',
-  './js/audio-denoise.js?v=143',
-  './js/parent-blend.js?v=143',
-  './js/blend-cloud.js?v=143',
-  './js/question-bank.js?v=143',
-  './js/question-forge.js?v=143',
-  './js/question-engine.js?v=143',
-  './js/read-passages.js?v=143',
-  './js/books.js?v=143',
-  './js/book-pinyin.js?v=143',
-  './js/book-audio.js?v=143',
-  './js/moves.js?v=143',
-  './js/pencil-ink.js?v=143',
-  './js/glyph-recognizer.js?v=143',
-  './js/scribble-text.js?v=143',
-  './js/storage.js?v=143',
-  './js/audio-map.js?v=143',
-  './js/zh-audio-list.js?v=143',
-  './js/ipa-audio-list.js?v=143',
-  './js/app.js?v=143',
-  './js/cloud-config.js?v=143',
-  './js/cloud-sync.js?v=143',
+  './css/styles.css?v=144',
+  './js/pokemon.js?v=144',
+  './js/zh-phonics.js?v=144',
+  './js/phonics-sounds.js?v=144',
+  './js/ref-pages.js?v=144',
+  './js/fact-family.js?v=144',
+  './js/math-v2.js?v=144',
+  './js/data.js?v=144',
+  './js/english-v2.js?v=144',
+  './js/audio-denoise.js?v=144',
+  './js/parent-blend.js?v=144',
+  './js/blend-cloud.js?v=144',
+  './js/question-bank.js?v=144',
+  './js/question-forge.js?v=144',
+  './js/question-engine.js?v=144',
+  './js/read-passages.js?v=144',
+  './js/books.js?v=144',
+  './js/book-pinyin.js?v=144',
+  './js/book-audio.js?v=144',
+  './js/moves.js?v=144',
+  './js/pencil-ink.js?v=144',
+  './js/glyph-recognizer.js?v=144',
+  './js/scribble-text.js?v=144',
+  './js/storage.js?v=144',
+  './js/audio-map.js?v=144',
+  './js/zh-audio-list.js?v=144',
+  './js/ipa-audio-list.js?v=144',
+  './js/app.js?v=144',
+  './js/cloud-config.js?v=144',
+  './js/cloud-sync.js?v=144',
   './audio/sfx/rocket_line.m4a',
   './manifest.webmanifest'
 ];
-try { importScripts('./js/zh-audio-list.js?v=143'); } catch (e) {}
-try { importScripts('./js/ipa-audio-list.js?v=143'); } catch (e) {}
+try { importScripts('./js/zh-audio-list.js?v=144'); } catch (e) {}
+try { importScripts('./js/ipa-audio-list.js?v=144'); } catch (e) {}
 const ZH_AUDIO_FILES = self.ZH_AUDIO_LIST || [];
 const IPA_AUDIO_FILES = self.IPA_AUDIO_LIST || [];
 const IMG_EXT = /\.(png|jpe?g|svg|webp|gif)$/i;
