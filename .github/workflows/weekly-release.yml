@@ -37,7 +37,7 @@ jobs:
         run: |
           git config user.name "PokeLearn Bot"
           git config user.email "pokelearn-bot@users.noreply.github.com"
-          git add js/read-passages.js js/books.js sw.js package.json
+          git add js/read-passages.js js/books.js sw.js package.json js/cloud-config.js
           if git diff --cached --quiet; then
             echo "本周已上新，无改动"
           else

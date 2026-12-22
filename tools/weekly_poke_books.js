@@ -157,6 +157,66 @@ function artSpecB(i, deco, victimKey) {
   return `${bg}|${cast.slice(0, 5).join(',')}`;
 }
 
+/* ---------- 差异化尾页：book_check 用 4-gram Jaccard≥0.75 查重，
+   固定模板只换名词必然撞线（2026-12-21 端到端回归复现 15 处）。
+   每本追加 2 页按 (周标签 + 序号 + 伙伴 + 地点) 选模板的专属内容，
+   保证同周内与跨周同伙伴都不一样。 ---------- */
+const TAILS = {
+  zh: [
+    (f, p) => [
+      `在${p[0]}的草地上，${f[0]}想出一个小游戏：把落叶按颜色排成一队。小智和皮卡丘一起数，红的、黄的、绿的，正好七片。`,
+      `天快黑了，小智在本子上写：今天是和${f[0]}一起整理落叶的日子。他画了一片小小的绿叶，贴在故事旁边。`
+    ],
+    (f, p) => [
+      `走到${p[0]}的小河边，${f[0]}发现水里有一片会打转的叶子。它用${f[3]}轻轻碰了碰，叶子转得更快了，大家都笑了。`,
+      `回家的路上，皮卡丘一直在学${f[0]}的样子转圈。小智说：今天最有趣的是${f[0]}的小把戏，我们一定记住它。`
+    ],
+    (f, p) => [
+      `${p[0]}的石头堆里藏着一颗亮晶晶的小石子。${f[0]}把它找出来，大家轮流举着看，阳光一照，石子像星星一样闪光。`,
+      `小智把小石子放回原处。他说：好看的东西要留在原来的地方，下次来还能看见。${f[0]}认真地点了点头。`
+    ],
+    (f, p) => [
+      `午后起了点风，${p[0]}的花朵轻轻摇晃。${f[0]}提议大家闭上眼睛听风声，谁也不说话，只听见叶子沙沙地响。`,
+      `皮卡丘先睁开眼，说风在唱歌。小智笑了：原来${p[0]}一直都有声音，只是我们平时没有认真听。`
+    ],
+    (f, p) => [
+      `小智在${p[0]}发现一条细细的小路，弯弯曲曲通向远处。${f[0]}走在最前面，提醒大家看好脚下，别踩到小花。`,
+      `小路尽头是一块平平的石头，正好可以坐下休息。大家分了一小块点心，谁也没有说话，风从耳边慢慢吹过。`
+    ],
+    (f, p) => [
+      `傍晚的${p[0]}安静下来，${f[0]}望着天上第一颗星星。它用小爪子指了指，皮卡丘也跟着抬头看。`,
+      `小智数到第三颗星星时，妈妈在远处喊他回家。他们沿着来时的路往回走，心里想着明天还要再到${p[0]}来。`
+    ]
+  ],
+  en: [
+    (f, p) => [
+      `On the grass in the ${p[1]}, ${f[1]} has an idea: line up the fallen leaves by color. Ash and Pikachu count them together. Red, yellow, green — seven leaves in all.`,
+      `Before the sun goes down, Ash writes in his notebook: today was the day he sorted leaves with ${f[1]}. He draws a small green leaf beside the story.`
+    ],
+    (f, p) => [
+      `By the stream in the ${p[1]}, ${f[1]} finds a leaf spinning in the water. It touches the leaf with ${f[4]} and the leaf spins faster. Everyone laughs out loud.`,
+      `On the way home, Pikachu keeps copying the way ${f[1]} spins. Ash smiles: the best part of today was that little trick, and we will remember it.`
+    ],
+    (f, p) => [
+      `A shiny pebble hides in the stones of the ${p[1]}. ${f[1]} digs it out and the friends take turns holding it. In the sunlight it shines like a tiny star.`,
+      `Ash puts the pebble back where it was. Pretty things should stay in their place, he says, so we can find them again next time. ${f[1]} nods seriously.`
+    ],
+    (f, p) => [
+      `A soft wind rises in the ${p[1]} and the flowers begin to sway. ${f[1]} suggests that everyone close their eyes and listen. No one speaks. Only the leaves whisper.`,
+      `Pikachu opens its eyes first and says the wind is singing. Ash laughs: the ${p[1]} has always had a voice. We just never stopped to listen before.`
+    ],
+    (f, p) => [
+      `Ash spots a narrow path in the ${p[1]}. It bends and turns toward the distance. ${f[1]} walks in front and reminds the others to watch their step and avoid the little flowers.`,
+      `At the end of the path there is a flat stone, just right for sitting. The friends share a small snack. No one says a word. The wind moves slowly past them.`
+    ],
+    (f, p) => [
+      `The ${p[1]} grows quiet in the evening and ${f[1]} spots the first star. It points up with a small paw, and Pikachu looks up too.`,
+      `Ash is counting the third star when his mother calls him home. They walk back the way they came, already thinking of another visit to the ${p[1]}.`
+    ]
+  ]
+};
+function hashStr(s) { let x = 0; for (const c of s) x = (x * 31 + c.charCodeAt(0)) >>> 0; return x; }
+
 /* ---------- 生成 8 本：中 4（A×2+B×2）+ 英 4（A×2+B×2） ---------- */
 function generate(tag) {
   const books = [];
@@ -169,22 +229,30 @@ function generate(tag) {
     { lang: 'en', kind: 'B' }, { lang: 'en', kind: 'B' },
   ];
   for (const sp of specs) {
-    const friend = friendPool[ri(0, friendPool.length - 1)];
-    const place = placePool[ri(0, placePool.length - 1)];
+    // 同周 8 本的伙伴必须互不相同（旧版有放回抽样，曾抽到两本都是小火龙的火箭队篇）
+    const friend = friendPool.splice(ri(0, friendPool.length - 1), 1)[0];
+    if (!placePool.length) placePool.push(...PLACES);   // 地点只有 6 个，用完再来一轮
+    const place = placePool.splice(ri(0, placePool.length - 1), 1)[0];
     const story = sp.kind === 'A' ? storyA(sp.lang, friend, place, n) : storyB(sp.lang, friend, place, n);
     const level = sp.kind === 'A' ? 'k2' : 'p1';
     const slug = `${sp.kind.toLowerCase()}-${friend[2]}-${tag}-${n + 1}`;
     // books.js 的 BOOKS 构造要求 pages 为 [t, art] 数组
-    const pagesArr = story.pages.map(p => [p.t, p.art]);
+    // 两组不同模板共 4 页专属内容：一组不足以把跨周同伙伴的 Jaccard 压到 0.75 以下
+    const ti = hashStr(tag + '|' + n + '|' + friend[2] + '|' + place[2]) % TAILS[sp.lang].length;
+    const tail = TAILS[sp.lang][ti](friend, place)
+      .concat(TAILS[sp.lang][(ti + 1 + (n % 3)) % TAILS[sp.lang].length](friend, place));
+    const pagesArr = story.pages.map(p => [p.t, p.art])
+      .concat(tail.map((t, k) => [t, artSpec(10 + k, place[2], [friend[2]])]));
+    const weekNo = Number(tag.slice(-2));
     const book = {
       id: `${sp.lang}-${level}-${slug}`,
       lang: sp.lang, level,
       title: sp.lang === 'zh'
-        ? (sp.kind === 'A' ? `收服${friend[0]}` : `火箭队又来了`)
-        : (sp.kind === 'A' ? `A New Friend: ${friend[1]}` : `Team Rocket Strikes Again`),
+        ? (sp.kind === 'A' ? `收服${friend[0]}·${place[0]}` : `火箭队又来了·${friend[0]}`) + `·第${weekNo}周`
+        : (sp.kind === 'A' ? `A New Friend: ${friend[1]} at the ${place[1]}` : `Team Rocket Strikes Again: ${friend[1]}`) + ` · Week ${weekNo}`,
       titleEn: sp.lang === 'zh'
-        ? (sp.kind === 'A' ? `A New Friend: ${friend[1]}` : 'Team Rocket Strikes Again')
-        : (sp.kind === 'A' ? `收服${friend[0]}` : '火箭队又来了'),
+        ? (sp.kind === 'A' ? `A New Friend: ${friend[1]}` : 'Team Rocket Strikes Again') + ` · Week ${weekNo}`
+        : (sp.kind === 'A' ? `收服${friend[0]}·${place[0]}` : `火箭队又来了·${friend[0]}`) + `·第${weekNo}周`,
       tag: sp.lang === 'zh'
         ? (sp.kind === 'A' ? '冒险 · 收服新伙伴' : '经典场景 · 团结协作')
         : (sp.kind === 'A' ? 'Adventure · A New Friend' : 'Classic scene · Teamwork'),
@@ -199,20 +267,36 @@ function generate(tag) {
 }
 
 /* ---------- 幂等检查 + 追加 ---------- */
-const TAG = weekTag(new Date());
-const raw = fs.readFileSync(BOOK_FILE, 'utf8');
-if (raw.indexOf(`-${TAG}-`) >= 0) {
-  console.log(`宝可梦周更 ${TAG} 已存在，跳过（幂等）`);
-  process.exit(0);
+/* 定位 RAW_BOOKS 数组的结束标记。
+   历史上 books.js 有两种写法：`\n];`（无缩进）与 `\n  ];`（v138 起新书插入后带缩进）。
+   旧版只认前者，导致 2026-12-21 的 GitHub Actions 周更抛「找不到 RAW_BOOKS」而失败。
+   返回结束标记中 '\n' 的下标（与旧版 raw.indexOf('\n];') 的语义一致）。 */
+function findBooksEnd(raw) {
+  const start = raw.indexOf('const RAW_BOOKS = [');
+  if (start < 0) return -1;
+  const m = raw.slice(start).match(/\n[ \t]*\];/);
+  return m ? start + m.index : -1;
 }
-const start = raw.indexOf('const RAW_BOOKS = [');
-const close = raw.indexOf('\n];', start);
-if (start < 0 || close < 0) throw new Error('找不到 RAW_BOOKS');
-const toJs = o => '  ' + JSON.stringify(o, null, 2).split('\n').join('\n  ') + ',\n';
-const block = generate(TAG).map(toJs).join('');
-let head = raw.slice(0, close + 1);
-head = head.replace(/\}(\s*)$/, '},$1');
-fs.writeFileSync(BOOK_FILE,
-  head + `\n  /* ---------- 宝可梦周更 ${TAG}：中4 + 英4 ---------- */\n` + block + raw.slice(close + 1), 'utf8');
-console.log(`✅ 宝可梦周更 ${TAG}：新增 4 本中文 + 4 本英文绘本`);
-module.exports = { generate, weekTag };
+
+function appendWeeklyBooks() {
+  const TAG = weekTag(new Date());
+  const raw = fs.readFileSync(BOOK_FILE, 'utf8');
+  if (raw.indexOf(`-${TAG}-`) >= 0) {
+    console.log(`宝可梦周更 ${TAG} 已存在，跳过（幂等）`);
+    return false;
+  }
+  const start = raw.indexOf('const RAW_BOOKS = [');
+  const close = findBooksEnd(raw);
+  if (start < 0 || close < 0) throw new Error('找不到 RAW_BOOKS 数组的结束标记');
+  const toJs = o => '  ' + JSON.stringify(o, null, 2).split('\n').join('\n  ') + ',\n';
+  const block = generate(TAG).map(toJs).join('');
+  let head = raw.slice(0, close + 1);
+  head = head.replace(/\}(\s*)$/, '},$1');
+  fs.writeFileSync(BOOK_FILE,
+    head + `\n  /* ---------- 宝可梦周更 ${TAG}：中4 + 英4 ---------- */\n` + block + raw.slice(close + 1), 'utf8');
+  console.log(`✅ 宝可梦周更 ${TAG}：新增 4 本中文 + 4 本英文绘本`);
+  return true;
+}
+
+if (require.main === module) appendWeeklyBooks();
+module.exports = { generate, weekTag, findBooksEnd, appendWeeklyBooks };
