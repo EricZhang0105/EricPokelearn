@@ -56,6 +56,20 @@ fs.cpSync(ROOT, tmp, {
 });
 const run = (args, cwd) => execFileSync(process.execPath, args, { cwd: cwd || tmp, encoding: 'utf8' });
 const TAG = weekTag(new Date());
+/* 从 git 历史取「当周内容入库前」的版本作为测试基线：
+   周更成功后仓库里已经有当周条目，直接跑会命中幂等跳过，测不到真正的追加与查重。 */
+function baseVersion(rel, tag) {
+  const commits = execFileSync('git', ['log', '--format=%H', '--', rel], { cwd: ROOT, encoding: 'utf8' })
+    .trim().split('\n').filter(Boolean);
+  for (const c of commits) {
+    const content = execFileSync('git', ['show', `${c}:${rel}`],
+      { cwd: ROOT, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 });
+    if (!content.includes(tag)) return content;
+  }
+  throw new Error(`找不到 ${rel} 在 ${tag} 入库前的基线版本`);
+}
+fs.writeFileSync(path.join(tmp, 'js', 'books.js'), baseVersion('js/books.js', `-${TAG}-`), 'utf8');
+fs.writeFileSync(path.join(tmp, 'js', 'read-passages.js'), baseVersion('js/read-passages.js', `rp-${TAG}-`), 'utf8');
 const beforeV = versionOf(read(path.join(tmp, 'sw.js')));
 const firstOut = run(['tools/weekly_release.js']);
 ok('weekly_release.js 首次运行成功', /云端上新完成/.test(firstOut), firstOut.slice(-300));
