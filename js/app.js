@@ -687,8 +687,8 @@ function toastMsg(msg){
 window.__onSaved = updateStorageUI;
 
 /* ---------- 宝可梦图像（官方图 + emoji 兜底） ---------- */
-function pokeImgTag(st, cls){
-  const img=`<img class="poke-img ${cls||''}" src="${pokeImg(st.imgId)}" data-emoji="${st.emoji}" alt="${st.name}">`;
+function pokeImgTag(st, cls, lazy){
+  const img=`<img class="poke-img ${cls||''}" src="${pokeImg(st.imgId)}" data-emoji="${st.emoji}" alt="${st.name}"${lazy?' loading="lazy" decoding="async"':''}>`;
   /* MEGA / G-MAX / ALOLA 特殊形态：统一加角标，家族图鉴 / 分支选择 / 进化动画 / 首页全部生效 */
   if(st && st.mega) return `<span class="mega-wrap">${img}<b class="mega-badge">MEGA</b></span>`;
   if(st && st.gmax) return `<span class="mega-wrap gmax-wrap">${img}<b class="mega-badge gmax-badge">G-MAX</b></span>`;
@@ -731,7 +731,7 @@ function renderCollection(){
     /* 伊布是「按顺序拿石头」的独立路线，用石头图标区分；其它多选一分支仍用 🧬 */
     const badge = info.chainBranch>1
       ? `<div class="chip-branch">${info.sequential?'🪨':'🧬'} ×${info.chainBranch}</div>` : '';
-    chip.innerHTML=`<div class="face">${pokeImgTag(st,'chip-img')}</div>
+    chip.innerHTML=`<div class="face">${pokeImgTag(st,'chip-img',true)}</div>
       <div class="nm">${st.name}</div>
       <div class="cn">${st.cn}</div>
       <div class="ebar"><i style="width:${Math.round(info.progress*100)}%"></i></div>
@@ -1000,7 +1000,7 @@ function openPokemonModal(){
     const statLine = info.dead
       ? `💤 Fainted · 复活于 ${info.deadUntil}`
       : (info.maxed?`MAX!${bn}`:`⚡ ${Math.round(info.intoStage)}/${info.need} · Stage ${info.stage+1}/${pk.stages.length}${bn}`);
-    opt.innerHTML=`<div class="face">${pokeImgTag(st,'opt-img')}</div>
+    opt.innerHTML=`<div class="face">${pokeImgTag(st,'opt-img',true)}</div>
       <div class="nm">${st.name}</div>
       <div class="cn">${st.cn}</div>
       <div class="stage">${statLine}</div>`;

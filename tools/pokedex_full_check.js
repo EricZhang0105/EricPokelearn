@@ -1,8 +1,9 @@
 #!/usr/bin/env node
-/* v146 · 宝可梦库完整性 + 进化规则回归
+/* v147 · 宝可梦库完整性 + 进化规则回归
  *   node tools/pokedex_full_check.js
- * 覆盖：关都 151 全收录、官方全部 MEGA(97) / G-Max(34) 形态、0 缺图、
- *       MEGA/GMAX 表无重复键、新链能量进化与退化规则不变。
+ * 覆盖：全国图鉴 1–1025 全收录（每物种恰好一次）、官方全部 MEGA(97) / G-Max(34) /
+ *       阿罗拉(18) 形态、0 缺图、MEGA/GMAX 表无重复键、
+ *       新链（含新叶喵/呆火鳄/润水鸭/大颚蚁）能量进化与退化规则不变。
  */
 const fs = require('fs'), vm = require('vm'), path = require('path');
 const R = path.resolve(__dirname, '..');
@@ -23,15 +24,27 @@ const imgIds = new Set(forms.map(f => f.imgId));
 const chainIds = POKEMON.map(p => p.id);
 
 console.log('== 1. 图库规模与完整性 ==');
-ok(POKEMON.length === 174, `进化链 174 条（实际 ${POKEMON.length}）`);
-ok(forms.length === 554, `形态 554 个（实际 ${forms.length}）`);
+ok(POKEMON.length === 541, `进化链 541 条（实际 ${POKEMON.length}）`);
+ok(forms.length === 1174, `形态 1174 个（实际 ${forms.length}）`);
 ok(new Set(chainIds).size === chainIds.length, '链 id 无重复');
 ok(imgIds.size === forms.length, '形态 imgId 无重复');
 const missImg = forms.filter(f => !fs.existsSync(path.join(R, 'img/pokemon', f.imgId + '.webp')));
-ok(missImg.length === 0, `554 张官方立绘全部存在（缺 ${missImg.length}）`);
-const kantoMissing = [];
-for (let i = 1; i <= 151; i++) if (!imgIds.has(i)) kantoMissing.push(i);
-ok(kantoMissing.length === 0, `关都图鉴 1–151 全覆盖（缺 ${kantoMissing.join(',') || '无'}）`);
+ok(missImg.length === 0, `1174 张官方立绘全部存在（缺 ${missImg.length}）`);
+const natMissing = [];
+for (let i = 1; i <= 1025; i++) if (!imgIds.has(i)) natMissing.push(i);
+ok(natMissing.length === 0, `全国图鉴 1–1025 全覆盖（缺 ${natMissing.join(',') || '无'}）`);
+const nationalForms = forms.filter(f => f.imgId >= 1 && f.imgId <= 1025);
+ok(nationalForms.length === 1025, `全国图鉴物种恰好各出现一次（实际 ${nationalForms.length}）`);
+for (const [id, cn, chain] of [
+  ['sprigatito', '新叶喵', '新叶喵 → 蒂蕾喵 → 魔幻假面喵'],
+  ['fuecoco', '呆火鳄', '呆火鳄 → 炙烫鳄 → 骨纹巨声鳄'],
+  ['quaxly', '润水鸭', '润水鸭 → 涌跃鸭 → 狂欢浪舞鸭'],
+  ['trapinch', '大颚蚁', '大颚蚁 → 超音波幼虫 → 沙漠蜻蜓'],
+]) {
+  const pk = POKEMON.find(p => p.id === id);
+  const names = pk ? pk.stages.map(s => Array.isArray(s) ? s[0].cn : s.cn).join(' → ') : '';
+  ok(!!pk && pk.cn === cn && names === chain, `${cn} 链完整：${names}`);
+}
 
 console.log('== 2. 全部 MEGA / G-Max 形态 ==');
 const mega = forms.filter(f => f.mega), gmax = forms.filter(f => f.gmax);
@@ -57,7 +70,8 @@ for (const nm of ['MEGA', 'GMAX']) {
 }
 
 console.log('== 4. 新链能量进化规则不变 ==');
-const NEW = ['weedle', 'spearow', 'onix', 'kangaskhan', 'lapras', 'mewtwo', 'scyther', 'tyrogue', 'applin'];
+const NEW = ['weedle', 'spearow', 'onix', 'kangaskhan', 'lapras', 'mewtwo', 'scyther', 'tyrogue', 'applin',
+             'sprigatito', 'fuecoco', 'quaxly', 'trapinch'];
 ctx.localStorage.clear(); Store.load();
 NEW.forEach(id => {
   const pk = POKEMON.find(p => p.id === id);

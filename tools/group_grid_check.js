@@ -50,7 +50,7 @@ ok('行列课程卡存在', !!rcLes);
 ok('两门课都是 noPool', !!(cgLes&&cgLes.noPool) && !!(rcLes&&rcLes.noPool));
 ok('两门课都有 make()', typeof cgLes.make==='function' && typeof rcLes.make==='function');
 ok('标题/简介均全英文', [cgLes,rcLes].every(l=>!hasCJK(l.title)&&!hasCJK(l.desc)));
-ok('MATH_V2 共 10 门课（v94 旧 9 门独立课并入 focus/think/word）', MATH_V2.length===10, 'got '+MATH_V2.length);
+ok('MATH_V2 有 12 门课（v146 10以内加减拆成 4 门）', MATH_V2.length===12, 'got '+MATH_V2.length);
 ok('两门新课排在综合训练之前',
   MATH.indexOf(cgLes)<MATH.indexOf(combo) && MATH.indexOf(rcLes)<MATH.indexOf(combo));
 
