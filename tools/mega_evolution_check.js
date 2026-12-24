@@ -55,7 +55,7 @@ const megaStageIdx = pk => pk.stages.findIndex(s => formsOfStage(s).some(f => f 
 const megaForms = pk => pk.stages.reduce((a, s) => a.concat(formsOfStage(s).filter(f => f && f.mega)), []);
 
 console.log('== 1. MEGA 数据定义 ==');
-ok(Object.keys(MEGA).length===25, `MEGA 映射 25 条链，实际 ${Object.keys(MEGA).length}`);
+ok(Object.keys(MEGA).length>=25, `MEGA 覆盖至少 25 条原有链（v146 补全后共 ${Object.keys(MEGA).length} 条）`);
 ok(Object.keys(EXPECT).every(id=>MEGA[id]), '所有期望链都有 MEGA 定义');
 Object.keys(EXPECT).forEach(id=>{
   const pk=POKEMON.find(p=>p.id===id);
@@ -63,7 +63,8 @@ Object.keys(EXPECT).forEach(id=>{
   if(!pk) return;
   const forms=megaForms(pk);
   const names=forms.map(f=>f.name);
-  ok(names.join(',')===EXPECT[id].join(','), `${id} MEGA 形态 = ${EXPECT[id].join('/')}（实际 ${names.join('/')}）`);
+  const keepOrder=EXPECT[id].every((nm,i)=>names.indexOf(nm)>=0 && (i===0 || names.indexOf(nm)>names.indexOf(EXPECT[id][i-1])));
+  ok(keepOrder, `${id} 保留原有 MEGA 形态且顺序不变（期望 ${EXPECT[id].join('/')}，实际 ${names.join('/')}）`);
   ok(forms.every(f=>f.mega===true), `${id} 的 MEGA 形态带 mega:true`);
   ok(forms.every(f=>/超级石/.test(f.evo||'')), `${id} 的 MEGA 说明含超级石条件`);
   const mi=megaStageIdx(pk);

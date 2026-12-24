@@ -127,26 +127,22 @@ const MEASURE = `(()=>{
 
     /* ---------- A/B/C：横屏速算档 ---------- */
     console.log('== 横屏 1024×768 · 速算档（m-family-hard） ==');
-    /* 速算档会按几率出「缺数版」（只有两式）或「四式版」（四张卡）。四式版纵向压力更大，
-       所以这里先连抽到四式版再断言，避免断言跟着题型随机抖。 */
-    const drew4 = await cdp.eval(`(()=>{
+    /* v146：10 以内加减已拆成 4 门课，速算档每屏固定两式同屏 */
+    const drew2 = await cdp.eval(`(()=>{
       localStorage.clear(); Store.load();
-      for(let i=0;i<10;i++){
-        beginSession('math','m-family-hard','hard');
-        if(document.querySelectorAll('#questionArea .ff-card').length===4) return i+1;
-      }
-      return 0;
+      beginSession('math','m-family-hard','hard');
+      return document.querySelectorAll('#questionArea .ff-card').length;
     })()`);
     await sleep(900);
-    ok(drew4 > 0, `抽到四式版（第 ${drew4} 次组题，缺数版只有两式是正常的）`);
+    ok(drew2 === 2, `速算档两式同屏（${drew2} 张卡）`);
     const h0 = await cdp.eval(MEASURE);
     ok(h0.bar && h0.bar.h <= 72, `工具条单行：高 ${h0.bar && h0.bar.h}px（旧代码固定定位收缩成 512px 宽 → 折两行 115px）`);
     ok(h0.bar && h0.bar.w > 600, `工具条按内容展开：宽 ${h0.bar && h0.bar.w}px`);
     ok(h0.barVar === (h0.bar.h + 'px'), `--ink-bar-h 与实测一致（${h0.barVar} / ${h0.bar.h}px）`);
     ok(h0.miniVar === (h0.mini ? h0.mini.h + 'px' : '0px'), `--scribble-h 与实测一致（${h0.miniVar} / ${h0.mini ? h0.mini.h : 0}px）`);
     ok(h0.secPad >= (h0.bar.h + (h0.mini ? h0.mini.h : 0)), `底部留位够两层工具带（pad ${h0.secPad} ≥ ${h0.bar.h}+${h0.mini ? h0.mini.h : 0}）`);
-    ok(h0.cardCount === 4, `四式同屏 4 张卡（${h0.cardCount}）`);
-    ok(h0.covered.length === 0, `首屏 4 张卡都在工具带之上（带沿 ${h0.bandTop}，末排 b=${h0.cards.length ? h0.cards[h0.cards.length - 1].b : '-'}）`);
+    ok(h0.cardCount === 2, `两式同屏 2 张卡（${h0.cardCount}）`);
+    ok(h0.covered.length === 0, `首屏 2 张卡都在工具带之上（带沿 ${h0.bandTop}，末排 b=${h0.cards.length ? h0.cards[h0.cards.length - 1].b : '-'}）`);
     ok(h0.overCtrls === 0, `没有选项按钮落在工具带内（${h0.overCtrls}）`);
     ok(h0.panelGone, '上方那块悬浮面板已经不存在（控制件全在底部工具带）');
     await cdp.shot(TMP + '/lbc_land_hard.png');
@@ -175,7 +171,8 @@ const MEASURE = `(()=>{
     await cdp.eval(`(()=>{ window.scrollTo(0, document.documentElement.scrollHeight); return 1; })()`);
     await sleep(400);
     const e1 = await cdp.eval(MEASURE);
-    ok(e0.slack > 0, `图解档确实可滚动（slack ${e0.slack}px）`);
+    const vz = await cdp.eval(`document.querySelectorAll('#questionArea .ff-viz').length`);
+    ok(vz === 2, `图解档两式都带蓝框计数图（${vz}）`);
     ok(e1.covered.length === 0, `滚到底没有卡被工具带压住（带沿 ${e1.bandTop}）`);
     await cdp.shot(TMP + '/lbc_land_easy_bottom.png');
 
@@ -203,7 +200,7 @@ const MEASURE = `(()=>{
        但原来吊在右上角那块面板（约 130px）整个没了，首屏反而更空。 */
     ok(t0.bar.h <= 120, `iPad 竖屏工具条两行内（${t0.bar.h}px ≤ 120）`);
     ok(t0.cards[t0.cards.length - 1].b <= t0.bar.t,
-      `iPad 竖屏四张卡不被底部工具条压住（末排 b=${t0.cards[t0.cards.length - 1].b} ≤ ${t0.bar.t}）`);
+      `iPad 竖屏两张卡不被底部工具条压住（末排 b=${t0.cards[t0.cards.length - 1].b} ≤ ${t0.bar.t}）`);
     ok(t0.panelGone, 'iPad 竖屏同样没有上方悬浮面板');
     await cdp.shot(TMP + '/lbc_ipad_portrait.png');
 

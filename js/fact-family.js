@@ -113,10 +113,20 @@ function subVisual(a,b){
  * 结构：type='family'，subs=[{txt,kind,visual,options,answer,badge}]，
  *       family={n,a,b,level,groupLabel}，answer 取第一个子式的答案（占位，判分由 bindFamily 逐子式处理）。
  */
-function makeFamily(n,g,level,variant){
+function makeFamily(n,g,level,variant,op){
   const a=g[0], b=g[1];
   const parts=(variant==='parts');
-  const subs=parts?partSubs(n,a,b):groupSubs(n,g);
+  const only=(op==='add'||op==='sub')?op:null;
+  let subs=parts?partSubs(n,a,b):groupSubs(n,g);
+  if(only){
+    subs=subs.filter(s=>s.kind===only);
+    /* 相等组（如 3+3=6）在单一运算下只有 1 式，从另一变体补一道同运算的题，
+       保证每屏稳定两式同屏，不出现单张空卡 */
+    if(subs.length<2){
+      const alt=(parts?groupSubs(n,g):partSubs(n,a,b)).filter(s=>s.kind===only);
+      for(const s of alt){ if(subs.length>=2) break; if(!subs.some(x=>x.txt===s.txt)) subs.push(s); }
+    }
+  }
   const items=subs.map(s=>{
     const visual=(level==='easy' && !parts)?(s.kind==='add'?addVisual(s.a,s.b):subVisual(s.a,s.b)):'';
     return {txt:s.txt, kind:s.kind, badge:s.badge, a:s.a, b:s.b, visual:visual,
@@ -124,18 +134,22 @@ function makeFamily(n,g,level,variant){
       options:optsFor(s.ans).map(String), answer:String(s.ans)};
   });
   const groupLabel=(g[0]===0)?('zero group '+g[0]+'+'+n):(g[0]===g[1]?('double group '+g[0]+'+'+g[1]):('pair '+g[0]+'+'+g[1]));
-  const explain='Same three numbers: '+g[0]+', '+g[1]+', '+n+'. Addition and subtraction undo each other.';
+  const opName=only==='add'?'Addition':(only==='sub'?'Subtraction':null);
+  const explain=opName
+    ? ('Same three numbers: '+g[0]+', '+g[1]+', '+n+'. '+opName+' facts for '+n+'.')
+    : ('Same three numbers: '+g[0]+', '+g[1]+', '+n+'. Addition and subtraction undo each other.');
   return {
     type:'family',
-    prompt:level==='easy'?'Fact family · with picture':(parts?'Fact family · find the missing number':'Fact family · speed'),
+    prompt:level==='easy'?((opName?opName+' fact':'Fact family')+' · with picture'):(parts?((opName?opName+' · ':'Fact family · ')+'find the missing number'):((opName?opName+' · ':'Fact family · ')+'speed')),
     /* sub 进题目指纹：四式版与缺数版必须被当成两种题，否则去重会把其中一种吃掉 */
-    sub:'All about '+n+' — '+groupLabel+(parts?' · missing part':''),
-    family:{n:n, a:g[0], b:g[1], level:level, groupLabel:groupLabel, variant:parts?'parts':'facts', total:totalFacts(n)},
+    sub:(opName?opName+' within 10':'All about '+n)+' — '+groupLabel+(parts?' · missing part':''),
+    family:{n:n, a:g[0], b:g[1], level:level, groupLabel:groupLabel, variant:parts?'parts':'facts',
+      total:totalFacts(n), op:only||'all'},
     items:items, answer:String(items[0].answer),     explain:explain,
     /* v99 · 之前这里把四个子式的答案全拼进去（"1 + 3 equals 4"），
        进题自动播报 / 点 🔊 都会把答案念出来。改成只念题目，且 noAuto
        让这个题型不再进题自动播报；手动 🔊 仍可读题，但不泄露答案。 */
-    speak:{text:'Fact family for '+n+'. '+items.map(x=>x.say||x.txt).join(' '),lang:'en-US',noAuto:true}
+    speak:{text:(opName?opName+' facts':'Fact family')+' for '+n+'. '+items.map(x=>x.say||x.txt).join(' '),lang:'en-US',noAuto:true}
   };
 }
 
@@ -143,6 +157,7 @@ function makeFamily(n,g,level,variant){
 function genFamily(n,opts){
   n=Math.max(1,Number(n)||10);
   const levelHint=opts&&opts.level; // 1..5，来自引擎难度
+  const op=(opts&&opts.op)==='add'||(opts&&opts.op)==='sub'?opts.op:'all';
   /* v133：速算档（level≥3）只要「像样的」事实族 —— 家族 5–10、不含 0 组。
      旧版 spread≥2 时把 1、2 也放进来，而 1+0 / 2+0 这类零组题恰恰是
      语料最少的，刷到后面题库只剩它们，孩子整页都是 1+0。 */
@@ -160,10 +175,10 @@ function genFamily(n,opts){
     const level=hard?'hard':'easy';
     /* 缺数版只在速算档出现（图解档的「数一数」图会把缺数直接指出来） */
     const variant=hard?(Math.random()<0.5?'parts':'facts'):'facts';
-    const key=[F,g[0],g[1],level,variant].join('|');
+    const key=[F,g[0],g[1],level,variant,op].join('|');
     if(seen.has(key)) continue;
     seen.add(key);
-    out.push(makeFamily(F,g,level,variant));
+    out.push(makeFamily(F,g,level,variant,op));
   }
   return out;
 }

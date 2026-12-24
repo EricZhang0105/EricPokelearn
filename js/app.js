@@ -1627,7 +1627,10 @@ function ffSummaryHtml(q,results){
     h+='<div class="ff-sum-item '+(it.kind==='add'?'ff-add':'ff-sub')+(results[i]?'':' ff-sum-miss')+'">'
       +(it.sol||(it.txt+' = '+it.answer))+'</div>';
   });
-  h+='</div><div class="ff-sum-note">'+f.total+' facts in the '+f.n+' family · addition and subtraction go together</div></div>';
+  const note=f.op==='add'?('Addition facts in the '+f.n+' family')
+    :(f.op==='sub'?('Subtraction facts in the '+f.n+' family')
+    :(f.total+' facts in the '+f.n+' family · addition and subtraction go together'));
+  h+='</div><div class="ff-sum-note">'+note+'</div></div>';
   return h;
 }
 /* v94 · 教学图计数方框（过程辅助，不判分）：点框 → 0–10 数字条 → 填入。 */

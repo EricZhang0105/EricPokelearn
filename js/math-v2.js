@@ -1279,16 +1279,27 @@ function genMerged(n,opts,gens){
 
 /* ---------------- 课程注册：追加到 MATH 数组末尾（由 data.js 合并） ---------------- */
 const MATH_V2 = [
-  /* v94 · Fact Family 事实族题库：四式同屏，取代 m-bonds10 / m-sub10。
-     初级=蓝框图解，高级=纯数字速算；家族 1–9，含 0 组与相等组。 */
-  { id:'m-family-easy', level:1, title:'Fact Family · with Pictures', emoji:'🧩',
-    desc:'Four facts, one family — count on / back with blue-box pictures', noPool:true, allowRepeat:true,
+  /* v94 · Fact Family 事实族题库：取代 m-bonds10 / m-sub10。
+     v146 · 按「10 以内加法 / 10 以内减法」拆成 4 门，沿用原有形式：
+     图解档=蓝框计数图两式同屏，速算档=纯数字两式同屏 + 缺数题；
+     家族 1–9，图解档含 0 组，速算档只出 5–10 家族、不含 0 组。
+     保留 m-family-easy / m-family-hard 原 ID（对应加法），老进度不丢。 */
+  { id:'m-family-easy', level:1, title:'Add within 10 · with Pictures', emoji:'🧩',
+    desc:'Addition facts, two at a time — count on with blue-box pictures', noPool:true, allowRepeat:true,
     make(slots,opts){ return (typeof FactFamily!=='undefined' && FactFamily.genFamily)
-      ? FactFamily.genFamily(Math.max(10,slots||10),Object.assign({},opts,{level:1})) : []; } },
-  { id:'m-family-hard', level:3, title:'Fact Family · Speed', emoji:'⚡',
-    desc:'Four facts, one family — pure number speed drill', noPool:true, allowRepeat:true,
+      ? FactFamily.genFamily(Math.max(10,slots||10),Object.assign({},opts,{level:1,op:'add'})) : []; } },
+  { id:'m-family-sub-easy', level:1, title:'Subtract within 10 · with Pictures', emoji:'🧩',
+    desc:'Subtraction facts, two at a time — count back with blue-box pictures', noPool:true, allowRepeat:true,
     make(slots,opts){ return (typeof FactFamily!=='undefined' && FactFamily.genFamily)
-      ? FactFamily.genFamily(Math.max(10,slots||10),Object.assign({},opts,{level:4})) : []; } },
+      ? FactFamily.genFamily(Math.max(10,slots||10),Object.assign({},opts,{level:1,op:'sub'})) : []; } },
+  { id:'m-family-hard', level:3, title:'Add within 10 · Speed', emoji:'⚡',
+    desc:'Addition facts, two at a time — pure number speed drill', noPool:true, allowRepeat:true,
+    make(slots,opts){ return (typeof FactFamily!=='undefined' && FactFamily.genFamily)
+      ? FactFamily.genFamily(Math.max(10,slots||10),Object.assign({},opts,{level:4,op:'add'})) : []; } },
+  { id:'m-family-sub-hard', level:3, title:'Subtract within 10 · Speed', emoji:'⚡',
+    desc:'Subtraction facts, two at a time — pure number speed drill', noPool:true, allowRepeat:true,
+    make(slots,opts){ return (typeof FactFamily!=='undefined' && FactFamily.genFamily)
+      ? FactFamily.genFamily(Math.max(10,slots||10),Object.assign({},opts,{level:4,op:'sub'})) : []; } },
   { id:'m-cpa-add', level:1, title:'CPA · Add with Make-10', emoji:'🧮',
     desc:'See it · model it · solve it (Singapore CPA)', noPool:true,
     make(slots,opts){ return genCpaAdd(Math.max(12,slots||10),opts); } },

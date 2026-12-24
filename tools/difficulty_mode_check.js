@@ -87,7 +87,7 @@ function probeLevelFor(id,force){
  'm-cpa-add','m-cpa-sub'].forEach(id=>{
   ok('困难变体课 '+id+' 吃 4 档', probeLevelFor(id,4)===4);
 });
-['m-focus','m-doubles','m-think','m-row-column','m-count-groups','m-family-easy','m-family-hard'].forEach(id=>{
+['m-focus','m-doubles','m-think','m-row-column','m-count-groups','m-family-easy','m-family-sub-easy','m-family-hard','m-family-sub-hard'].forEach(id=>{
   ok('结构固定专项课 '+id+' 忽略强制档（保持自动档）', probeLevelFor(id,4)===1);
 });
 ok('supportsHardVariant 已导出', typeof QEngine.supportsHardVariant==='function');

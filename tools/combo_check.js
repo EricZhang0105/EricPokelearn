@@ -68,7 +68,7 @@ ok('标题全英文', !!les.title && !hasCJK(les.title), les.title);
 ok('简介全英文', !!les.desc && !hasCJK(les.desc));
 ok('有 make()', typeof les.make === 'function');
 ok('排在数学课程列表最后', MATH[MATH.length - 1].id === 'm-combo');
-ok('课程总数 = 13（v94 旧 9 门独立课并入阶段课，基础3+V2 10）', MATH.length === 13, 'got ' + MATH.length);
+ok('课程总数 = 15（v146 10以内加减拆成 4 门，基础3+V2 12）', MATH.length === 15, 'got ' + MATH.length);
 
 console.log('\n=== 2. 覆盖数学模块全部题型 ===');
 const famIds = families.map(f => f.id);
@@ -85,7 +85,7 @@ ok('v86 已移除 bonds20/add20/sub20', !['bonds20','add20','sub20'].some(id=>fa
 ok('CPA/新题 8 类齐全', V2.every(id => famIds.includes(id)), V2.filter(id => !famIds.includes(id)).join(','));
 ok('每个出课题都 Register 了（无遗漏）', makerIds.every(id => {
   const short = id.replace(/^m-/, '');
-  if(id==='m-family-easy'||id==='m-family-hard') return true; // 专项复合题，不进综合
+  if(/^m-family-(easy|sub-easy|hard|sub-hard)$/.test(id)) return true; // 专项复合题，不进综合
   if(id==='m-think') return true; // 合并课：其子题型已逐类在 comboFamilies() 覆盖
   return famIds.includes(short) || (id === 'm-cpa-add' && famIds.includes('cpa-add'));
 }), '未覆盖: ' + makerIds.filter(id => !famIds.includes(id.replace(/^m-/, ''))).join(','));

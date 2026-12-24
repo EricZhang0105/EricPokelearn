@@ -50,7 +50,7 @@ const EXPECT = {
 const DUAL_MEGA = new Set(['charmander','pikachu']);
 
 console.log('== 1. G-MAX 数据定义 ==');
-ok(Object.keys(GMAX).length===13, `GMAX 映射 13 条链，实际 ${Object.keys(GMAX).length}`);
+ok(Object.keys(GMAX).length>=13, `GMAX 覆盖至少 13 条原有链（v146 补全后共 ${Object.keys(GMAX).length} 条）`);
 ok(Object.keys(EXPECT).every(id=>GMAX[id]), '所有期望链都有 GMAX 定义');
 Object.keys(EXPECT).forEach(id=>{
   const pk=POKEMON.find(p=>p.id===id);

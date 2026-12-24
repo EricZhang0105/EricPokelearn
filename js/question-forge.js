@@ -89,10 +89,12 @@ function mathQuestion(id,seed,spread){
     'm-combo':null,
     'm-count-groups':'countgroups','m-row-column':'rowcolumn'
   })[id];
-  /* v94 · 事实族课：题库耗尽时由 FactFamily 现场造，不走统一数字题 */
-  if(id==='m-family-easy'||id==='m-family-hard'){
+  /* v94 / v146 · 事实族课：题库耗尽时由 FactFamily 现场造，不走统一数字题 */
+  if(/^m-family-(easy|sub-easy|hard|sub-hard)$/.test(id)){
     if(typeof FactFamily!=='undefined'&&FactFamily.genFamily)
-      return shuffle(FactFamily.genFamily(1,{spread:k,level:id==='m-family-hard'?4:1}))[0];
+      return shuffle(FactFamily.genFamily(1,{spread:k,
+        level:/hard/.test(id)?4:1,
+        op:/sub/.test(id)?'sub':'add'}))[0];
   }
   const f=family||pick(['add','sub','bond','double','compare','ordinal','word']);
   switch(f){

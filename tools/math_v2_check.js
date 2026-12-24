@@ -38,8 +38,8 @@ const CJK=/[\u3400-\u9fff]/;
 const hasCJK=s=>CJK.test(String(s||''));
 
 console.log('\n=== 1. 课程注册 ===');
-ok('MATH_V2 有 10 门课（v94 旧 9 门独立课并入 focus/think/word）', MATH_V2.length===10, 'got '+MATH_V2.length);
-ok('MATH 共 13 课（基础3 + V2 10）', MATH.length===13, 'got '+MATH.length);
+ok('MATH_V2 有 12 门课（v146 10以内加减拆成 4 门）', MATH_V2.length===12, 'got '+MATH_V2.length);
+ok('MATH 共 15 课（基础3 + V2 12）', MATH.length===15, 'got '+MATH.length);
 const ids=MATH_V2.map(l=>l.id);
 ok('课程 id 全部唯一', new Set(ids).size===ids.length);
 ok('新 id 不与旧课冲突', MATH_V2.every(l=>MATH.filter(x=>x.id===l.id).length===1));
@@ -343,7 +343,7 @@ const famEasy=MATH.find(l=>l.id==='m-family-easy'), famHard=MATH.find(l=>l.id===
 ok('Fact Family 两门课存在且有 make()', !!famEasy&&!!famHard&&typeof famEasy.make==='function'&&typeof famHard.make==='function');
 ok('FactFamily 模块已加载且有 genFamily/makeFamily', !!FF&&typeof FF.genFamily==='function'&&typeof FF.makeFamily==='function');
 ok('课程按易到难排序（专注力→数数→family→凑十→倍数→think→行列→成组→应用→综合）', (()=>{
-  const order=['m-focus','m-count','m-family-easy','m-cpa-add','m-doubles','m-think','m-row-column','m-count-groups','m-word','m-combo'];
+  const order=['m-focus','m-count','m-family-easy','m-family-sub-easy','m-family-hard','m-family-sub-hard','m-cpa-add','m-doubles','m-think','m-row-column','m-count-groups','m-word','m-combo'];
   let prev=-1;
   for(const id of order){ const i=MATH.findIndex(l=>l.id===id); if(i<=prev) return false; prev=i; }
   return true;
@@ -371,7 +371,7 @@ ok('陷阱题答案={(groups-1)*2+1} 且有 short 标记（摇200题）', (()=>{
   return found>0;
 })());
 ok('app 有 family 渲染与 bindFamily 判分', /q\.type==='family'/.test(app) && /function bindFamily/.test(app) && /ff-summary/.test(app));
-ok('forge 有 family 课兜底映射', /m-family-easy|m-family-hard/.test(F('js/question-forge.js')));
+ok('forge 有 family 课兜底映射', /m-family-\(easy\|sub-easy\|hard\|sub-hard\)/.test(F('js/question-forge.js')));
 ok('CSS 有 ff-* 四式同屏样式', /\.ff-family[^{}]*\{/.test(cssv) && /\.ff-card[^{}]*\{/.test(cssv) && /\.ff-opts[^{}]*\{/.test(cssv));
 ok('Fact Family 家庭1-9、组数正确', [1,2,3,4,5,6,7,8,9].every(n=>FF.allGroups(n).length===Math.floor(n/2)+1) && FF.totalFacts(9)===20 && FF.totalFacts(1)===4);
 ok('家族0组四题 0+N/N+0/N−0/N−N', (()=>{
