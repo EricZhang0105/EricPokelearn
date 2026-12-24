@@ -90,17 +90,32 @@ function wordTier(w){
   const n=w.length;
   return n<=4?1 : n===5?2 : n<=7?3 : n<=9?4 : 5;
 }
-/* spread 扩容用词：派生词形，答案本身就是新词 → 天然不重复 */
+/* =========================================================
+   v145 · 真实英文扩展词表（人工校对，全部为正确拼写 + 准确中文）
+   旧版 extraWords 对任意词机械加 -s/-ing/-ed/-er/un-/y，造出
+   smalled / appled / quartered / teachered 等不存在的词，
+   听音选词还用 TTS 念假词、sightZh 反推词根配错中文。
+   现在按 spread 分批投放真实词形，并同步登记到 EN_ZH。
+   ========================================================= */
+const EXTRA_WORD_GROUPS = [
+  [["cats","猫（复数）"], ["dogs","狗（复数）"], ["birds","鸟（复数）"], ["books","书（复数）"], ["balls","球（复数）"], ["cakes","蛋糕（复数）"], ["apples","苹果（复数）"], ["tables","桌子（复数）"], ["chairs","椅子（复数）"], ["houses","房子（复数）"], ["schools","学校（复数）"], ["friends","朋友（复数）"], ["flowers","花朵（复数）"], ["trees","树（复数）"], ["ducks","鸭子（复数）"], ["frogs","青蛙（复数）"], ["pigs","猪（复数）"], ["hats","帽子（复数）"], ["cups","杯子（复数）"], ["pens","钢笔（复数）"], ["maps","地图（复数）"], ["boxes","盒子（复数）"], ["buses","公共汽车（复数）"], ["foxes","狐狸（复数）"], ["bikes","自行车（复数）"], ["cars","汽车（复数）"], ["stars","星星（复数）"], ["clouds","云（复数）"], ["eggs","鸡蛋（复数）"], ["toys","玩具（复数）"], ["kids","小孩（复数）"], ["pets","宠物（复数）"], ["games","游戏（复数）"], ["songs","歌曲（复数）"], ["stories","故事（复数）"], ["letters","信（复数）"], ["cards","卡片（复数）"], ["coins","硬币（复数）"], ["keys","钥匙（复数）"], ["goals","目标（复数）"], ["teams","队伍（复数）"], ["pages","页（复数）"], ["rooms","房间（复数）"], ["doors","门（复数）"], ["windows","窗户（复数）"], ["walls","墙（复数）"], ["roads","道路（复数）"], ["boats","小船（复数）"], ["trains","火车（复数）"], ["planes","飞机（复数）"], ["watches","手表（复数）"], ["dishes","盘子（复数）"], ["brushes","刷子（复数）"], ["peaches","桃子（复数）"], ["mangoes","芒果（复数）"], ["tomatoes","西红柿（复数）"], ["potatoes","土豆（复数）"]],
+  [["walking","正在走"], ["jumping","正在跳"], ["playing","正在玩"], ["sleeping","正在睡觉"], ["eating","正在吃"], ["drinking","正在喝"], ["drawing","正在画画"], ["cooking","正在做饭"], ["cleaning","正在打扫"], ["washing","正在洗"], ["helping","正在帮助"], ["looking","正在看"], ["listening","正在听"], ["talking","正在说话"], ["smiling","正在微笑"], ["riding","正在骑"], ["flying","正在飞"], ["climbing","正在爬"], ["falling","正在落下"], ["growing","正在生长"], ["shining","正在发光"], ["waiting","正在等待"], ["working","正在工作"], ["learning","正在学习"], ["shopping","正在购物"], ["fishing","正在钓鱼"], ["hiking","正在徒步"], ["skipping","正在跳绳"], ["hopping","正在单脚跳"], ["sitting","正在坐"], ["standing","正在站"], ["clapping","正在拍手"], ["waving","正在挥手"], ["pointing","正在指"], ["carrying","正在搬运"], ["holding","正在握着"], ["throwing","正在扔"], ["catching","正在接"], ["pushing","正在推"], ["pulling","正在拉"], ["opening","正在打开"], ["closing","正在关闭"], ["starting","正在开始"], ["stopping","正在停止"], ["feeding","正在喂"], ["bathing","正在洗澡"], ["dressing","正在穿衣服"]],
+  [["played","玩过"], ["walked","走过"], ["jumped","跳过"], ["helped","帮助过"], ["looked","看过"], ["liked","喜欢过"], ["wanted","想要过"], ["needed","需要过"], ["started","开始过"], ["stopped","停止过"], ["cleaned","打扫过"], ["washed","洗过"], ["cooked","做过饭"], ["painted","画过"], ["worked","工作过"], ["learned","学过"], ["listened","听过"], ["talked","聊过"], ["smiled","笑过"], ["clapped","拍过手"], ["waved","挥过手"], ["pointed","指过"], ["carried","搬过"], ["pushed","推过"], ["pulled","拉过"], ["opened","打开过"], ["closed","关过"], ["waited","等过"], ["visited","拜访过"], ["stayed","待过"], ["called","叫过"], ["asked","问过"], ["answered","回答过"], ["picked","摘过"], ["planted","种过"], ["watered","浇过水"], ["slept","睡过"], ["ate","吃过"], ["drank","喝过"], ["saw","看见过"], ["went","去过"], ["ran","跑过"], ["swam","游过"], ["sang","唱过"], ["made","做过"], ["took","拿过"], ["gave","给过"], ["got","得到过"], ["came","来过"], ["said","说过"], ["told","告诉过"], ["found","找到过"], ["bought","买过"], ["drew","画过"], ["wrote","写过"], ["rode","骑过"], ["flew","飞过"], ["grew","长过"]],
+  [["unhappy","不开心的"], ["unkind","不友善的"], ["unsafe","不安全的"], ["unclear","不清楚的"], ["unfair","不公平的"], ["quickly","快速地"], ["slowly","慢慢地"], ["quietly","安静地"], ["loudly","大声地"], ["carefully","小心地"], ["happily","开心地"], ["sadly","伤心地"], ["safely","安全地"], ["gently","温柔地"], ["brightly","明亮地"], ["softly","轻柔地"], ["early","早的"], ["late","晚的"], ["sunny","晴朗的"], ["rainy","下雨的"], ["windy","有风的"], ["cloudy","多云的"], ["snowy","下雪的"], ["foggy","有雾的"], ["icy","结冰的"], ["dusty","有灰尘的"], ["muddy","泥泞的"], ["sandy","多沙的"], ["rocky","多岩石的"], ["leafy","枝叶茂盛的"], ["noisy","吵闹的"], ["fuzzy","毛茸茸的"], ["bumpy","颠簸的"], ["friendly","友好的"], ["lovely","可爱的"], ["lonely","孤独的"], ["silly","傻乎乎的"], ["tiny","极小的"], ["huge","巨大的"], ["tall","高的"], ["short","矮的"], ["thin","瘦的"], ["fat","胖的"], ["wide","宽的"], ["narrow","窄的"], ["deep","深的"], ["shallow","浅的"], ["thick","厚的"], ["heavy","重的"], ["empty","空的"], ["full","满的"], ["clean","干净的"], ["dirty","脏的"], ["warm","温暖的"], ["cool","凉爽的"], ["cold","冷的"], ["fresh","新鲜的"], ["sweet","甜的"], ["salty","咸的"], ["sour","酸的"], ["bitter","苦的"]],
+  [["homework","家庭作业"], ["student","学生"], ["hospital","医院"], ["farm","农场"], ["desert","沙漠"], ["valley","山谷"], ["field","田野"], ["grass","草"], ["leaf","树叶"], ["branch","树枝"], ["root","树根"], ["seed","种子"], ["fruit","水果"], ["berry","浆果"], ["nut","坚果"], ["corn","玉米"], ["wheat","小麦"], ["rose","玫瑰"], ["tulip","郁金香"], ["sunflower","向日葵"], ["cactus","仙人掌"], ["mushroom","蘑菇"], ["shell","贝壳"], ["coral","珊瑚"], ["wave","海浪"], ["storm","暴风雨"], ["thunder","雷"], ["lightning","闪电"], ["snow","雪"], ["ice","冰"], ["fog","雾"], ["wind","风"], ["cloud","云"], ["sky","天空"], ["moon","月亮"], ["star","星星"], ["planet","行星"], ["rocket","火箭"], ["robot","机器人"], ["phone","电话"], ["radio","收音机"], ["television","电视"], ["screen","屏幕"], ["desk","书桌"], ["shelf","书架"], ["drawer","抽屉"], ["closet","衣柜"], ["curtain","窗帘"], ["carpet","地毯"], ["pillow","枕头"], ["blanket","毯子"], ["towel","毛巾"], ["soap","肥皂"], ["toothbrush","牙刷"], ["toothpaste","牙膏"], ["mirror","镜子"], ["comb","梳子"], ["raincoat","雨衣"], ["boots","靴子"], ["helmet","头盔"], ["belt","腰带"], ["cap","帽子"], ["ring","戒指"], ["crown","王冠"], ["gift","礼物"], ["prize","奖品"], ["medal","奖牌"], ["trophy","奖杯"], ["coin","硬币"], ["wallet","钱包"], ["key","钥匙"], ["flag","旗帜"], ["sign","标志"], ["passport","护照"], ["letter","信"], ["card","卡片"], ["stamp","邮票"], ["page","页"], ["cover","封面"], ["story","故事"], ["poem","诗"], ["song","歌曲"], ["music","音乐"], ["game","游戏"], ["toy","玩具"], ["doll","洋娃娃"], ["puzzle","拼图"], ["kite","风筝"], ["drum","鼓"], ["piano","钢琴"], ["violin","小提琴"], ["flute","笛子"], ["trumpet","小号"]],
+  [["always","总是"], ["never","从不"], ["often","经常"], ["sometimes","有时"], ["usually","通常"], ["before","在…之前"], ["after","在…之后"], ["during","在…期间"], ["until","直到"], ["without","没有"], ["between","在…之间"], ["around","周围"], ["above","在上面"], ["below","在下面"], ["behind","在后面"], ["across","穿过"], ["through","穿过"], ["toward","朝向"], ["among","在…之中"], ["already","已经"], ["almost","几乎"], ["enough","足够的"], ["maybe","也许"], ["really","真的"], ["very","非常"], ["quite","相当"], ["also","也"], ["only","仅仅"], ["just","刚刚"], ["still","仍然"], ["again","再一次"], ["alone","独自"], ["away","离开"], ["here","这里"], ["there","那里"], ["everywhere","到处"], ["somewhere","某处"], ["anywhere","任何地方"], ["nothing","没有什么"], ["something","某件事"], ["anything","任何事"], ["everything","一切"], ["someone","某人"], ["anyone","任何人"], ["everyone","每个人"], ["nobody","没有人"], ["myself","我自己"], ["yourself","你自己"], ["himself","他自己"], ["herself","她自己"], ["itself","它自己"], ["ourselves","我们自己"], ["themselves","他们自己"], ["understand","理解"], ["forget","忘记"], ["believe","相信"], ["imagine","想象"], ["decide","决定"], ["explain","解释"], ["describe","描述"], ["prepare","准备"], ["protect","保护"], ["improve","改进"], ["celebrate","庆祝"], ["invite","邀请"], ["visit","拜访"], ["travel","旅行"], ["arrive","到达"], ["leave","离开"], ["return","返回"], ["enter","进入"], ["follow","跟随"], ["lead","带领"], ["lift","举起"], ["drop","掉落"], ["break","打破"], ["fix","修理"], ["build","建造"], ["create","创造"], ["share","分享"], ["borrow","借入"], ["lend","借出"], ["keep","保持"], ["touch","触摸"], ["feel","感觉"], ["smell","闻"], ["taste","尝"], ["hear","听见"], ["speak","说话"], ["tell","告诉"], ["ask","询问"], ["answer","回答"], ["learn","学习"], ["teach","教"], ["study","学习"], ["practice","练习"]],
+];
+/* e-grammar 名词槽白名单：只放单数具体名词，避免把 walking/unhappy 塞进 "a ___" */
+const EXTRA_NOUNS = ["cats", "dogs", "birds", "books", "balls", "cakes", "apples", "tables", "chairs", "houses", "schools", "friends", "flowers", "trees", "ducks", "frogs", "pigs", "hats", "cups", "pens", "maps", "boxes", "buses", "foxes", "bikes", "cars", "stars", "clouds", "eggs", "toys", "kids", "pets", "games", "songs", "stories", "letters", "cards", "coins", "keys", "goals", "teams", "pages", "rooms", "doors", "windows", "walls", "roads", "boats", "trains", "planes", "watches", "dishes", "brushes", "peaches", "mangoes", "tomatoes", "potatoes", "homework", "student", "hospital", "farm", "desert", "valley", "field", "grass", "leaf", "branch", "root", "seed", "fruit", "berry", "nut", "corn", "wheat", "rose", "tulip", "sunflower", "cactus", "mushroom", "shell", "coral", "wave", "storm", "thunder", "lightning", "snow", "ice", "fog", "wind", "cloud", "sky", "moon", "star", "planet", "rocket", "robot", "phone", "radio", "television", "screen", "desk", "shelf", "drawer", "closet", "curtain", "carpet", "pillow", "blanket", "towel", "soap", "toothbrush", "toothpaste", "mirror", "comb", "raincoat", "boots", "helmet", "belt", "cap", "ring", "crown", "gift", "prize", "medal", "trophy", "coin", "wallet", "key", "flag", "sign", "passport", "letter", "card", "stamp", "page", "cover", "story", "poem", "song", "music", "game", "toy", "doll", "puzzle", "kite", "drum", "piano", "violin", "flute", "trumpet"];
+const EXTRA_ZH = {};
+EXTRA_WORD_GROUPS.forEach(g=>g.forEach(p=>{ if(!(p[0] in EXTRA_ZH)) EXTRA_ZH[p[0]]=p[1]; }));
+if(typeof EN_ZH!=='undefined'){ Object.keys(EXTRA_ZH).forEach(w=>{ if(!EN_ZH[w]) EN_ZH[w]=EXTRA_ZH[w]; }); }
+const EXTRA_WORDS = uniq([].concat(...EXTRA_WORD_GROUPS.map(g=>g.map(p=>p[0]))).filter(w=>WORDS.indexOf(w)<0));
 function extraWords(spread){
   if(spread<=0) return [];
-  const base=WORDS.filter(w=>/^[a-z]{3,7}$/.test(w)).slice(0,90);
-  const forms=[
-    w=>w+'s', w=>w+'ing', w=>w+'ed',
-    w=>w+'er', w=>'un'+w, w=>w+'y'
-  ];
   const out=[];
-  for(let r=0;r<Math.min(spread,forms.length);r++){
-    base.forEach(w=>{ const x=forms[r](w); if(WORDS.indexOf(x)<0) out.push(x); });
+  for(let r=0;r<Math.min(spread,EXTRA_WORD_GROUPS.length);r++){
+    EXTRA_WORD_GROUPS[r].forEach(p=>{ if(WORDS.indexOf(p[0])<0) out.push(p[0]); });
   }
   return uniq(out);
 }
@@ -421,7 +436,7 @@ function englishBank(lessonId,level,spread){
       'My teacher','Our class','The puppy','My sister','Ben and Tom']);
     const NS0=['book','ball','cake','kite','fish','hat','cup','bag','dog','apple','bird','flower'];
     /* spread 扩容：把更多名词放进句型槽，造出以前从没出过的新句子 */
-    const extraN=wordPool(spread).filter(w=>w.length>=3&&w.length<=7&&!/-|s$/.test(w));
+    const extraN=EXTRA_NOUNS.filter(w=>w.length>=3&&w.length<=9&&!/-|s$/.test(w));
     const NS=uniq(NS0.concat(extraN.slice(0,spread*16)));
     /* 每个句型各取一批，保证 tier 1–5 都有充足库存；
        若用全局上限截断，前面的低难度模板会把名额吃光，难度永远升不上去。 */
@@ -724,6 +739,6 @@ function capacity(lessonId,level,spread){
           tiers:[1,2,3,4,5].map(t=>a.filter(q=>q.tier===t).length)};
 }
 global.Bank={build,capacity,wordCount:WORDS.length,
-  _internal:{h32,wordPool,mathBank,englishBank,chineseBank,
+  _internal:{h32,wordPool,extraWords,EXTRA_WORD_GROUPS,EXTRA_WORDS,EXTRA_ZH,EXTRA_NOUNS,mathBank,englishBank,chineseBank,
              BO_OBJ,BO_VERB,BO_SUBJ,BO_PLACE,BO_TIME,BO_ADJ}};
 })(typeof window!=='undefined'?window:globalThis);
